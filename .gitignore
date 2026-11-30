@@ -1,0 +1,6 @@
+__pycache__/
+*.py[cod]
+_temp_clip/
+clips_salida/
+perfiles.json
+clipsbot_error.log

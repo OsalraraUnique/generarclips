@@ -1,0 +1,1355 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>ClipsBot Local</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: Arial, sans-serif; background: #121417; color: #eef1f4; margin: 0; }
+    .app { display: grid; grid-template-columns: 210px 1fr 295px; min-height: 100vh; }
+    .app.no-right { grid-template-columns: 210px 1fr; }
+    .sidebar { background: #161a1f; border-right: 1px solid #262c35; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+    .nav-btn { width: 100%; text-align: left; background: #1e242c; border: 1px solid #2d3540; }
+    .nav-btn.active { background: #2563eb; border-color: #3b82f6; color: #fff; }
+    .main-area { padding: 14px; display: flex; flex-direction: column; }
+    .right-panel { background: #161a1f; border-left: 1px solid #262c35; padding: 14px; }
+    .right-panel.hidden { display: none; }
+    .panel { background: #1b1f24; border: 1px solid #2b313a; border-radius: 10px; padding: 12px; }
+    .project-box { background: #111418; border: 1px solid #252c36; border-radius: 8px; padding: 10px; margin-top: 4px; }
+    .project-label { font-size: 11px; text-transform: uppercase; color: #8c98a8; margin-bottom: 4px; }
+    .project-name { font-size: 13px; font-weight: bold; color: #e2e8f0; word-break: break-word; }
+
+    .stage-row { display: flex; gap: 10px; align-items: flex-start; }
+    .frame-col { flex: 1; min-width: 0; }
+    #lienzo { display: block; width: 100%; height: auto; background: #000; border-radius: 8px; cursor: default; }
+
+    .preview-col { display: flex; flex-direction: column; align-items: center; background: #14181d; border: 1px solid #272e38; border-radius: 8px; padding: 8px; flex-shrink: 0; }
+    .preview-title { font-size: 11px; font-weight: bold; color: #cbd5e1; margin-bottom: 6px; letter-spacing: 0.2px; }
+    #preview916 { display: block; width: 190px; aspect-ratio: 9 / 16; height: auto; background: #000; border-radius: 6px; border: 1px solid #323a46; }
+
+    .sub-area-box {
+      margin-top: 10px;
+      background: #14181d;
+      border: 1px solid #272e38;
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+    .sub-area-title { font-size: 12px; font-weight: bold; color: #cbd5e1; margin-bottom: 8px; }
+    .sub-area-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; align-items: center; }
+
+    .timeline-box {
+      margin-top: 12px;
+      width: 100%;
+      background: #13171c;
+      border: 1px solid #2a323e;
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+    .timeline-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+      font-size: 12px;
+    }
+    .timeline-badges { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .dur-badge {
+      background: #1d293b;
+      border: 1px solid #3b82f6;
+      color: #93c5fd;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-weight: bold;
+      font-size: 12px;
+    }
+    .rango-texto { color: #cbd5e1; font-family: Consolas, monospace; font-size: 12px; }
+
+    .twitch-track-wrap {
+      position: relative;
+      width: 100%;
+      height: 40px;
+      background: #0d1014;
+      border: 1px solid #28303c;
+      border-radius: 8px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+    }
+    .twitch-ticks {
+      position: absolute;
+      inset: 0;
+      background-image: repeating-linear-gradient(
+        to right,
+        rgba(148, 163, 184, 0.16) 0px,
+        rgba(148, 163, 184, 0.16) 1px,
+        transparent 1px,
+        transparent 10%
+      );
+      pointer-events: none;
+    }
+    .twitch-selected-block {
+      position: absolute;
+      top: 3px;
+      bottom: 3px;
+      background: rgba(59, 130, 246, 0.28);
+      border-top: 2px solid #60a5fa;
+      border-bottom: 2px solid #60a5fa;
+      pointer-events: none;
+    }
+    .twitch-track-wrap input[type="range"] {
+      position: absolute;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      background: transparent;
+      border: none;
+      pointer-events: none;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+    .twitch-track-wrap input[type="range"]::-webkit-slider-thumb {
+      pointer-events: auto;
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 36px;
+      border-radius: 4px;
+      background: #9147ff;
+      border: 2px solid #ffffff;
+      box-shadow: 0 0 6px rgba(0, 0, 0, 0.65);
+      cursor: ew-resize;
+    }
+    .twitch-track-wrap input[type="range"]::-moz-range-thumb {
+      pointer-events: auto;
+      width: 14px;
+      height: 36px;
+      border-radius: 4px;
+      background: #9147ff;
+      border: 2px solid #ffffff;
+      box-shadow: 0 0 6px rgba(0, 0, 0, 0.65);
+      cursor: ew-resize;
+    }
+
+    .pan-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px solid #1f2630;
+      font-size: 11px;
+      color: #cbd5e1;
+    }
+    .pan-row input[type="range"] {
+      flex: 1;
+      min-width: 160px;
+      accent-color: #3b82f6;
+      cursor: ew-resize;
+    }
+
+    .timeline-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+      font-size: 11px;
+      color: #9aa5b4;
+    }
+    .scale-controls { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+    .scale-controls input { width: 84px; padding: 4px 6px; font-size: 12px; }
+    .mini-btn { padding: 4px 8px; font-size: 11px; background: #202731; }
+    .inline-check { display: inline-flex; align-items: center; gap: 5px; margin: 0; font-size: 11px; color: #cbd5e1; cursor: pointer; }
+
+    .catalog-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(225px, 1fr)); gap: 12px; margin-top: 10px; }
+    .style-card { background: #15191e; border: 1px solid #2b323d; border-radius: 10px; padding: 12px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; }
+    .style-card.selected { border-color: #3b82f6; box-shadow: 0 0 0 1px #3b82f6; }
+    .style-sample-box { background: #0c0f13; border: 1px solid #232933; border-radius: 8px; min-height: 76px; display: flex; align-items: center; justify-content: center; padding: 10px; text-align: center; }
+    .style-meta { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+    .style-name { font-weight: bold; font-size: 14px; }
+    .style-anim-hint { font-size: 11px; color: #8c98a8; margin-top: 4px; }
+    .default-tag { font-size: 10px; background: #22304a; color: #93c5fd; padding: 2px 6px; border-radius: 999px; }
+    .card-actions { display: flex; gap: 6px; }
+
+    .style-editor-box {
+      margin-top: 16px;
+      background: #14181d;
+      border: 1px solid #2a323e;
+      border-radius: 10px;
+      padding: 14px;
+    }
+    .editor-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 10px; margin-top: 10px; }
+    .editor-grid input[type="color"] { width: 100%; height: 34px; padding: 2px; cursor: pointer; }
+
+    .row { display: flex; gap: 8px; margin-bottom: 10px; align-items: center; }
+    label { font-size: 12px; color: #aab4c0; display: block; margin-bottom: 3px; }
+    input, select, button { background: #252b33; color: #fff; border: 1px solid #3a4350; border-radius: 6px; padding: 7px 9px; font-size: 13px; }
+    button { cursor: pointer; font-weight: bold; }
+    button:hover { background: #2f3742; }
+    button.primary { background: #2563eb; border-color: #3b82f6; width: 100%; padding: 10px; margin-top: 6px; }
+    button.primary:hover { background: #1d4ed8; }
+    button.secondary { background: #222933; font-size: 12px; padding: 6px 8px; }
+    .hint { font-size: 12px; color: #9aa5b4; margin-top: 8px; margin-bottom: 0; }
+    .dirty-bar { display: none; background: #262114; border: 1px solid #66521e; color: #fcd34d; border-radius: 6px; padding: 8px; font-size: 12px; margin-bottom: 10px; }
+    .dirty-actions { display: flex; gap: 6px; margin-top: 6px; }
+    .status-pill { font-size: 12px; color: #cbd5e1; background: #111418; border: 1px solid #272e38; border-radius: 6px; padding: 8px 10px; margin-top: 10px; word-break: break-word; }
+    .check-label { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #eef1f4; margin: 8px 0 10px; cursor: pointer; }
+
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(7, 9, 12, 0.82); display: flex; align-items: center; justify-content: center; z-index: 50; }
+    .modal-backdrop.hidden { display: none; }
+    .modal-card { background: #1b1f24; border: 1px solid #313844; border-radius: 12px; padding: 22px; width: 100%; max-width: 420px; }
+    .modal-card h3 { margin: 0 0 8px; font-size: 17px; }
+    .modal-card p { margin: 0 0 16px; font-size: 13px; color: #9aa5b4; }
+  </style>
+</head>
+<body>
+  <div id="modalVideo" class="modal-backdrop">
+    <div class="modal-card">
+      <h3>Seleccionar video</h3>
+      <p>Elige el archivo de video con el que vas a trabajar en esta sesión.</p>
+      <button class="primary" onclick="elegirVideo()">Seleccionar archivo de video</button>
+      <div id="modalError" class="status-pill" style="display: none;"></div>
+    </div>
+  </div>
+
+  <div id="appRoot" class="app">
+    <aside class="sidebar">
+      <button class="nav-btn" onclick="abrirModal()">Home</button>
+      <button id="btnSecAjustar" class="nav-btn active" onclick="cambiarSeccion('ajustar')">Ajustar</button>
+      <button id="btnSecSubtitulos" class="nav-btn" onclick="cambiarSeccion('subtitulos')">Subtítulos</button>
+      <div class="project-box">
+        <div class="project-label">Proyecto / Video</div>
+        <div id="nombreProyecto" class="project-name">Sin archivo seleccionado</div>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      <!-- Vista 1: Ajustar -->
+      <div id="secAjustar" class="panel">
+        <div class="row">
+          <div style="width: 120px;">
+            <label>Frame en</label>
+            <input id="tiempoFrame" type="text" value="00:05:10" style="width: 100%;" />
+          </div>
+          <div style="align-self: end;">
+            <button onclick="cargarFrame()">Cargar frame</button>
+          </div>
+        </div>
+
+        <div class="stage-row">
+          <div class="frame-col">
+            <canvas id="lienzo" width="1280" height="720"></canvas>
+            <p class="hint">Arrastra dentro de un recuadro para moverlo o su esquina inferior derecha para redimensionarlo.</p>
+          </div>
+
+          <div class="preview-col">
+            <div class="preview-title">Vista previa 9:16</div>
+            <canvas id="preview916" width="270" height="480"></canvas>
+          </div>
+        </div>
+
+        <!-- Área y posición de subtítulos en el clip 9:16 -->
+        <div class="sub-area-box">
+          <div class="sub-area-title">Área y posición de subtítulos (en 1080×1920)</div>
+          <div class="sub-area-grid">
+            <div>
+              <label>Altura / distancia inferior (MarginV): <span id="valMarginV">260</span>px</label>
+              <input id="subMarginV" type="range" min="60" max="1200" step="5" value="260" oninput="onCambioAreaSubtitulos()" style="width: 100%;" />
+            </div>
+            <div>
+              <label>Márgen lateral / ancho de área: <span id="valMarginLR">60</span>px</label>
+              <input id="subMarginLR" type="range" min="20" max="360" step="5" value="60" oninput="onCambioAreaSubtitulos()" style="width: 100%;" />
+            </div>
+            <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+              <button type="button" class="mini-btn" onclick="presetPosicionSub(260, 60)">Abajo normal</button>
+              <button type="button" class="mini-btn" onclick="presetPosicionSub(520, 70)">Centro-bajo</button>
+              <button type="button" class="mini-btn" onclick="presetPosicionSub(1250, 70)">Arriba</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Cronograma ancho estilo editor de clips de Twitch (30s - 90s) -->
+        <div class="timeline-box">
+          <div class="timeline-header">
+            <span><strong>Cronograma del clip</strong> (mínimo 30s · máximo 90s)</span>
+            <div class="timeline-badges">
+              <span id="etiquetaRangoSeg" class="rango-texto">00:05:00 → 00:05:45</span>
+              <span id="duracionBadge" class="dur-badge">Duración: 45s</span>
+            </div>
+          </div>
+
+          <div class="twitch-track-wrap">
+            <div class="twitch-ticks"></div>
+            <div id="rangoActivo" class="twitch-selected-block"></div>
+            <input
+              id="sliderInicio"
+              type="range"
+              min="0"
+              max="10800"
+              step="1"
+              value="300"
+              oninput="onSliderCambio('inicio')"
+              onchange="onSliderSoltado('inicio')"
+            />
+            <input
+              id="sliderFin"
+              type="range"
+              min="0"
+              max="10800"
+              step="1"
+              value="345"
+              oninput="onSliderCambio('fin')"
+              onchange="onSliderSoltado('fin')"
+            />
+          </div>
+
+          <!-- Desplazar bloque manteniendo duración fija -->
+          <div class="pan-row">
+            <span style="white-space: nowrap;"><strong>Desplazar bloque (<span id="panDurTexto">45s</span>):</strong></span>
+            <button type="button" class="mini-btn" onclick="desplazarBloqueSeg(-15)">-15s</button>
+            <input
+              id="sliderDesplazar"
+              type="range"
+              min="0"
+              max="10755"
+              step="1"
+              value="300"
+              oninput="onSliderDesplazarCambio()"
+            />
+            <button type="button" class="mini-btn" onclick="desplazarBloqueSeg(15)">+15s</button>
+          </div>
+
+          <div class="timeline-footer">
+            <div class="scale-controls">
+              <span>Escala barra (seg):</span>
+              <input id="maxEscalaSeg" type="number" min="90" max="86400" step="30" value="10800" onchange="cambiarEscalaTimeline()" />
+              <button type="button" class="mini-btn" onclick="setEscalaRapida(900)">15m</button>
+              <button type="button" class="mini-btn" onclick="setEscalaRapida(3600)">1h</button>
+              <button type="button" class="mini-btn" onclick="setEscalaRapida(10800)">3h</button>
+            </div>
+            <div class="scale-controls">
+              <label class="inline-check">
+                <input id="autoFrameAlSoltar" type="checkbox" />
+                Actualizar frame al soltar
+              </label>
+              <button type="button" class="mini-btn" onclick="cargarFrameDesdeSegundo(inicioSeg)">Ir a frame de inicio</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Vista 2: Catálogo y Editor de Subtítulos -->
+      <div id="secSubtitulos" class="panel" style="display: none;">
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
+          <div>
+            <h3 style="margin: 0 0 4px; font-size: 16px;">Estilos de subtítulos</h3>
+            <p class="hint" style="margin: 0;">Elige un estilo (conserva su animación) o edita su fuente, color, tamaño, contorno y sombra.</p>
+          </div>
+          <button class="secondary" onclick="cambiarSeccion('ajustar')">Volver a Ajustar</button>
+        </div>
+
+        <div id="catalogoSubtitulos" class="catalog-grid"></div>
+
+        <div class="style-editor-box">
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
+            <div>
+              <strong>Propiedades visuales del estilo: <span id="editEstiloTitulo">Dinámico</span></strong>
+              <div class="style-anim-hint">La animación propia del estilo se mantiene intacta.</div>
+            </div>
+            <div style="display: flex; gap: 6px;">
+              <button type="button" class="secondary" onclick="resetPropiedadesEstilo()">Restaurar base</button>
+              <button type="button" class="secondary" onclick="guardarPropiedadesEstilo()">Guardar cambios de estilo</button>
+            </div>
+          </div>
+
+          <div class="editor-grid">
+            <div>
+              <label>Fuente</label>
+              <select id="propFuente" onchange="onEditarPropEstilo()" style="width: 100%;">
+                <option value="Arial Black">Arial Black</option>
+                <option value="Arial">Arial</option>
+                <option value="Impact">Impact</option>
+                <option value="Consolas">Consolas</option>
+                <option value="Comic Sans MS">Comic Sans MS</option>
+                <option value="Minecraftia">Minecraftia</option>
+                <option value="Segoe UI">Segoe UI</option>
+              </select>
+            </div>
+            <div>
+              <label>Color</label>
+              <input id="propColor" type="color" value="#facc15" oninput="onEditarPropEstilo()" />
+            </div>
+            <div>
+              <label>Tamaño (px en 1920p)</label>
+              <input id="propTamano" type="number" min="24" max="140" step="2" value="64" oninput="onEditarPropEstilo()" style="width: 100%;" />
+            </div>
+            <div>
+              <label>Contorno (outline)</label>
+              <input id="propContorno" type="number" min="0" max="15" step="1" value="4" oninput="onEditarPropEstilo()" style="width: 100%;" />
+            </div>
+            <div>
+              <label>Sombra (shadow)</label>
+              <input id="propSombra" type="number" min="0" max="15" step="1" value="2" oninput="onEditarPropEstilo()" style="width: 100%;" />
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <section id="panelDerecho" class="right-panel">
+      <div class="panel">
+        <div class="row">
+          <div style="flex: 1;">
+            <label>Perfil</label>
+            <select id="perfilSelect" onchange="aplicarPerfil()" style="width: 100%;"></select>
+          </div>
+          <div style="align-self: end;">
+            <button onclick="guardarComoNuevo()">Guardar nuevo</button>
+          </div>
+        </div>
+
+        <div id="dirtyDefaultBar" class="dirty-bar">
+          <div>Cambios sin guardar en <strong>Default</strong>.</div>
+          <div class="dirty-actions">
+            <button class="secondary" onclick="guardarEnDefault()">Guardar en Default</button>
+            <button class="secondary" onclick="guardarComoNuevo()">Guardar como otro</button>
+          </div>
+        </div>
+
+        <label>Modo de encuadre</label>
+        <select id="modo" onchange="evaluarCambiosDefault(); dibujar();" style="width: 100%; margin-bottom: 10px;">
+          <option value="split">Split (Cámara + Juego)</option>
+          <option value="gameplay">Gameplay (Pantalla completa 9:16)</option>
+        </select>
+
+        <div class="row">
+          <div style="flex: 1;">
+            <label>Inicio</label>
+            <input id="inicio" type="text" value="00:05:00" onchange="onInputTiempoCambio('inicio')" style="width: 100%;" />
+          </div>
+          <div style="flex: 1;">
+            <label>Fin</label>
+            <input id="fin" type="text" value="00:05:45" onchange="onInputTiempoCambio('fin')" style="width: 100%;" />
+          </div>
+        </div>
+
+        <label>Estilo de subtítulos</label>
+        <select id="estilo" onchange="onCambioEstiloSelect()" style="width: 100%; margin-bottom: 6px;">
+          <option value="dinamico">Dinámico</option>
+          <option value="limpio">Limpio</option>
+          <option value="impacto">Impacto</option>
+          <option value="sunset">Sunset</option>
+          <option value="typer">Typer</option>
+          <option value="crafty">Crafty</option>
+          <option value="minecraft">Minecraft</option>
+        </select>
+
+        <label class="check-label">
+          <input id="incluirSubtitulos" type="checkbox" checked onchange="dibujarPreview916()" />
+          Incluir subtítulos
+        </label>
+
+        <button class="primary" onclick="generarClip()">Generar clip</button>
+
+        <div id="statusBox" class="status-pill">Listo</div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const MIN_DUR_SEG = 30;
+    const MAX_DUR_SEG = 90;
+    const DEFAULT_DUR_SEG = 45;
+
+    let maxTimelineSeg = 10800;
+    let inicioSeg = 300;
+    let finSeg = 345;
+    let frameTimer = null;
+
+    let subMarginV = 260;
+    let subMarginLR = 60;
+
+    const ESTILOS_BASE_UI = [
+      { id: "dinamico", nombre: "Dinámico", anim: "Énfasis y escalado en palabras clave", fuente: "Arial Black", color: "#facc15", tamano: 64, contorno: 4, sombra: 2 },
+      { id: "limpio", nombre: "Limpio", anim: "Aparición limpia y legible", fuente: "Arial", color: "#ffffff", tamano: 58, contorno: 3, sombra: 2 },
+      { id: "impacto", nombre: "Impacto", anim: "Enfoque de alto impacto en frases clave", fuente: "Impact", color: "#38bdf8", tamano: 72, contorno: 5, sombra: 3 },
+      { id: "sunset", nombre: "Sunset", anim: "Transición cálida y énfasis dinámico", fuente: "Arial Black", color: "#fb923c", tamano: 66, contorno: 4, sombra: 2 },
+      { id: "typer", nombre: "Typer", anim: "Revelación progresiva palabra por palabra", fuente: "Consolas", color: "#4ade80", tamano: 58, contorno: 3, sombra: 2 },
+      { id: "crafty", nombre: "Crafty", anim: "Estilo marcado con énfasis dinámico", fuente: "Comic Sans MS", color: "#f472b6", tamano: 62, contorno: 5, sombra: 3 },
+      { id: "minecraft", nombre: "Minecraft", anim: "Estilo bloque con énfasis dinámico", fuente: "Minecraftia", color: "#fde047", tamano: 58, contorno: 5, sombra: 3 }
+    ];
+
+    let estilosCustom = {};
+    let estiloPorDefecto = "dinamico";
+    let seccionActual = "ajustar";
+
+    function getPropiedadesEstilo(estiloId) {
+      const base = ESTILOS_BASE_UI.find(e => e.id === estiloId) || ESTILOS_BASE_UI[0];
+      const ov = (estilosCustom && estilosCustom[estiloId]) || {};
+      return {
+        fuente: ov.fuente || base.fuente,
+        color: ov.color || base.color,
+        tamano: ov.tamano != null ? Number(ov.tamano) : base.tamano,
+        contorno: ov.contorno != null ? Number(ov.contorno) : base.contorno,
+        sombra: ov.sombra != null ? Number(ov.sombra) : base.sombra,
+      };
+    }
+
+    function construirCssMuestra(props) {
+      const s = Math.max(0, Number(props.sombra || 0));
+      const c = Math.max(0, Number(props.contorno || 0));
+      const sombras = [];
+      if (c > 0) {
+        sombras.push(`${c}px ${c}px 0 #000`, `-${c}px -${c}px 0 #000`);
+      }
+      if (s > 0) {
+        sombras.push(`${s * 2}px ${s * 2}px ${s * 2}px rgba(0,0,0,0.85)`);
+      }
+      const shadowCss = sombras.length ? sombras.join(", ") : "none";
+      const fontFamily = props.fuente === "Minecraftia"
+        ? "'Minecraftia', Consolas, monospace"
+        : `'${props.fuente}', Arial, sans-serif`;
+      const fontSizePx = Math.max(12, Math.min(26, Math.round(Number(props.tamano || 64) * 0.25)));
+      return `font-family: ${fontFamily}; font-weight: 800; color: ${props.color}; text-shadow: ${shadowCss}; font-size: ${fontSizePx}px;`;
+    }
+
+    function cargarEditorEstilo() {
+      const estiloId = document.getElementById("estilo").value;
+      const meta = ESTILOS_BASE_UI.find(e => e.id === estiloId) || ESTILOS_BASE_UI[0];
+      const props = getPropiedadesEstilo(estiloId);
+      document.getElementById("editEstiloTitulo").textContent = meta.nombre;
+      document.getElementById("propFuente").value = props.fuente;
+      document.getElementById("propColor").value = props.color;
+      document.getElementById("propTamano").value = props.tamano;
+      document.getElementById("propContorno").value = props.contorno;
+      document.getElementById("propSombra").value = props.sombra;
+    }
+
+    function onEditarPropEstilo() {
+      const estiloId = document.getElementById("estilo").value;
+      estilosCustom[estiloId] = {
+        fuente: document.getElementById("propFuente").value,
+        color: document.getElementById("propColor").value,
+        tamano: Number(document.getElementById("propTamano").value || 64),
+        contorno: Number(document.getElementById("propContorno").value || 0),
+        sombra: Number(document.getElementById("propSombra").value || 0),
+      };
+      renderCatalogo();
+      dibujarPreview916();
+    }
+
+    async function guardarPropiedadesEstilo() {
+      const estiloId = document.getElementById("estilo").value;
+      const props = {
+        fuente: document.getElementById("propFuente").value,
+        color: document.getElementById("propColor").value,
+        tamano: Number(document.getElementById("propTamano").value || 64),
+        contorno: Number(document.getElementById("propContorno").value || 0),
+        sombra: Number(document.getElementById("propSombra").value || 0),
+      };
+      estilosCustom[estiloId] = props;
+      await fetch("/api/estilo-propiedades", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ estilo_id: estiloId, propiedades: props })
+      });
+      renderCatalogo();
+      dibujarPreview916();
+      document.getElementById("statusBox").textContent = `Estilo ${estiloId} guardado`;
+    }
+
+    async function resetPropiedadesEstilo() {
+      const estiloId = document.getElementById("estilo").value;
+      delete estilosCustom[estiloId];
+      await fetch("/api/estilo-propiedades", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ estilo_id: estiloId, propiedades: {}, reset: true })
+      });
+      cargarEditorEstilo();
+      renderCatalogo();
+      dibujarPreview916();
+    }
+
+    function onCambioEstiloSelect() {
+      evaluarCambiosDefault();
+      cargarEditorEstilo();
+      renderCatalogo();
+      dibujarPreview916();
+    }
+
+    function onCambioAreaSubtitulos() {
+      subMarginV = Number(document.getElementById("subMarginV").value || 260);
+      subMarginLR = Number(document.getElementById("subMarginLR").value || 60);
+      document.getElementById("valMarginV").textContent = subMarginV;
+      document.getElementById("valMarginLR").textContent = subMarginLR;
+      evaluarCambiosDefault();
+      dibujarPreview916();
+    }
+
+    function presetPosicionSub(mv, mlr) {
+      document.getElementById("subMarginV").value = mv;
+      document.getElementById("subMarginLR").value = mlr;
+      onCambioAreaSubtitulos();
+    }
+
+    function parseTiempoSeg(str) {
+      const limpio = (str || "").trim();
+      if (!limpio) return null;
+      if (/^\d+(\.\d+)?$/.test(limpio)) return Math.round(Number(limpio));
+      const partes = limpio.split(":").map(Number);
+      if (partes.some(n => Number.isNaN(n))) return null;
+      if (partes.length === 3) return Math.round(partes[0] * 3600 + partes[1] * 60 + partes[2]);
+      if (partes.length === 2) return Math.round(partes[0] * 60 + partes[1]);
+      return null;
+    }
+
+    function fmtTiempoHMS(seg) {
+      const total = Math.max(0, Math.round(seg));
+      const h = Math.floor(total / 3600);
+      const m = Math.floor((total % 3600) / 60);
+      const s = total % 60;
+      return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+    }
+
+    function aplicarRangoValido(nuevoInicio, nuevoFin, prioridad = "fin") {
+      let ini = Math.max(0, Math.min(maxTimelineSeg, Math.round(nuevoInicio)));
+      let fin = Math.max(0, Math.min(maxTimelineSeg, Math.round(nuevoFin)));
+
+      if (fin < ini) {
+        if (prioridad === "inicio") fin = Math.min(maxTimelineSeg, ini + DEFAULT_DUR_SEG);
+        else ini = Math.max(0, fin - DEFAULT_DUR_SEG);
+      }
+
+      let dur = fin - ini;
+      if (dur < MIN_DUR_SEG) {
+        if (prioridad === "inicio") {
+          fin = Math.min(maxTimelineSeg, ini + MIN_DUR_SEG);
+          ini = Math.max(0, fin - MIN_DUR_SEG);
+        } else {
+          ini = Math.max(0, fin - MIN_DUR_SEG);
+          fin = Math.min(maxTimelineSeg, ini + MIN_DUR_SEG);
+        }
+      } else if (dur > MAX_DUR_SEG) {
+        if (prioridad === "inicio") {
+          fin = Math.min(maxTimelineSeg, ini + MAX_DUR_SEG);
+          ini = Math.max(0, fin - MAX_DUR_SEG);
+        } else {
+          ini = Math.max(0, fin - MAX_DUR_SEG);
+          fin = Math.min(maxTimelineSeg, ini + MAX_DUR_SEG);
+        }
+      }
+
+      inicioSeg = ini;
+      finSeg = fin;
+      sincronizarControlesTiempo();
+    }
+
+    function sincronizarControlesTiempo() {
+      const dur = Math.max(MIN_DUR_SEG, Math.min(MAX_DUR_SEG, finSeg - inicioSeg));
+      document.getElementById("inicio").value = fmtTiempoHMS(inicioSeg);
+      document.getElementById("fin").value = fmtTiempoHMS(finSeg);
+
+      const sIni = document.getElementById("sliderInicio");
+      const sFin = document.getElementById("sliderFin");
+      sIni.max = maxTimelineSeg;
+      sFin.max = maxTimelineSeg;
+      sIni.value = inicioSeg;
+      sFin.value = finSeg;
+
+      const sPan = document.getElementById("sliderDesplazar");
+      const maxPanIni = Math.max(0, maxTimelineSeg - dur);
+      sPan.max = maxPanIni;
+      sPan.value = Math.min(maxPanIni, inicioSeg);
+      document.getElementById("panDurTexto").textContent = `${dur}s`;
+
+      const pIni = (inicioSeg / Math.max(1, maxTimelineSeg)) * 100;
+      const pFin = (finSeg / Math.max(1, maxTimelineSeg)) * 100;
+      const barra = document.getElementById("rangoActivo");
+      barra.style.left = `${pIni}%`;
+      barra.style.width = `${Math.max(0, pFin - pIni)}%`;
+
+      document.getElementById("duracionBadge").textContent = `Duración: ${dur}s`;
+      document.getElementById("etiquetaRangoSeg").textContent = `${fmtTiempoHMS(inicioSeg)} → ${fmtTiempoHMS(finSeg)}`;
+    }
+
+    function onSliderCambio(cual) {
+      const sIni = Number(document.getElementById("sliderInicio").value);
+      const sFin = Number(document.getElementById("sliderFin").value);
+      if (cual === "inicio") {
+        aplicarRangoValido(sIni, finSeg, "inicio");
+      } else {
+        aplicarRangoValido(inicioSeg, sFin, "fin");
+      }
+    }
+
+    function onSliderSoltado(cual) {
+      if (!document.getElementById("autoFrameAlSoltar").checked || !videoSeleccionado) return;
+      const segundoObjetivo = cual === "inicio" ? inicioSeg : Math.max(0, finSeg - DEFAULT_DUR_SEG);
+      clearTimeout(frameTimer);
+      frameTimer = setTimeout(() => {
+        cargarFrameDesdeSegundo(segundoObjetivo, false);
+      }, 120);
+    }
+
+    function onSliderDesplazarCambio() {
+      const dur = Math.max(MIN_DUR_SEG, Math.min(MAX_DUR_SEG, finSeg - inicioSeg));
+      const maxPanIni = Math.max(0, maxTimelineSeg - dur);
+      const nuevoIni = Math.max(0, Math.min(maxPanIni, Number(document.getElementById("sliderDesplazar").value)));
+      inicioSeg = nuevoIni;
+      finSeg = nuevoIni + dur;
+      sincronizarControlesTiempo();
+    }
+
+    function desplazarBloqueSeg(delta) {
+      const dur = Math.max(MIN_DUR_SEG, Math.min(MAX_DUR_SEG, finSeg - inicioSeg));
+      const maxPanIni = Math.max(0, maxTimelineSeg - dur);
+      const nuevoIni = Math.max(0, Math.min(maxPanIni, inicioSeg + delta));
+      inicioSeg = nuevoIni;
+      finSeg = nuevoIni + dur;
+      sincronizarControlesTiempo();
+      if (document.getElementById("autoFrameAlSoltar").checked && videoSeleccionado) {
+        clearTimeout(frameTimer);
+        frameTimer = setTimeout(() => {
+          cargarFrameDesdeSegundo(inicioSeg, false);
+        }, 120);
+      }
+    }
+
+    function onInputTiempoCambio(cual) {
+      const pIni = parseTiempoSeg(document.getElementById("inicio").value);
+      const pFin = parseTiempoSeg(document.getElementById("fin").value);
+      const ini = pIni !== null ? pIni : inicioSeg;
+      const fin = pFin !== null ? pFin : finSeg;
+      if (Math.max(ini, fin) > maxTimelineSeg) {
+        maxTimelineSeg = Math.max(ini, fin) + 300;
+        document.getElementById("maxEscalaSeg").value = maxTimelineSeg;
+      }
+      aplicarRangoValido(ini, fin, cual === "inicio" ? "inicio" : "fin");
+    }
+
+    function cambiarEscalaTimeline() {
+      const val = Number(document.getElementById("maxEscalaSeg").value);
+      maxTimelineSeg = Math.max(MAX_DUR_SEG, Number.isNaN(val) ? 10800 : Math.round(val));
+      document.getElementById("maxEscalaSeg").value = maxTimelineSeg;
+      aplicarRangoValido(inicioSeg, finSeg, "fin");
+    }
+
+    function setEscalaRapida(segundos) {
+      maxTimelineSeg = Math.max(MAX_DUR_SEG, segundos);
+      document.getElementById("maxEscalaSeg").value = maxTimelineSeg;
+      aplicarRangoValido(inicioSeg, finSeg, "fin");
+    }
+
+    ["sliderInicio", "sliderFin", "sliderDesplazar"].forEach((id) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const handler = () => {
+        if (id === "sliderDesplazar") {
+          onSliderSoltado("inicio");
+        } else {
+          onSliderSoltado(id === "sliderInicio" ? "inicio" : "fin");
+        }
+      };
+      el.addEventListener("mouseup", handler);
+      el.addEventListener("touchend", handler);
+      el.addEventListener("pointerup", handler);
+    });
+
+    function cambiarSeccion(sec) {
+      seccionActual = sec;
+      const esAjustar = sec === "ajustar";
+      document.getElementById("secAjustar").style.display = esAjustar ? "block" : "none";
+      document.getElementById("secSubtitulos").style.display = esAjustar ? "none" : "block";
+      document.getElementById("panelDerecho").classList.toggle("hidden", !esAjustar);
+      document.getElementById("appRoot").classList.toggle("no-right", !esAjustar);
+      document.getElementById("btnSecAjustar").classList.toggle("active", esAjustar);
+      document.getElementById("btnSecSubtitulos").classList.toggle("active", !esAjustar);
+      if (!esAjustar) {
+        cargarEditorEstilo();
+        renderCatalogo();
+      }
+      if (esAjustar) {
+        sincronizarControlesTiempo();
+        dibujar();
+      }
+    }
+
+    function renderCatalogo() {
+      const cont = document.getElementById("catalogoSubtitulos");
+      const estiloActivo = document.getElementById("estilo").value;
+      cont.innerHTML = "";
+      for (const est of ESTILOS_BASE_UI) {
+        const props = getPropiedadesEstilo(est.id);
+        const cssMuestra = construirCssMuestra(props);
+        const card = document.createElement("div");
+        card.className = "style-card" + (est.id === estiloActivo ? " selected" : "");
+        const tagDef = est.id === estiloPorDefecto ? `<span class="default-tag">Por defecto</span>` : "";
+        card.innerHTML = `
+          <div>
+            <div class="style-meta">
+              <span class="style-name">${est.nombre}</span>
+              ${tagDef}
+            </div>
+            <div class="style-anim-hint">${est.anim}</div>
+            <div class="style-sample-box" style="margin-top: 8px;">
+              <span style="${cssMuestra};">SUBTÍTULO EJEMPLO</span>
+            </div>
+          </div>
+          <div class="card-actions">
+            <button class="secondary" style="flex:1;" onclick="seleccionarEstiloCatalogo('${est.id}', false)">Usar</button>
+            <button class="secondary" onclick="seleccionarEstiloCatalogo('${est.id}', true)">Fijar defecto</button>
+          </div>
+        `;
+        cont.appendChild(card);
+      }
+    }
+
+    async function seleccionarEstiloCatalogo(id, fijarDefecto) {
+      document.getElementById("estilo").value = id;
+      evaluarCambiosDefault();
+      cargarEditorEstilo();
+      dibujarPreview916();
+      if (fijarDefecto) {
+        estiloPorDefecto = id;
+        await fetch("/api/estilo-defecto", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ estilo_defecto: id })
+        });
+      }
+      renderCatalogo();
+    }
+
+    const canvas = document.getElementById("lienzo");
+    const ctx = canvas.getContext("2d");
+    const prevCanvas = document.getElementById("preview916");
+    const pctx = prevCanvas.getContext("2d");
+
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+    pctx.imageSmoothingEnabled = true;
+    pctx.imageSmoothingQuality = "high";
+
+    let img = new Image();
+    let videoRealW = 1920, videoRealH = 1080;
+    let activa = "cam";
+    let modoArrastre = null;
+    let dragTarget = "cam";
+    let startX = 0, startY = 0;
+
+    let videoSeleccionado = "";
+    let perfilInicializado = false;
+
+    const MIN_W_REAL = 60;
+    const MIN_H_REAL = 60;
+
+    let boxes = {
+      cam: { x: 12, y: 632, w: 600, h: 410 },
+      game: { x: 0, y: 0, w: 1920, h: 1080 }
+    };
+
+    function getModoActual() {
+      return document.getElementById("modo").value || "split";
+    }
+
+    function clampearBoxReal(b) {
+      const w = Math.max(MIN_W_REAL, Math.min(videoRealW, b.w));
+      const h = Math.max(MIN_H_REAL, Math.min(videoRealH, b.h));
+      const x = Math.max(0, Math.min(videoRealW - w, b.x));
+      const y = Math.max(0, Math.min(videoRealH - h, b.y));
+      return { x, y, w, h };
+    }
+
+    function ajustarAlturaPreview() {
+      const rect = canvas.getBoundingClientRect();
+      if (rect.height > 40) {
+        const targetCanvasH = Math.max(180, Math.round(rect.height - 28));
+        const targetCanvasW = Math.round(targetCanvasH * (9 / 16));
+        prevCanvas.style.width = `${targetCanvasW}px`;
+        prevCanvas.style.height = `${targetCanvasH}px`;
+      }
+    }
+
+    function parseCrop(str, fallback) {
+      const p = (str || "").split(":").map(Number);
+      if (p.length === 4 && p.every(n => !Number.isNaN(n) && n >= 0)) {
+        return clampearBoxReal({ w: p[0], h: p[1], x: p[2], y: p[3] });
+      }
+      return clampearBoxReal({ ...fallback });
+    }
+
+    function fmtCrop(b) {
+      return `${Math.round(b.w)}:${Math.round(b.h)}:${Math.round(b.x)}:${Math.round(b.y)}`;
+    }
+
+    function snapshotActual() {
+      return JSON.stringify({
+        modo: getModoActual(),
+        cam_crop: fmtCrop(boxes.cam),
+        game_crop: fmtCrop(boxes.game),
+        estilo: document.getElementById("estilo").value,
+        sub_margin_v: subMarginV,
+        sub_margin_lr: subMarginLR,
+      });
+    }
+
+    function evaluarCambiosDefault() {
+      const sel = document.getElementById("perfilSelect").value;
+      const bar = document.getElementById("dirtyDefaultBar");
+      const defData = (window._perfiles || {}).Default;
+      if (sel === "Default" && defData) {
+        const snapDefault = JSON.stringify({
+          modo: defData.modo || "split",
+          cam_crop: defData.cam_crop,
+          game_crop: defData.game_crop,
+          estilo: defData.estilo || estiloPorDefecto,
+          sub_margin_v: defData.sub_margin_v != null ? Number(defData.sub_margin_v) : 260,
+          sub_margin_lr: defData.sub_margin_lr != null ? Number(defData.sub_margin_lr) : 60,
+        });
+        bar.style.display = snapshotActual() !== snapDefault ? "block" : "none";
+      } else {
+        bar.style.display = "none";
+      }
+    }
+
+    function toCanvas(b) {
+      const sx = canvas.width / videoRealW;
+      const sy = canvas.height / videoRealH;
+      return { x: b.x * sx, y: b.y * sy, w: b.w * sx, h: b.h * sy };
+    }
+
+    function toReal(c) {
+      const sx = videoRealW / canvas.width;
+      const sy = videoRealH / canvas.height;
+      return { x: c.x * sx, y: c.y * sy, w: c.w * sx, h: c.h * sy };
+    }
+
+    function dibujarCropCover(targetCtx, box, dstX, dstY, dstW, dstH) {
+      targetCtx.save();
+      targetCtx.beginPath();
+      targetCtx.rect(dstX, dstY, dstW, dstH);
+      targetCtx.clip();
+
+      if (!img.complete || img.naturalWidth <= 0) {
+        targetCtx.fillStyle = "#14181e";
+        targetCtx.fillRect(dstX, dstY, dstW, dstH);
+        targetCtx.restore();
+        return;
+      }
+
+      const srcW = Math.max(1, box.w);
+      const srcH = Math.max(1, box.h);
+      const scale = Math.max(dstW / srcW, dstH / srcH);
+      const scaledW = srcW * scale;
+      const scaledH = srcH * scale;
+      const offsetX = dstX + (dstW - scaledW) / 2;
+      const offsetY = dstY + (dstH - scaledH) / 2;
+
+      const fullScaleX = img.naturalWidth / videoRealW;
+      const fullScaleY = img.naturalHeight / videoRealH;
+      const imgX = box.x * fullScaleX;
+      const imgY = box.y * fullScaleY;
+      const imgW = Math.max(1, box.w * fullScaleX);
+      const imgH = Math.max(1, box.h * fullScaleY);
+
+      targetCtx.drawImage(img, imgX, imgY, imgW, imgH, offsetX, offsetY, scaledW, scaledH);
+      targetCtx.restore();
+    }
+
+    function dibujarPreview916() {
+      pctx.clearRect(0, 0, prevCanvas.width, prevCanvas.height);
+      const modo = getModoActual();
+
+      if (modo === "gameplay") {
+        dibujarCropCover(pctx, boxes.game, 0, 0, prevCanvas.width, prevCanvas.height);
+      } else {
+        const camH = Math.round(prevCanvas.height * (540 / 1920));
+        const gameH = prevCanvas.height - camH;
+
+        dibujarCropCover(pctx, boxes.cam, 0, 0, prevCanvas.width, camH);
+        dibujarCropCover(pctx, boxes.game, 0, camH, prevCanvas.width, gameH);
+
+        pctx.strokeStyle = "rgba(255,255,255,0.18)";
+        pctx.lineWidth = 1;
+        pctx.beginPath();
+        pctx.moveTo(0, camH);
+        pctx.lineTo(prevCanvas.width, camH);
+        pctx.stroke();
+      }
+
+      if (document.getElementById("incluirSubtitulos").checked) {
+        const estKey = document.getElementById("estilo").value;
+        const props = getPropiedadesEstilo(estKey);
+        const escalaPrev = prevCanvas.height / 1920;
+        const ySub = prevCanvas.height - Math.round(subMarginV * escalaPrev);
+        const padLRPrev = Math.round(subMarginLR * (prevCanvas.width / 1080));
+        const areaWidth = Math.max(60, prevCanvas.width - padLRPrev * 2);
+        const fontSizePrev = Math.max(9, Math.min(28, Math.round(props.tamano * escalaPrev * 0.85)));
+        const fontFamily = props.fuente === "Minecraftia"
+          ? "Consolas, monospace"
+          : `'${props.fuente}', Arial, sans-serif`;
+
+        pctx.save();
+        pctx.strokeStyle = "rgba(147, 197, 253, 0.35)";
+        pctx.setLineDash([4, 3]);
+        pctx.lineWidth = 1;
+        pctx.strokeRect(padLRPrev, Math.max(6, ySub - fontSizePrev - 8), areaWidth, fontSizePrev + 16);
+        pctx.setLineDash([]);
+
+        pctx.font = `800 ${fontSizePrev}px ${fontFamily}`;
+        pctx.textAlign = "center";
+        const texto = "SUBTÍTULO EJEMPLO";
+        const metrics = pctx.measureText(texto);
+        const drawX = prevCanvas.width / 2;
+        const drawY = Math.max(fontSizePrev + 8, Math.min(prevCanvas.height - 8, ySub));
+
+        pctx.fillStyle = "rgba(0, 0, 0, 0.45)";
+        pctx.fillRect(
+          drawX - metrics.width / 2 - 6,
+          drawY - fontSizePrev - 2,
+          metrics.width + 12,
+          fontSizePrev + 8
+        );
+
+        if (props.contorno > 0) {
+          pctx.lineWidth = Math.max(1.5, props.contorno * 0.8);
+          pctx.strokeStyle = "#000000";
+          pctx.strokeText(texto, drawX, drawY);
+        }
+        if (props.sombra > 0) {
+          pctx.shadowColor = "rgba(0,0,0,0.85)";
+          pctx.shadowBlur = props.sombra * 2;
+          pctx.shadowOffsetX = props.sombra * 1.2;
+          pctx.shadowOffsetY = props.sombra * 1.2;
+        }
+        pctx.fillStyle = props.color;
+        pctx.fillText(texto, drawX, drawY);
+        pctx.restore();
+      }
+    }
+
+    function dibujarRect(box, color, etiqueta) {
+      const r = toCanvas(box);
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 3;
+      ctx.strokeRect(r.x, r.y, r.w, r.h);
+      ctx.fillStyle = color + "1a";
+      ctx.fillRect(r.x, r.y, r.w, r.h);
+      ctx.fillStyle = color;
+      ctx.fillRect(r.x + r.w - 12, r.y + r.h - 12, 12, 12);
+      ctx.font = "bold 14px Arial";
+      ctx.fillStyle = "#fff";
+      ctx.fillText(etiqueta, r.x + 8, r.y + 20);
+      ctx.restore();
+    }
+
+    function dibujar() {
+      if (seccionActual !== "ajustar") return;
+      boxes.cam = clampearBoxReal(boxes.cam);
+      boxes.game = clampearBoxReal(boxes.game);
+      ajustarAlturaPreview();
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      if (img.complete && img.naturalWidth > 0) {
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      } else {
+        ctx.fillStyle = "#181c22";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+      }
+      dibujarRect(boxes.game, "#4ade80", "Juego");
+      if (getModoActual() === "split") {
+        dibujarRect(boxes.cam, "#38bdf8", "Cámara");
+      }
+      dibujarPreview916();
+    }
+
+    window.addEventListener("resize", dibujar);
+
+    function hitTest(mx, my, key) {
+      if (key === "cam" && getModoActual() !== "split") return null;
+      const r = toCanvas(boxes[key]);
+      if (mx >= r.x + r.w - 16 && mx <= r.x + r.w + 4 && my >= r.y + r.h - 16 && my <= r.y + r.h + 4) {
+        return "resize";
+      }
+      if (mx >= r.x && mx <= r.x + r.w && my >= r.y && my <= r.y + r.h) {
+        return "move";
+      }
+      return null;
+    }
+
+    canvas.addEventListener("mousedown", (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const mx = (e.clientX - rect.left) * (canvas.width / rect.width);
+      const my = (e.clientY - rect.top) * (canvas.height / rect.height);
+      const orden = getModoActual() === "split"
+        ? [activa, activa === "cam" ? "game" : "cam"]
+        : ["game"];
+      for (const key of orden) {
+        const hit = hitTest(mx, my, key);
+        if (hit) {
+          activa = key;
+          dragTarget = key;
+          modoArrastre = hit;
+          startX = mx;
+          startY = my;
+          return;
+        }
+      }
+    });
+
+    canvas.addEventListener("mousemove", (e) => {
+      if (!modoArrastre) return;
+      const rect = canvas.getBoundingClientRect();
+      const mx = (e.clientX - rect.left) * (canvas.width / rect.width);
+      const my = (e.clientY - rect.top) * (canvas.height / rect.height);
+      const dx = mx - startX;
+      const dy = my - startY;
+      startX = mx;
+      startY = my;
+
+      const c = toCanvas(boxes[dragTarget]);
+      const minWCan = (MIN_W_REAL / videoRealW) * canvas.width;
+      const minHCan = (MIN_H_REAL / videoRealH) * canvas.height;
+
+      if (modoArrastre === "move") {
+        c.x = Math.max(0, Math.min(canvas.width - c.w, c.x + dx));
+        c.y = Math.max(0, Math.min(canvas.height - c.h, c.y + dy));
+      } else if (modoArrastre === "resize") {
+        const maxWCan = canvas.width - c.x;
+        const maxHCan = canvas.height - c.y;
+        c.w = Math.max(minWCan, Math.min(maxWCan, c.w + dx));
+        c.h = Math.max(minHCan, Math.min(maxHCan, c.h + dy));
+      }
+
+      boxes[dragTarget] = clampearBoxReal(toReal(c));
+      evaluarCambiosDefault();
+      dibujar();
+    });
+
+    window.addEventListener("mouseup", () => { modoArrastre = null; });
+
+    function abrirModal() {
+      document.getElementById("modalError").style.display = "none";
+      document.getElementById("modalVideo").classList.remove("hidden");
+    }
+
+    function cerrarModal() {
+      document.getElementById("modalVideo").classList.add("hidden");
+    }
+
+    async function elegirVideo() {
+      const errBox = document.getElementById("modalError");
+      errBox.style.display = "none";
+      const res = await fetch("/api/elegir-video");
+      const data = await res.json();
+      if (!data.ok) {
+        if (!data.cancelado) {
+          errBox.textContent = data.error || "No se pudo abrir el selector de archivo";
+          errBox.style.display = "block";
+        }
+        return;
+      }
+      clearTimeout(frameTimer);
+      videoSeleccionado = data.ruta;
+      videoRealW = data.width || 1920;
+      videoRealH = data.height || 1080;
+      document.getElementById("nombreProyecto").textContent = data.nombre;
+      cerrarModal();
+      await cargarFrame();
+    }
+
+    async function cargarFrameDesdeSegundo(segObjetivo, actualizarRango = true) {
+      if (!videoSeleccionado) return;
+      const tiempoStr = fmtTiempoHMS(segObjetivo);
+      document.getElementById("tiempoFrame").value = tiempoStr;
+
+      if (actualizarRango) {
+        if (segObjetivo + DEFAULT_DUR_SEG > maxTimelineSeg) {
+          maxTimelineSeg = segObjetivo + DEFAULT_DUR_SEG + 300;
+          document.getElementById("maxEscalaSeg").value = maxTimelineSeg;
+        }
+        aplicarRangoValido(segObjetivo, segObjetivo + DEFAULT_DUR_SEG, "inicio");
+      }
+
+      const video = encodeURIComponent(videoSeleccionado);
+      const tiempo = encodeURIComponent(tiempoStr);
+      const res = await fetch(`/api/frame?video=${video}&tiempo=${tiempo}`);
+      const data = await res.json();
+      if (!data.ok) {
+        document.getElementById("statusBox").textContent = data.error || "No se pudo cargar el frame";
+        return;
+      }
+      videoRealW = data.width;
+      videoRealH = data.height;
+      img = new Image();
+      img.onload = () => dibujar();
+      img.src = `${data.url}?t=${Date.now()}`;
+    }
+
+    async function cargarFrame() {
+      if (!videoSeleccionado) return;
+      const tiempoStr = document.getElementById("tiempoFrame").value;
+      const segFrame = parseTiempoSeg(tiempoStr);
+      if (segFrame !== null) {
+        if (segFrame + DEFAULT_DUR_SEG > maxTimelineSeg) {
+          maxTimelineSeg = segFrame + DEFAULT_DUR_SEG + 300;
+          document.getElementById("maxEscalaSeg").value = maxTimelineSeg;
+        }
+        aplicarRangoValido(segFrame, segFrame + DEFAULT_DUR_SEG, "inicio");
+      }
+
+      const video = encodeURIComponent(videoSeleccionado);
+      const tiempo = encodeURIComponent(tiempoStr);
+      const res = await fetch(`/api/frame?video=${video}&tiempo=${tiempo}`);
+      const data = await res.json();
+      if (!data.ok) {
+        document.getElementById("statusBox").textContent = data.error || "No se pudo cargar el frame";
+        return;
+      }
+      videoRealW = data.width;
+      videoRealH = data.height;
+      img = new Image();
+      img.onload = () => dibujar();
+      img.src = `${data.url}?t=${Date.now()}`;
+    }
+
+    async function cargarEstado() {
+      const res = await fetch("/api/estado");
+      const data = await res.json();
+      const statusBox = document.getElementById("statusBox");
+      if (data.running) {
+        statusBox.textContent = "Generando clip...";
+      } else if (data.error) {
+        statusBox.textContent = data.error;
+      } else if (data.ultima_salida) {
+        const nombreArchivo = data.ultima_salida.split(/[\\/]/).pop();
+        statusBox.textContent = `Listo: ${nombreArchivo}`;
+      } else {
+        statusBox.textContent = "Listo";
+      }
+
+      if (data.estilo_defecto) estiloPorDefecto = data.estilo_defecto;
+      if (data.estilos_custom && typeof data.estilos_custom === "object") {
+        estilosCustom = data.estilos_custom;
+      }
+
+      const perfiles = data.perfiles || {};
+      window._perfiles = perfiles;
+      const sel = document.getElementById("perfilSelect");
+      const actual = sel.value;
+      sel.innerHTML = "";
+      for (const nombre of Object.keys(perfiles)) {
+        const opt = document.createElement("option");
+        opt.value = nombre;
+        opt.textContent = nombre;
+        sel.appendChild(opt);
+      }
+
+      if (!perfilInicializado && perfiles.Default) {
+        sel.value = "Default";
+        perfilInicializado = true;
+        aplicarPerfil();
+      } else if (actual && perfiles[actual]) {
+        sel.value = actual;
+        evaluarCambiosDefault();
+      }
+    }
+
+    function aplicarPerfil() {
+      const nombre = document.getElementById("perfilSelect").value;
+      const p = (window._perfiles || {})[nombre];
+      if (!p) return;
+      boxes.cam = parseCrop(p.cam_crop, boxes.cam);
+      boxes.game = parseCrop(p.game_crop, boxes.game);
+      document.getElementById("modo").value = p.modo || "split";
+      document.getElementById("estilo").value = p.estilo || estiloPorDefecto || "dinamico";
+      subMarginV = p.sub_margin_v != null ? Number(p.sub_margin_v) : 260;
+      subMarginLR = p.sub_margin_lr != null ? Number(p.sub_margin_lr) : 60;
+      document.getElementById("subMarginV").value = subMarginV;
+      document.getElementById("subMarginLR").value = subMarginLR;
+      document.getElementById("valMarginV").textContent = subMarginV;
+      document.getElementById("valMarginLR").textContent = subMarginLR;
+      cargarEditorEstilo();
+      renderCatalogo();
+      evaluarCambiosDefault();
+      dibujar();
+    }
+
+    async function persistirPerfil(nombre) {
+      await fetch("/api/perfil", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          nombre,
+          modo: getModoActual(),
+          cam_crop: fmtCrop(boxes.cam),
+          game_crop: fmtCrop(boxes.game),
+          estilo: document.getElementById("estilo").value,
+          sub_margin_v: subMarginV,
+          sub_margin_lr: subMarginLR,
+        })
+      });
+      await cargarEstado();
+      document.getElementById("perfilSelect").value = nombre;
+      evaluarCambiosDefault();
+    }
+
+    async function guardarEnDefault() {
+      await persistirPerfil("Default");
+    }
+
+    async function guardarComoNuevo() {
+      const nombre = prompt("Nombre del nuevo perfil:");
+      if (!nombre || !nombre.trim()) return;
+      await persistirPerfil(nombre.trim());
+    }
+
+    async function generarClip() {
+      if (!videoSeleccionado) {
+        abrirModal();
+        return;
+      }
+      aplicarRangoValido(inicioSeg, finSeg, "fin");
+      const estiloActual = document.getElementById("estilo").value;
+      const res = await fetch("/api/generar", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          video: videoSeleccionado,
+          inicio: fmtTiempoHMS(inicioSeg),
+          fin: fmtTiempoHMS(finSeg),
+          pista: 0,
+          modo: getModoActual(),
+          cam_crop: fmtCrop(boxes.cam),
+          game_crop: fmtCrop(boxes.game),
+          estilo: estiloActual,
+          estilo_custom: getPropiedadesEstilo(estiloActual),
+          sub_margin_v: subMarginV,
+          sub_margin_lr: subMarginLR,
+          subtitulos: document.getElementById("incluirSubtitulos").checked,
+        })
+      });
+      const data = await res.json();
+      if (!data.ok) {
+        document.getElementById("statusBox").textContent = data.error || "No se pudo iniciar el proceso";
+      } else {
+        document.getElementById("statusBox").textContent = "Generando clip...";
+      }
+    }
+
+    sincronizarControlesTiempo();
+    cargarEditorEstilo();
+    renderCatalogo();
+    dibujar();
+    cargarEstado();
+    setInterval(cargarEstado, 1500);
+  </script>
+</body>
+</html>
