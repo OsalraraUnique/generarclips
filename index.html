@@ -1,1355 +1,1189 @@
 <!DOCTYPE html>
-<html lang="es">
+<html class="dark" lang="es">
 <head>
-  <meta charset="UTF-8" />
-  <title>ClipsBot Local</title>
-  <style>
-    * { box-sizing: border-box; }
-    body { font-family: Arial, sans-serif; background: #121417; color: #eef1f4; margin: 0; }
-    .app { display: grid; grid-template-columns: 210px 1fr 295px; min-height: 100vh; }
-    .app.no-right { grid-template-columns: 210px 1fr; }
-    .sidebar { background: #161a1f; border-right: 1px solid #262c35; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
-    .nav-btn { width: 100%; text-align: left; background: #1e242c; border: 1px solid #2d3540; }
-    .nav-btn.active { background: #2563eb; border-color: #3b82f6; color: #fff; }
-    .main-area { padding: 14px; display: flex; flex-direction: column; }
-    .right-panel { background: #161a1f; border-left: 1px solid #262c35; padding: 14px; }
-    .right-panel.hidden { display: none; }
-    .panel { background: #1b1f24; border: 1px solid #2b313a; border-radius: 10px; padding: 12px; }
-    .project-box { background: #111418; border: 1px solid #252c36; border-radius: 8px; padding: 10px; margin-top: 4px; }
-    .project-label { font-size: 11px; text-transform: uppercase; color: #8c98a8; margin-bottom: 4px; }
-    .project-name { font-size: 13px; font-weight: bold; color: #e2e8f0; word-break: break-word; }
-
-    .stage-row { display: flex; gap: 10px; align-items: flex-start; }
-    .frame-col { flex: 1; min-width: 0; }
-    #lienzo { display: block; width: 100%; height: auto; background: #000; border-radius: 8px; cursor: default; }
-
-    .preview-col { display: flex; flex-direction: column; align-items: center; background: #14181d; border: 1px solid #272e38; border-radius: 8px; padding: 8px; flex-shrink: 0; }
-    .preview-title { font-size: 11px; font-weight: bold; color: #cbd5e1; margin-bottom: 6px; letter-spacing: 0.2px; }
-    #preview916 { display: block; width: 190px; aspect-ratio: 9 / 16; height: auto; background: #000; border-radius: 6px; border: 1px solid #323a46; }
-
-    .sub-area-box {
-      margin-top: 10px;
-      background: #14181d;
-      border: 1px solid #272e38;
-      border-radius: 8px;
-      padding: 10px 12px;
-    }
-    .sub-area-title { font-size: 12px; font-weight: bold; color: #cbd5e1; margin-bottom: 8px; }
-    .sub-area-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; align-items: center; }
-
-    .timeline-box {
-      margin-top: 12px;
-      width: 100%;
-      background: #13171c;
-      border: 1px solid #2a323e;
-      border-radius: 10px;
-      padding: 12px 14px;
-    }
-    .timeline-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-      margin-bottom: 10px;
-      font-size: 12px;
-    }
-    .timeline-badges { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-    .dur-badge {
-      background: #1d293b;
-      border: 1px solid #3b82f6;
-      color: #93c5fd;
-      padding: 3px 9px;
-      border-radius: 999px;
-      font-weight: bold;
-      font-size: 12px;
-    }
-    .rango-texto { color: #cbd5e1; font-family: Consolas, monospace; font-size: 12px; }
-
-    .twitch-track-wrap {
-      position: relative;
-      width: 100%;
-      height: 40px;
-      background: #0d1014;
-      border: 1px solid #28303c;
-      border-radius: 8px;
-      overflow: hidden;
-      display: flex;
-      align-items: center;
-    }
-    .twitch-ticks {
-      position: absolute;
-      inset: 0;
-      background-image: repeating-linear-gradient(
-        to right,
-        rgba(148, 163, 184, 0.16) 0px,
-        rgba(148, 163, 184, 0.16) 1px,
-        transparent 1px,
-        transparent 10%
-      );
-      pointer-events: none;
-    }
-    .twitch-selected-block {
-      position: absolute;
-      top: 3px;
-      bottom: 3px;
-      background: rgba(59, 130, 246, 0.28);
-      border-top: 2px solid #60a5fa;
-      border-bottom: 2px solid #60a5fa;
-      pointer-events: none;
-    }
-    .twitch-track-wrap input[type="range"] {
-      position: absolute;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      margin: 0;
-      padding: 0;
-      background: transparent;
-      border: none;
-      pointer-events: none;
-      -webkit-appearance: none;
-      appearance: none;
-    }
-    .twitch-track-wrap input[type="range"]::-webkit-slider-thumb {
-      pointer-events: auto;
-      -webkit-appearance: none;
-      appearance: none;
-      width: 14px;
-      height: 36px;
-      border-radius: 4px;
-      background: #9147ff;
-      border: 2px solid #ffffff;
-      box-shadow: 0 0 6px rgba(0, 0, 0, 0.65);
-      cursor: ew-resize;
-    }
-    .twitch-track-wrap input[type="range"]::-moz-range-thumb {
-      pointer-events: auto;
-      width: 14px;
-      height: 36px;
-      border-radius: 4px;
-      background: #9147ff;
-      border: 2px solid #ffffff;
-      box-shadow: 0 0 6px rgba(0, 0, 0, 0.65);
-      cursor: ew-resize;
-    }
-
-    .pan-row {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-      margin-top: 10px;
-      padding-top: 8px;
-      border-top: 1px solid #1f2630;
-      font-size: 11px;
-      color: #cbd5e1;
-    }
-    .pan-row input[type="range"] {
-      flex: 1;
-      min-width: 160px;
-      accent-color: #3b82f6;
-      cursor: ew-resize;
-    }
-
-    .timeline-footer {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-      margin-top: 10px;
-      font-size: 11px;
-      color: #9aa5b4;
-    }
-    .scale-controls { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
-    .scale-controls input { width: 84px; padding: 4px 6px; font-size: 12px; }
-    .mini-btn { padding: 4px 8px; font-size: 11px; background: #202731; }
-    .inline-check { display: inline-flex; align-items: center; gap: 5px; margin: 0; font-size: 11px; color: #cbd5e1; cursor: pointer; }
-
-    .catalog-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(225px, 1fr)); gap: 12px; margin-top: 10px; }
-    .style-card { background: #15191e; border: 1px solid #2b323d; border-radius: 10px; padding: 12px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; }
-    .style-card.selected { border-color: #3b82f6; box-shadow: 0 0 0 1px #3b82f6; }
-    .style-sample-box { background: #0c0f13; border: 1px solid #232933; border-radius: 8px; min-height: 76px; display: flex; align-items: center; justify-content: center; padding: 10px; text-align: center; }
-    .style-meta { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
-    .style-name { font-weight: bold; font-size: 14px; }
-    .style-anim-hint { font-size: 11px; color: #8c98a8; margin-top: 4px; }
-    .default-tag { font-size: 10px; background: #22304a; color: #93c5fd; padding: 2px 6px; border-radius: 999px; }
-    .card-actions { display: flex; gap: 6px; }
-
-    .style-editor-box {
-      margin-top: 16px;
-      background: #14181d;
-      border: 1px solid #2a323e;
-      border-radius: 10px;
-      padding: 14px;
-    }
-    .editor-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 10px; margin-top: 10px; }
-    .editor-grid input[type="color"] { width: 100%; height: 34px; padding: 2px; cursor: pointer; }
-
-    .row { display: flex; gap: 8px; margin-bottom: 10px; align-items: center; }
-    label { font-size: 12px; color: #aab4c0; display: block; margin-bottom: 3px; }
-    input, select, button { background: #252b33; color: #fff; border: 1px solid #3a4350; border-radius: 6px; padding: 7px 9px; font-size: 13px; }
-    button { cursor: pointer; font-weight: bold; }
-    button:hover { background: #2f3742; }
-    button.primary { background: #2563eb; border-color: #3b82f6; width: 100%; padding: 10px; margin-top: 6px; }
-    button.primary:hover { background: #1d4ed8; }
-    button.secondary { background: #222933; font-size: 12px; padding: 6px 8px; }
-    .hint { font-size: 12px; color: #9aa5b4; margin-top: 8px; margin-bottom: 0; }
-    .dirty-bar { display: none; background: #262114; border: 1px solid #66521e; color: #fcd34d; border-radius: 6px; padding: 8px; font-size: 12px; margin-bottom: 10px; }
-    .dirty-actions { display: flex; gap: 6px; margin-top: 6px; }
-    .status-pill { font-size: 12px; color: #cbd5e1; background: #111418; border: 1px solid #272e38; border-radius: 6px; padding: 8px 10px; margin-top: 10px; word-break: break-word; }
-    .check-label { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #eef1f4; margin: 8px 0 10px; cursor: pointer; }
-
-    .modal-backdrop { position: fixed; inset: 0; background: rgba(7, 9, 12, 0.82); display: flex; align-items: center; justify-content: center; z-index: 50; }
-    .modal-backdrop.hidden { display: none; }
-    .modal-card { background: #1b1f24; border: 1px solid #313844; border-radius: 12px; padding: 22px; width: 100%; max-width: 420px; }
-    .modal-card h3 { margin: 0 0 8px; font-size: 17px; }
-    .modal-card p { margin: 0 0 16px; font-size: 13px; color: #9aa5b4; }
-  </style>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ClipsBot Local Studio</title>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            "secondary": "#4edea3",
+            "surface-container-low": "#0d1c2d",
+            "primary": "#adc6ff",
+            "on-primary": "#002e6a",
+            "inverse-primary": "#005ac2",
+            "secondary-container": "#00a572",
+            "error": "#ffb4ab",
+            "on-error": "#690005",
+            "on-surface-variant": "#c2c6d6",
+            "outline": "#8c909f",
+            "surface-container-high": "#1c2b3c",
+            "on-primary-container": "#00285d",
+            "background": "#051424",
+            "on-surface": "#d4e4fa",
+            "tertiary": "#7bd0ff",
+            "surface": "#051424",
+            "surface-bright": "#2c3a4c",
+            "surface-container": "#122131",
+            "surface-container-lowest": "#010f1f",
+            "surface-variant": "#273647",
+            "primary-container": "#4d8eff",
+            "surface-container-highest": "#273647",
+            "tertiary-container": "#009bd1",
+            "outline-variant": "#424754",
+            "on-secondary": "#003824",
+            "on-secondary-container": "#00311f"
+          },
+          fontFamily: {
+            sans: ["Plus Jakarta Sans", "Segoe UI", "system-ui", "sans-serif"]
+          }
+        }
+      }
+    };
+  </script>
+  <link rel="stylesheet" href="/static/styles.css" />
 </head>
-<body>
+<body class="bg-surface font-sans text-on-surface antialiased select-none overflow-hidden">
+
+  <!-- ==================== MODAL 1: ABRIR VIDEO / PROYECTOS ==================== -->
   <div id="modalVideo" class="modal-backdrop">
-    <div class="modal-card">
-      <h3>Seleccionar video</h3>
-      <p>Elige el archivo de video con el que vas a trabajar en esta sesión.</p>
-      <button class="primary" onclick="elegirVideo()">Seleccionar archivo de video</button>
-      <div id="modalError" class="status-pill" style="display: none;"></div>
+    <div class="modal-card bg-surface-container-low border border-outline-variant/40 rounded-2xl p-5 w-full max-w-[540px] shadow-2xl flex flex-col gap-3">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="material-symbols-outlined text-primary text-[22px]">movie_edit</span>
+          <h3 class="text-base font-bold text-on-surface m-0">ClipsBot Local Studio</h3>
+        </div>
+        <button class="btn-mini" onclick="cerrarModal('modalVideo')">Cerrar</button>
+      </div>
+      <p class="text-xs text-on-surface-variant m-0 leading-relaxed">
+        Carga un video (MP4, AVI, MKV, MOV, WebM) para detectar momentos virales o edita un clip ya recortado. Los proyectos se guardan localmente y caducan automáticamente tras <span id="modalRetentionDays" class="text-secondary font-semibold">45</span> días sin uso.
+      </p>
+      <div class="grid grid-cols-2 gap-2">
+        <button class="btn-primary flex items-center justify-center gap-1.5" onclick="elegirVideo()">
+          <span class="material-symbols-outlined text-[18px]">cloud_upload</span>
+          <span>Video largo / VOD...</span>
+        </button>
+        <button class="btn-accent flex items-center justify-center gap-1.5" onclick="elegirClipYaRecortado()">
+          <span class="material-symbols-outlined text-[18px]">content_cut</span>
+          <span>Clip ya recortado...</span>
+        </button>
+      </div>
+      <div class="flex gap-2">
+        <input id="rutaManualInput" type="text" placeholder="O pega la ruta local del video (ej. D:\Videos\partida.mp4)" class="flex-1" />
+        <button onclick="abrirVideoPorRuta()">Abrir</button>
+      </div>
+      <div id="modalError" class="status-box" style="display:none;"></div>
+
+      <div class="pt-1 border-t border-outline-variant/25">
+        <div class="flex justify-between items-center mb-2">
+          <strong class="text-xs text-primary uppercase tracking-wider">Proyectos recientes guardados</strong>
+          <button class="btn-mini" onclick="cargarListaProyectos()">Actualizar</button>
+        </div>
+        <div id="listaProyectosRecientes" class="flex flex-col gap-1.5 max-h-[210px] overflow-y-auto"></div>
+      </div>
     </div>
   </div>
 
-  <div id="appRoot" class="app">
-    <aside class="sidebar">
-      <button class="nav-btn" onclick="abrirModal()">Home</button>
-      <button id="btnSecAjustar" class="nav-btn active" onclick="cambiarSeccion('ajustar')">Ajustar</button>
-      <button id="btnSecSubtitulos" class="nav-btn" onclick="cambiarSeccion('subtitulos')">Subtítulos</button>
-      <div class="project-box">
-        <div class="project-label">Proyecto / Video</div>
-        <div id="nombreProyecto" class="project-name">Sin archivo seleccionado</div>
+  <!-- ==================== MODAL 2: AJUSTES DE IA & RETENCIÓN ==================== -->
+  <div id="modalConfig" class="modal-backdrop hidden">
+    <div class="modal-card bg-surface-container-low border border-outline-variant/40 rounded-2xl p-5 w-full max-w-[560px] shadow-2xl flex flex-col gap-3">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="material-symbols-outlined text-secondary text-[22px]">auto_fix_high</span>
+          <h3 class="text-base font-bold text-on-surface m-0">Ajustes de IA Local y Retención</h3>
+        </div>
+        <button class="btn-mini" onclick="cerrarModal('modalConfig')">Cerrar</button>
       </div>
-    </aside>
-
-    <main class="main-area">
-      <!-- Vista 1: Ajustar -->
-      <div id="secAjustar" class="panel">
-        <div class="row">
-          <div style="width: 120px;">
-            <label>Frame en</label>
-            <input id="tiempoFrame" type="text" value="00:05:10" style="width: 100%;" />
-          </div>
-          <div style="align-self: end;">
-            <button onclick="cargarFrame()">Cargar frame</button>
-          </div>
+      <p class="text-xs text-on-surface-variant m-0">
+        El análisis siempre usa señales locales (energía de voz, Whisper en GPU y acción). Si tienes <strong>Ollama</strong> o un servidor local compatible encendido, se activa la capa híbrida para evaluar hooks y títulos.
+      </p>
+      <label class="flex items-center gap-2 cursor-pointer text-xs text-on-surface">
+        <input id="cfgLlmEnabled" type="checkbox" checked />
+        Activar capa híbrida con LLM local (cuando esté disponible)
+      </label>
+      <div class="grid grid-cols-2 gap-2">
+        <div>
+          <label class="field-lbl">Proveedor</label>
+          <select id="cfgProvider" class="w-full">
+            <option value="ollama">Ollama (127.0.0.1:11434)</option>
+            <option value="openai">LM Studio / OpenAI local</option>
+          </select>
         </div>
-
-        <div class="stage-row">
-          <div class="frame-col">
-            <canvas id="lienzo" width="1280" height="720"></canvas>
-            <p class="hint">Arrastra dentro de un recuadro para moverlo o su esquina inferior derecha para redimensionarlo.</p>
-          </div>
-
-          <div class="preview-col">
-            <div class="preview-title">Vista previa 9:16</div>
-            <canvas id="preview916" width="270" height="480"></canvas>
-          </div>
+        <div>
+          <label class="field-lbl">Modelo</label>
+          <input id="cfgModel" type="text" value="qwen2.5:7b" class="w-full" />
         </div>
+      </div>
+      <div>
+        <label class="field-lbl">URL base</label>
+        <input id="cfgBaseUrl" type="text" value="http://127.0.0.1:11434" class="w-full" />
+      </div>
+      <div class="flex gap-2 items-end">
+        <div class="flex-1">
+          <label class="field-lbl">Caducidad automática de proyectos (días)</label>
+          <input id="cfgRetentionDays" type="number" min="1" max="365" value="45" class="w-full" />
+        </div>
+        <button onclick="probarConexionLlm()">Probar conexión LLM</button>
+      </div>
+      <div>
+        <div class="flex justify-between items-center mb-1">
+          <label class="field-lbl m-0">Instrucciones / Prompt de Clips Virales (9:16)</label>
+          <button class="btn-mini" type="button" onclick="restaurarPromptEditorial()">Restaurar prompt</button>
+        </div>
+        <textarea id="cfgEditorialPrompt" rows="4" class="w-full resize-y"></textarea>
+      </div>
+      <div>
+        <div class="flex justify-between items-center mb-1">
+          <label class="field-lbl m-0">Prompt de Resumen Narrativo YouTube (16:9 · Inicio / Desarrollo / Desenlace)</label>
+          <button class="btn-mini" type="button" onclick="restaurarPromptRecap()">Restaurar prompt 16:9</button>
+        </div>
+        <textarea id="cfgRecapPrompt" rows="4" class="w-full resize-y"></textarea>
+      </div>
+      <div id="cfgLlmTestOut" class="status-box" style="display:none;"></div>
+      <div class="flex justify-end gap-2">
+        <button onclick="cerrarModal('modalConfig')">Cancelar</button>
+        <button class="btn-primary w-auto px-4" onclick="guardarConfigApp()">Guardar configuración</button>
+      </div>
+    </div>
+  </div>
 
-        <!-- Área y posición de subtítulos en el clip 9:16 -->
-        <div class="sub-area-box">
-          <div class="sub-area-title">Área y posición de subtítulos (en 1080×1920)</div>
-          <div class="sub-area-grid">
+  <!-- ==================== MODAL 3: TABLA RESUMEN Y PRIORIZACIÓN ==================== -->
+  <div id="modalResumenEditorial" class="modal-backdrop hidden">
+    <div class="modal-card bg-surface-container-low border border-outline-variant/40 rounded-2xl p-5 w-full max-w-[980px] shadow-2xl flex flex-col gap-3">
+      <div class="flex justify-between items-center">
+        <div class="flex items-center gap-2">
+          <span class="material-symbols-outlined text-tertiary text-[22px]">insights</span>
+          <h3 class="text-base font-bold text-on-surface m-0">Tabla Resumen y Priorización Editorial</h3>
+        </div>
+        <button class="btn-mini" onclick="cerrarModal('modalResumenEditorial')">Cerrar</button>
+      </div>
+      <div id="tablaResumenWrap" class="overflow-x-auto max-h-[340px]"></div>
+      <div id="priorizacionFinalWrap" class="prior-grid"></div>
+    </div>
+  </div>
+
+  <!-- ==================== HEADER SUPERIOR (56px) ==================== -->
+  <header class="fixed top-0 left-0 right-0 z-40 h-14 bg-surface-container-lowest/95 backdrop-blur-xl border-b border-outline-variant/30 px-4 flex items-center justify-between">
+    <div class="flex items-center gap-4">
+      <div class="flex items-center gap-2">
+        <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-primary-container to-secondary flex items-center justify-center shadow-[0_0_12px_rgba(77,142,255,0.4)]">
+          <span class="material-symbols-outlined text-surface-container-lowest text-[20px]">movie_filter</span>
+        </div>
+        <span class="text-lg font-bold tracking-tight text-primary">ClipsBot<span class="text-secondary">Studio</span></span>
+      </div>
+      <div class="flex items-center gap-1.5 bg-surface-container-low px-2.5 py-1 rounded-full border border-outline-variant/25">
+        <span class="w-2 h-2 rounded-full bg-secondary animate-pulse"></span>
+        <span id="estadoGuardado" class="text-[11px] font-medium text-on-surface-variant">Guardado local listo</span>
+      </div>
+    </div>
+
+    <div class="hidden md:flex items-center gap-2 bg-surface-container px-3 py-1 rounded-lg border border-outline-variant/25 max-w-[420px]">
+      <span class="material-symbols-outlined text-tertiary text-[18px]">videogame_asset</span>
+      <span id="headerVideoName" class="text-xs font-medium text-on-surface truncate">Sin video seleccionado</span>
+      <span id="headerVideoMeta" class="bg-surface-variant text-[10px] px-1.5 py-0.5 rounded text-on-surface-variant shrink-0">9:16 GPU</span>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <button onclick="iniciarAnalisisViral()" class="flex items-center gap-1.5 bg-primary-container hover:bg-inverse-primary text-on-primary-container hover:text-white px-3 py-1.5 rounded-lg text-xs font-semibold transition-all border-0">
+        <span class="material-symbols-outlined text-[16px]">auto_awesome</span>
+        <span>Auto Clip IA</span>
+      </button>
+      <button onclick="onHeaderExportClick()" class="flex items-center gap-1.5 bg-secondary-container hover:bg-secondary text-on-secondary-container hover:text-on-secondary px-3 py-1.5 rounded-lg text-xs font-bold transition-all border-0">
+        <span class="material-symbols-outlined text-[16px]">ios_share</span>
+        <span>Exportar</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ==================== RAIL IZQUIERDO DE NAVEGACIÓN (64px) ==================== -->
+  <aside class="fixed left-0 top-14 bottom-0 w-16 bg-surface-container-lowest border-r border-outline-variant/30 z-30 flex flex-col items-center py-3 justify-between">
+    <nav class="flex flex-col items-center gap-2 w-full px-1">
+      <button id="railModeShorts" onclick="cambiarAppMode('shorts')" class="rail-btn active" title="Clips Verticales 9:16">
+        <span class="material-symbols-outlined text-[20px]">smartphone</span>
+        <span class="text-[9px] font-semibold">9:16</span>
+      </button>
+      <button id="railModeRecap" onclick="cambiarAppMode('recap')" class="rail-btn" title="Resumen YouTube 16:9">
+        <span class="material-symbols-outlined text-[20px]">smart_display</span>
+        <span class="text-[9px] font-semibold">16:9</span>
+      </button>
+      <button onclick="abrirModal('modalVideo')" class="rail-btn" title="Cargar Video o Proyectos">
+        <span class="material-symbols-outlined text-[20px]">video_library</span>
+        <span class="text-[9px] font-semibold">Videos</span>
+      </button>
+      <button onclick="abrirResumenEditorial()" class="rail-btn" title="Tabla Resumen y Score">
+        <span class="material-symbols-outlined text-[20px]">insights</span>
+        <span class="text-[9px] font-semibold">Score</span>
+      </button>
+    </nav>
+    <div class="flex flex-col items-center gap-1 w-full px-1">
+      <button onclick="abrirModal('modalConfig')" class="rail-btn" title="Ajustes de IA y Retención">
+        <span class="material-symbols-outlined text-[20px]">settings</span>
+        <span class="text-[9px] font-semibold">IA</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- ==================== WORKSPACE 4 COLUMNAS ==================== -->
+  <div class="pl-16 pt-14 h-screen w-screen overflow-hidden">
+    <div id="workspaceShorts" class="studio-grid flex w-full h-full overflow-hidden">
+
+      <!-- COLUMNA 1: MENÚ RÁPIDO (225px) -->
+      <aside class="w-[225px] shrink-0 bg-surface-container-lowest border-r border-outline-variant/30 p-2.5 flex flex-col justify-between gap-2.5 overflow-y-auto">
+        <div class="flex flex-col gap-2.5">
+          <div class="flex flex-col gap-1.5">
+            <button onclick="abrirModal('modalVideo')" class="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl bg-gradient-to-r from-primary-container to-tertiary text-on-primary-container text-xs font-bold shadow-[0_0_14px_rgba(77,142,255,0.3)] hover:brightness-110 transition-all border-0">
+              <span class="material-symbols-outlined text-[18px]">cloud_upload</span>
+              <span>Cargar video</span>
+            </button>
+            <button onclick="elegirClipYaRecortado()" class="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl bg-surface-container hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface text-xs border border-outline-variant/25 transition-all">
+              <span class="material-symbols-outlined text-primary text-[18px]">content_cut</span>
+              <span>Editar clip recortado</span>
+            </button>
+            <button onclick="abrirCarpetaSalida()" class="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl bg-surface-container hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface text-xs border border-outline-variant/25 transition-all">
+              <span class="material-symbols-outlined text-tertiary text-[18px]">folder_special</span>
+              <span>Carpeta de clips</span>
+            </button>
+            <button onclick="abrirModal('modalConfig')" class="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl bg-surface-container hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface text-xs border border-outline-variant/25 transition-all">
+              <span class="material-symbols-outlined text-secondary text-[18px]">auto_fix_high</span>
+              <span>Ajustes de IA</span>
+            </button>
+          </div>
+
+          <!-- Tarjeta Archivo Activo -->
+          <div class="bg-surface-container p-2.5 rounded-xl border border-outline-variant/30 flex flex-col gap-1.5">
+            <div class="flex items-center justify-between text-[10px]">
+              <span class="font-bold uppercase tracking-wider text-primary">Archivo activo</span>
+              <span class="bg-surface-container-highest px-1.5 py-0.5 rounded text-tertiary">Local</span>
+            </div>
+            <div id="nombreProyecto" class="text-xs font-bold text-on-surface truncate">Sin archivo</div>
+            <div id="metaVideoInfo" class="text-[11px] text-on-surface-variant">00:00 · 1920×1080</div>
+          </div>
+
+          <!-- Tarjeta Auto-Detección IA -->
+          <div class="bg-surface-container p-2.5 rounded-xl border border-outline-variant/30 flex flex-col gap-2">
+            <div class="flex items-center gap-1.5 text-secondary">
+              <span class="material-symbols-outlined text-[18px]">local_fire_department</span>
+              <span class="text-xs font-bold text-on-surface">Auto-Detección IA</span>
+            </div>
+            <div class="grid grid-cols-2 gap-1.5">
+              <div>
+                <label class="field-lbl">Clips</label>
+                <input id="anaNumClips" type="number" min="3" max="25" value="15" class="w-full" />
+              </div>
+              <div>
+                <label class="field-lbl">Duración (s)</label>
+                <input id="anaTargetDur" type="number" min="30" max="180" value="70" class="w-full" />
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-1.5">
+              <div>
+                <label class="field-lbl">Precisión voz</label>
+                <select id="anaWhisperModel" class="w-full">
+                  <option value="small" selected>Rápida (small)</option>
+                  <option value="medium">Alta (medium)</option>
+                  <option value="base">Ligera (base)</option>
+                </select>
+              </div>
+              <div>
+                <label class="field-lbl">Idioma</label>
+                <select id="anaIdioma" class="w-full">
+                  <option value="es" selected>Español</option>
+                  <option value="auto">Auto</option>
+                  <option value="en">Inglés</option>
+                </select>
+              </div>
+            </div>
             <div>
-              <label>Altura / distancia inferior (MarginV): <span id="valMarginV">260</span>px</label>
-              <input id="subMarginV" type="range" min="60" max="1200" step="5" value="260" oninput="onCambioAreaSubtitulos()" style="width: 100%;" />
+              <label class="field-lbl">Contexto juego / modo</label>
+              <select id="anaGameProfile" class="w-full">
+                <option value="auto" selected>Auto-detectar por audio/video</option>
+              </select>
             </div>
-            <div>
-              <label>Márgen lateral / ancho de área: <span id="valMarginLR">60</span>px</label>
-              <input id="subMarginLR" type="range" min="20" max="360" step="5" value="60" oninput="onCambioAreaSubtitulos()" style="width: 100%;" />
+            <button id="btnAnalizar" onclick="iniciarAnalisisViral()" class="w-full flex items-center justify-center gap-1.5 py-2 px-2 rounded-xl bg-gradient-to-r from-primary-container via-inverse-primary to-primary text-white text-xs font-bold shadow-[0_0_14px_rgba(77,142,255,0.35)] hover:brightness-110 transition-all border-0">
+              <span class="material-symbols-outlined text-[17px]">bolt</span>
+              <span>Detectar clips</span>
+            </button>
+            <div id="wrapProgresoAnalisis" class="bg-surface-container-low p-2 rounded-lg border border-secondary/25 flex flex-col gap-1" style="display:none;">
+              <div class="w-full h-1.5 bg-surface-container rounded-full overflow-hidden">
+                <div id="fillProgresoAnalisis" class="progress-fill h-full bg-gradient-to-r from-primary to-secondary" style="width:0%;"></div>
+              </div>
+              <div id="msgProgresoAnalisis" class="text-[10px] text-secondary leading-tight">Preparando...</div>
             </div>
-            <div style="display: flex; gap: 6px; flex-wrap: wrap;">
-              <button type="button" class="mini-btn" onclick="presetPosicionSub(260, 60)">Abajo normal</button>
-              <button type="button" class="mini-btn" onclick="presetPosicionSub(520, 70)">Centro-bajo</button>
-              <button type="button" class="mini-btn" onclick="presetPosicionSub(1250, 70)">Arriba</button>
-            </div>
+            <div id="infoAnalisisResumen" class="text-[10px] text-on-surface-variant"></div>
           </div>
         </div>
 
-        <!-- Cronograma ancho estilo editor de clips de Twitch (30s - 90s) -->
-        <div class="timeline-box">
-          <div class="timeline-header">
-            <span><strong>Cronograma del clip</strong> (mínimo 30s · máximo 90s)</span>
-            <div class="timeline-badges">
-              <span id="etiquetaRangoSeg" class="rango-texto">00:05:00 → 00:05:45</span>
-              <span id="duracionBadge" class="dur-badge">Duración: 45s</span>
+        <div class="pt-2 border-t border-outline-variant/20 flex items-center justify-between text-on-surface-variant text-[10px]">
+          <span>ClipsBot Local</span>
+          <span class="flex items-center gap-1 text-secondary font-semibold"><span class="w-1.5 h-1.5 bg-secondary rounded-full"></span> GPU Lista</span>
+        </div>
+      </aside>
+
+      <!-- COLUMNA 2: MOMENTOS / CLIPS SUGERIDOS (275px) -->
+      <section class="w-[275px] shrink-0 bg-[#0d131f] border-r border-outline-variant/30 p-2.5 flex flex-col gap-2 overflow-hidden">
+        <div class="flex items-center justify-between shrink-0">
+          <div class="flex items-center gap-1.5">
+            <h2 class="text-sm font-bold text-on-surface m-0">Momentos</h2>
+            <span id="contadorClips" class="bg-secondary/15 text-secondary text-[11px] px-2 py-0.5 rounded-full font-bold">0</span>
+          </div>
+          <div class="flex items-center gap-1">
+            <button class="btn-mini" onclick="crearClipManual()" title="Crear clip manual">+ Manual</button>
+            <button class="btn-mini" onclick="abrirResumenEditorial()" title="Tabla resumen">Tabla</button>
+          </div>
+        </div>
+
+        <div id="filtrosClipsBar" class="flex items-center gap-1 overflow-x-auto pb-1 shrink-0">
+          <button class="filter-chip active" onclick="setFiltroTipoClip('todos', this)">Todos</button>
+          <button class="filter-chip" onclick="setFiltroTipoClip('Clutch', this)">Clutch</button>
+          <button class="filter-chip" onclick="setFiltroTipoClip('Fail', this)">Fails</button>
+          <button class="filter-chip" onclick="setFiltroTipoClip('Reacción', this)">Reacción</button>
+          <button class="filter-chip" onclick="setFiltroTipoClip('Troleo', this)">Troleo</button>
+          <button class="filter-chip" onclick="setFiltroTipoClip('Bug', this)">Bugs</button>
+        </div>
+
+        <div id="listaClips" class="clips-list flex-1 overflow-y-auto flex flex-col gap-2 pr-0.5">
+          <p class="hint p-2">Carga un video y pulsa <strong>Detectar clips</strong>, o crea un clip manual.</p>
+        </div>
+      </section>
+
+      <!-- COLUMNA 3: VISTA PREVIA CENTRAL Y TIMELINE (flex-1) -->
+      <main class="col-preview flex-1 bg-background px-3 py-2 flex flex-col justify-between overflow-hidden gap-2 min-w-0">
+        <!-- Barra Superior -->
+        <div class="w-full flex items-center justify-between gap-2 bg-surface-container-low px-3 py-1.5 rounded-xl border border-outline-variant/30 shrink-0">
+          <div class="flex items-center gap-1.5 flex-1 min-w-0">
+            <span class="material-symbols-outlined text-primary text-[18px]">edit_note</span>
+            <input id="clipTitleTop" type="text" placeholder="Título del clip..." oninput="onEditarTituloClip(this.value)" class="preview-title-input flex-1 min-w-0" />
+          </div>
+          <div class="view-switch flex items-center bg-surface-container p-0.5 rounded-lg border border-outline-variant/30 shrink-0">
+            <button id="btnView916" class="active" onclick="cambiarModoVistaCentral('916')">9:16 Vertical</button>
+            <button id="btnViewCrop" onclick="cambiarModoVistaCentral('crop')">Recorte 16:9</button>
+            <button id="btnViewBoth" onclick="cambiarModoVistaCentral('both')">Ambos</button>
+          </div>
+        </div>
+
+        <video id="videoSource" preload="metadata" style="display:none;" playsinline></video>
+
+        <!-- Escenario Central -->
+        <div class="stage-container flex-1 flex items-center justify-center gap-3 min-h-0 overflow-hidden">
+          <div id="cardPreview916" class="preview916-card flex flex-col items-center justify-center h-full max-h-full">
+            <div class="relative h-full max-h-[500px] aspect-[9/16] rounded-2xl overflow-hidden bg-black border-2 border-outline-variant/50 shadow-[0_12px_36px_rgba(0,0,0,0.85),0_0_22px_rgba(77,142,255,0.18)] flex items-center justify-center">
+              <canvas id="preview916" width="360" height="640" class="w-full h-full block"></canvas>
             </div>
-          </div>
-
-          <div class="twitch-track-wrap">
-            <div class="twitch-ticks"></div>
-            <div id="rangoActivo" class="twitch-selected-block"></div>
-            <input
-              id="sliderInicio"
-              type="range"
-              min="0"
-              max="10800"
-              step="1"
-              value="300"
-              oninput="onSliderCambio('inicio')"
-              onchange="onSliderSoltado('inicio')"
-            />
-            <input
-              id="sliderFin"
-              type="range"
-              min="0"
-              max="10800"
-              step="1"
-              value="345"
-              oninput="onSliderCambio('fin')"
-              onchange="onSliderSoltado('fin')"
-            />
-          </div>
-
-          <!-- Desplazar bloque manteniendo duración fija -->
-          <div class="pan-row">
-            <span style="white-space: nowrap;"><strong>Desplazar bloque (<span id="panDurTexto">45s</span>):</strong></span>
-            <button type="button" class="mini-btn" onclick="desplazarBloqueSeg(-15)">-15s</button>
-            <input
-              id="sliderDesplazar"
-              type="range"
-              min="0"
-              max="10755"
-              step="1"
-              value="300"
-              oninput="onSliderDesplazarCambio()"
-            />
-            <button type="button" class="mini-btn" onclick="desplazarBloqueSeg(15)">+15s</button>
-          </div>
-
-          <div class="timeline-footer">
-            <div class="scale-controls">
-              <span>Escala barra (seg):</span>
-              <input id="maxEscalaSeg" type="number" min="90" max="86400" step="30" value="10800" onchange="cambiarEscalaTimeline()" />
-              <button type="button" class="mini-btn" onclick="setEscalaRapida(900)">15m</button>
-              <button type="button" class="mini-btn" onclick="setEscalaRapida(3600)">1h</button>
-              <button type="button" class="mini-btn" onclick="setEscalaRapida(10800)">3h</button>
-            </div>
-            <div class="scale-controls">
-              <label class="inline-check">
-                <input id="autoFrameAlSoltar" type="checkbox" />
-                Actualizar frame al soltar
+            <div class="player-controls mt-2 bg-surface-container px-3 py-1 rounded-full border border-outline-variant/30 flex items-center gap-2 shadow-lg shrink-0">
+              <button class="btn-mini" onclick="saltarSegundos(-5)">-5s</button>
+              <button class="btn-mini" onclick="saltarSegundos(-0.1)">-1f</button>
+              <button id="btnPlayPause" class="px-3 py-1 rounded-full bg-primary-container text-on-primary-container text-xs font-bold border-0" onclick="togglePlayClip()">▶ Reproducir</button>
+              <button class="btn-mini" onclick="saltarSegundos(0.1)">+1f</button>
+              <button class="btn-mini" onclick="saltarSegundos(5)">+5s</button>
+              <span id="playerTimeLabel" class="player-time font-mono text-[11px] text-tertiary">00:00 / 00:00</span>
+              <label class="inline-flex items-center gap-1 text-[11px] text-on-surface-variant m-0">
+                <span class="material-symbols-outlined text-[15px]">volume_up</span>
+                <input id="playerVolume" type="range" min="0" max="1" step="0.05" value="0.9" oninput="onCambioVolumen()" class="w-14 p-0" />
               </label>
-              <button type="button" class="mini-btn" onclick="cargarFrameDesdeSegundo(inicioSeg)">Ir a frame de inicio</button>
+              <button id="btnSafeZones916" type="button" class="btn-mini" onclick="toggleSafeZones916()" title="Mostrar/ocultar zonas seguras TikTok, Reels y Shorts">Safe Zones</button>
+            </div>
+          </div>
+
+          <div id="cardCrop169" class="crop169-card flex-1 min-w-[280px] bg-surface-container-low border border-outline-variant/30 rounded-xl p-2.5 flex-col">
+            <div class="flex justify-between items-center mb-2">
+              <strong class="text-xs text-primary">Ajustar zona de cámara y juego (16:9)</strong>
+              <button class="btn-mini" onclick="cargarFrameActual()">Capturar frame aquí</button>
+            </div>
+            <canvas id="lienzo" width="1280" height="720" class="w-full h-auto bg-black rounded-lg border border-outline-variant/40"></canvas>
+            <p class="hint mt-1.5">Verde = Cámara · Azul = Juego. Arrastra dentro o desde la esquina inferior derecha.</p>
+          </div>
+        </div>
+
+        <!-- Timeline Inferior (Rango VOD + Cronograma Multi-Pista estilo Filmora) -->
+        <div class="timeline-box bg-surface-container-low p-2 rounded-xl border border-outline-variant/30 shrink-0">
+          <div class="flex justify-between items-center gap-2 mb-1.5 text-xs">
+            <div class="flex items-center gap-1.5">
+              <div class="view-switch flex items-center bg-surface-container p-0.5 rounded-lg border border-outline-variant/30">
+                <button id="btnTlModeRange" class="active" type="button" onclick="cambiarModoTimeline('range')">Rango VOD</button>
+                <button id="btnTlModeTracks" type="button" onclick="cambiarModoTimeline('tracks')">Cronograma</button>
+              </div>
+              <span class="text-[11px] text-on-surface-variant hidden xl:inline">Arrastra pistas o elementos en vista previa</span>
+            </div>
+            <div class="flex gap-2 items-center">
+              <span id="etiquetaRangoSeg" class="font-mono text-[11px] text-on-surface">00:00:00 → 00:01:00</span>
+              <span id="duracionBadge" class="bg-primary/15 border border-primary/40 text-primary px-2 py-0.5 rounded-full text-[11px] font-bold">60s</span>
+            </div>
+          </div>
+
+          <div id="tlRangePanel">
+            <div class="twitch-track-wrap">
+              <div class="twitch-ticks"></div>
+              <div id="rangoActivo" class="twitch-selected-block"></div>
+              <div id="playheadLine" class="playhead-line"></div>
+              <input id="sliderInicio" type="range" min="0" max="3600" step="1" value="0" oninput="onSliderCambio('inicio')" />
+              <input id="sliderFin" type="range" min="0" max="3600" step="1" value="60" oninput="onSliderCambio('fin')" />
+            </div>
+
+            <div class="pan-row mt-1.5 flex items-center gap-2 text-[11px] text-on-surface-variant">
+              <span>Mover bloque:</span>
+              <button class="btn-mini" onclick="desplazarBloqueSeg(-10)">-10s</button>
+              <input id="sliderDesplazar" type="range" min="0" max="3540" step="1" value="0" oninput="onSliderDesplazarCambio()" class="flex-1 p-0" />
+              <button class="btn-mini" onclick="desplazarBloqueSeg(10)">+10s</button>
+              <button class="btn-mini" onclick="irInicioClip()">Ir al inicio</button>
+            </div>
+          </div>
+
+          <div id="tlTracksPanel" style="display:none;" class="flex flex-col gap-1.5">
+            <div id="tlSelectedBar" class="flex items-center gap-1.5 bg-surface-container px-2 py-1 rounded-lg border border-outline-variant/30 text-[11px] min-h-[28px] flex-wrap">
+              <span class="text-on-surface-variant">Haz clic en una pista o sobre un elemento de la vista previa 9:16 para editarlo.</span>
+            </div>
+            <div class="tl-scroll-area relative select-none">
+              <div id="tlRuler" class="tl-ruler"></div>
+              <div id="tlPlayhead" class="tl-playhead" style="left: 56px;"></div>
+              <div id="tlTrackList" class="flex flex-col gap-1"></div>
             </div>
           </div>
         </div>
-      </div>
+      </main>
 
-      <!-- Vista 2: Catálogo y Editor de Subtítulos -->
-      <div id="secSubtitulos" class="panel" style="display: none;">
-        <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
-          <div>
-            <h3 style="margin: 0 0 4px; font-size: 16px;">Estilos de subtítulos</h3>
-            <p class="hint" style="margin: 0;">Elige un estilo (conserva su animación) o edita su fuente, color, tamaño, contorno y sombra.</p>
-          </div>
-          <button class="secondary" onclick="cambiarSeccion('ajustar')">Volver a Ajustar</button>
+      <!-- COLUMNA 4: EDITOR UNIFICADO (370px) -->
+      <aside class="w-[370px] shrink-0 bg-surface-container-lowest border-l border-outline-variant/30 flex flex-col overflow-hidden">
+        <!-- 5 Pestañas Visuales -->
+        <div class="inspector-tabs grid grid-cols-5 border-b border-outline-variant/30 bg-surface-container-lowest shrink-0">
+          <button id="tabBtnAjustar" class="tab-btn active" onclick="cambiarTabInspector('ajustar')">
+            <span class="material-symbols-outlined text-[16px]">movie_edit</span>
+            <span>Clip</span>
+          </button>
+          <button id="tabBtnEncuadre" class="tab-btn" onclick="cambiarTabInspector('encuadre')">
+            <span class="material-symbols-outlined text-[16px]">crop</span>
+            <span>Encuadre</span>
+          </button>
+          <button id="tabBtnSubtitulos" class="tab-btn" onclick="cambiarTabInspector('subtitulos')">
+            <span class="material-symbols-outlined text-[16px]">subtitles</span>
+            <span>Texto</span>
+          </button>
+          <button id="tabBtnTranscripcion" class="tab-btn" onclick="cambiarTabInspector('transcripcion')">
+            <span class="material-symbols-outlined text-[16px]">description</span>
+            <span>Guion</span>
+          </button>
+          <button id="tabBtnMultimedia" class="tab-btn" onclick="cambiarTabInspector('multimedia')">
+            <span class="material-symbols-outlined text-[16px]">library_music</span>
+            <span>Media</span>
+          </button>
         </div>
 
-        <div id="catalogoSubtitulos" class="catalog-grid"></div>
+        <div class="inspector-body flex-1 overflow-y-auto p-3 flex flex-col gap-2.5">
 
-        <div class="style-editor-box">
-          <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
-            <div>
-              <strong>Propiedades visuales del estilo: <span id="editEstiloTitulo">Dinámico</span></strong>
-              <div class="style-anim-hint">La animación propia del estilo se mantiene intacta.</div>
+          <!-- TAB 1: CLIP (AJUSTAR & EXPORTAR) -->
+          <div id="paneAjustar" class="tab-pane active">
+            <div class="stitch-card">
+              <div class="flex items-center justify-between">
+                <h4 class="card-heading"><span class="material-symbols-outlined text-primary text-[17px]">schedule</span> Tiempos de corte</h4>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <div class="bg-surface-container-low p-2 rounded-lg border border-outline-variant/25">
+                  <label class="field-lbl">PUNTO DE INICIO</label>
+                  <div class="flex items-center gap-1">
+                    <input id="inputInicio" type="text" value="00:00:00" onchange="onInputTiempoManual()" class="w-full font-mono text-xs" />
+                    <button class="btn-mini px-1.5" onclick="ajustarBordeClip('start', -1)">-1</button>
+                    <button class="btn-mini px-1.5" onclick="ajustarBordeClip('start', 1)">+1</button>
+                  </div>
+                </div>
+                <div class="bg-surface-container-low p-2 rounded-lg border border-outline-variant/25">
+                  <label class="field-lbl">PUNTO FINAL</label>
+                  <div class="flex items-center gap-1">
+                    <input id="inputFin" type="text" value="00:01:00" onchange="onInputTiempoManual()" class="w-full font-mono text-xs" />
+                    <button class="btn-mini px-1.5" onclick="ajustarBordeClip('end', -1)">-1</button>
+                    <button class="btn-mini px-1.5" onclick="ajustarBordeClip('end', 1)">+1</button>
+                  </div>
+                </div>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="field-lbl">Pista de audio</label>
+                  <input id="pistaAudio" type="number" min="0" max="8" value="0" class="w-full" />
+                </div>
+                <div>
+                  <label class="field-lbl">Idioma</label>
+                  <select id="idiomaClip" class="w-full">
+                    <option value="es">Español</option>
+                    <option value="auto">Auto</option>
+                    <option value="en">Inglés</option>
+                  </select>
+                </div>
+              </div>
             </div>
-            <div style="display: flex; gap: 6px;">
-              <button type="button" class="secondary" onclick="resetPropiedadesEstilo()">Restaurar base</button>
-              <button type="button" class="secondary" onclick="guardarPropiedadesEstilo()">Guardar cambios de estilo</button>
+
+            <div class="stitch-card">
+              <h4 class="card-heading"><span class="material-symbols-outlined text-tertiary text-[17px]">auto_videocam</span> Plantilla guardada</h4>
+              <div class="flex gap-1.5">
+                <select id="selectPerfil" onchange="aplicarPerfilSeleccionado()" class="flex-1"></select>
+                <button class="btn-mini" onclick="guardarPerfilActual()">Guardar</button>
+              </div>
+              <input id="nuevoNombrePerfil" type="text" placeholder="Nombre para nueva plantilla (opcional)" class="w-full" />
+            </div>
+
+            <div id="fichaEditorialBox" class="stitch-card border-secondary/35 bg-gradient-to-br from-surface-container via-surface-container to-secondary/5" style="display:none;">
+              <div class="flex justify-between items-center">
+                <h4 class="card-heading text-secondary"><span class="material-symbols-outlined text-[17px]">rocket_launch</span> Gancho Viral Evaluado</h4>
+                <span id="edTipoBadge" class="bg-secondary/20 text-secondary text-[10px] px-2 py-0.5 rounded-full font-bold"></span>
+              </div>
+              <div id="edHookLine" class="text-[11px] text-on-surface leading-snug"></div>
+              <div id="edNarrativeLine" class="text-[11px] text-on-surface-variant leading-snug"></div>
+              <div id="edReasonLine" class="text-[11px] text-on-surface-variant leading-snug"></div>
+              <div id="edAltTitleRow" class="flex gap-1.5 items-center pt-1">
+                <span id="edAltTitleText" class="text-[11px] text-primary flex-1"></span>
+                <button class="btn-mini" type="button" onclick="usarTituloAlternativo()">Usar título</button>
+              </div>
+            </div>
+
+            <!-- Accesos rápidos -->
+            <div class="flex flex-col gap-1.5">
+              <button onclick="cambiarTabInspector('encuadre')" class="w-full p-2 rounded-lg bg-surface-container hover:bg-surface-container-high flex items-center justify-between border border-outline-variant/25 text-left">
+                <span class="flex items-center gap-2 text-xs"><span class="material-symbols-outlined text-primary text-[16px]">splitscreen</span> Ajustar cámara y encuadre</span>
+                <span class="material-symbols-outlined text-on-surface-variant text-[16px]">chevron_right</span>
+              </button>
+              <button onclick="cambiarTabInspector('subtitulos')" class="w-full p-2 rounded-lg bg-surface-container hover:bg-surface-container-high flex items-center justify-between border border-outline-variant/25 text-left">
+                <span class="flex items-center gap-2 text-xs"><span class="material-symbols-outlined text-secondary text-[16px]">format_quote</span> Personalizar subtítulos</span>
+                <span class="material-symbols-outlined text-on-surface-variant text-[16px]">chevron_right</span>
+              </button>
+              <button onclick="cambiarTabInspector('multimedia')" class="w-full p-2 rounded-lg bg-surface-container hover:bg-surface-container-high flex items-center justify-between border border-outline-variant/25 text-left">
+                <span class="flex items-center gap-2 text-xs"><span class="material-symbols-outlined text-tertiary text-[16px]">music_note</span> Música, stickers, SFX y salida</span>
+                <span class="material-symbols-outlined text-on-surface-variant text-[16px]">chevron_right</span>
+              </button>
+            </div>
+
+            <div class="stitch-card">
+              <button id="btnGenerar" onclick="generarClipActual()" class="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-primary-container via-inverse-primary to-tertiary text-white text-sm font-bold shadow-[0_0_20px_rgba(77,142,255,0.4)] hover:brightness-110 transition-all flex items-center justify-center gap-2 border-0">
+                <span class="material-symbols-outlined text-[20px]">rocket_launch</span>
+                <span>Exportar Clip MP4 (1080p)</span>
+              </button>
+              <div id="salidaLinkBox" class="text-[11px] text-secondary break-all"></div>
+              <div id="logRender" class="status-box">Listo para exportar.</div>
             </div>
           </div>
 
-          <div class="editor-grid">
+          <!-- TAB 2: ENCUADRE -->
+          <div id="paneEncuadre" class="tab-pane">
+            <div class="stitch-card">
+              <h4 class="card-heading"><span class="material-symbols-outlined text-primary text-[17px]">crop</span> Estilo de encuadre 9:16</h4>
+              <select id="modoEncuadre" onchange="onCambioEncuadre()" class="w-full">
+                <option value="split">Cámara + Juego (Pantalla dividida)</option>
+                <option value="gameplay">Solo Juego (Pantalla completa)</option>
+                <option value="gameplay_blur">Juego centrado + fondo borroso</option>
+              </select>
+            </div>
+
+            <div id="grupoSplitOpts" class="stitch-card">
+              <h4 class="card-heading">Opciones de pantalla dividida</h4>
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="field-lbl">Posición cámara</label>
+                  <select id="camPos" onchange="onCambioEncuadre()" class="w-full">
+                    <option value="top">Arriba</option>
+                    <option value="bottom">Abajo</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="field-lbl">Tamaño cámara: <span id="valSplitRatio">33%</span></label>
+                  <input id="splitRatio" type="range" min="22" max="48" step="1" value="33" oninput="onCambioEncuadre()" class="w-full" />
+                </div>
+              </div>
+              <button class="btn-mini" onclick="document.getElementById('splitRatio').value=33; onCambioEncuadre();">Proporción ideal (1/3 cámara · 2/3 juego)</button>
+            </div>
+
+            <div id="grupoBlurOpts" class="stitch-card" style="display:none;">
+              <h4 class="card-heading">Fondo borroso y zoom</h4>
+              <label class="field-lbl">Zoom del juego: <span id="valBlurZoom">1.00×</span></label>
+              <input id="blurZoom" type="range" min="0.70" max="1.50" step="0.02" value="1.00" oninput="onCambioEncuadre()" class="w-full" />
+              <label class="field-lbl">Desenfoque del fondo: <span id="valBlurSigma">24px</span></label>
+              <input id="blurSigma" type="range" min="6" max="50" step="2" value="24" oninput="onCambioEncuadre()" class="w-full" />
+              <label class="field-lbl">Oscuridad del fondo: <span id="valBlurDim">-18%</span></label>
+              <input id="blurDim" type="range" min="-45" max="0" step="2" value="-18" oninput="onCambioEncuadre()" class="w-full" />
+            </div>
+
+            <div class="stitch-card">
+              <h4 class="card-heading">Área de recorte (16:9)</h4>
+              <button class="btn-primary flex items-center justify-center gap-1.5" onclick="cambiarModoVistaCentral('crop')">
+                <span class="material-symbols-outlined text-[16px]">aspect_ratio</span>
+                <span>Abrir editor visual de recorte 16:9</span>
+              </button>
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="field-lbl">Cámara</label>
+                  <input id="camCropInput" type="text" value="600:410:12:632" onchange="onInputCropManual()" class="w-full font-mono text-[11px]" />
+                </div>
+                <div>
+                  <label class="field-lbl">Juego</label>
+                  <input id="gameCropInput" type="text" value="1920:1080:0:0" onchange="onInputCropManual()" class="w-full font-mono text-[11px]" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 3: SUBTÍTULOS -->
+          <div id="paneSubtitulos" class="tab-pane">
+            <div class="stitch-card">
+              <label class="flex items-center gap-2 cursor-pointer text-xs font-semibold text-on-surface m-0">
+                <input id="checkSubtitulos" type="checkbox" checked onchange="onCambioSubtitulos()" />
+                Mostrar subtítulos dinámicos
+              </label>
+            </div>
+
+            <div class="stitch-card">
+              <h4 class="card-heading">Estilos animados</h4>
+              <div id="catalogoEstilos" class="catalog-mini"></div>
+            </div>
+
+            <div class="stitch-card">
+              <div class="flex justify-between items-center">
+                <h4 class="card-heading">Personalizar apariencia</h4>
+                <button class="btn-mini" onclick="resetPropiedadesEstilo()">Restaurar</button>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="field-lbl">Tipografía</label>
+                  <select id="propFuente" onchange="onEditarPropEstilo()" class="w-full">
+                    <option value="Arial Black">Arial Black</option>
+                    <option value="Impact">Impact</option>
+                    <option value="Arial">Arial</option>
+                    <option value="Consolas">Consolas</option>
+                    <option value="Comic Sans MS">Comic Sans MS</option>
+                    <option value="Minecraftia">Minecraftia</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="field-lbl">Tamaño (<span id="valTamSub">64</span>)</label>
+                  <input id="propTamano" type="range" min="28" max="110" value="64" oninput="onEditarPropEstilo()" class="w-full" />
+                </div>
+              </div>
+              <div class="grid grid-cols-3 gap-2">
+                <div>
+                  <label class="field-lbl">Color texto</label>
+                  <input id="propColor" type="color" value="#facc15" oninput="onEditarPropEstilo()" class="w-full h-8 p-0.5" />
+                </div>
+                <div>
+                  <label class="field-lbl">Palabra activa</label>
+                  <input id="propColorActivo" type="color" value="#22d3ee" oninput="onEditarPropEstilo()" class="w-full h-8 p-0.5" />
+                </div>
+                <div>
+                  <label class="field-lbl">Color fondo</label>
+                  <input id="propFondoColor" type="color" value="#0f172a" oninput="onEditarPropEstilo()" class="w-full h-8 p-0.5" />
+                </div>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="field-lbl">Borde (<span id="valContornoSub">4</span>)</label>
+                  <input id="propContorno" type="range" min="0" max="14" value="4" oninput="onEditarPropEstilo()" class="w-full" />
+                </div>
+                <div>
+                  <label class="field-lbl">Sombra (<span id="valSombraSub">2</span>)</label>
+                  <input id="propSombra" type="range" min="0" max="14" value="2" oninput="onEditarPropEstilo()" class="w-full" />
+                </div>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="field-lbl">Fondo caja (<span id="valFondoOp">0</span>%)</label>
+                  <input id="propFondoOp" type="range" min="0" max="100" step="5" value="0" oninput="onEditarPropEstilo()" class="w-full" />
+                </div>
+                <div>
+                  <label class="field-lbl">Palabras/línea</label>
+                  <input id="propMaxPal" type="number" min="1" max="10" value="4" onchange="onEditarPropEstilo()" class="w-full" />
+                </div>
+              </div>
+              <div class="flex gap-4">
+                <label class="flex items-center gap-1.5 text-xs cursor-pointer"><input id="propMayus" type="checkbox" onchange="onEditarPropEstilo()" /> Mayúsculas</label>
+                <label class="flex items-center gap-1.5 text-xs cursor-pointer"><input id="propNegrita" type="checkbox" checked onchange="onEditarPropEstilo()" /> Negrita</label>
+              </div>
+              <div class="flex gap-2">
+                <button class="btn-mini flex-1" onclick="guardarPropiedadesEstilo()">Guardar estilo</button>
+                <button class="btn-mini flex-1" onclick="establecerEstiloDefecto()">Usar por defecto</button>
+              </div>
+            </div>
+
+            <div class="stitch-card">
+              <h4 class="card-heading">Altura y ancho de caja</h4>
+              <label class="field-lbl">Altura desde abajo: <span id="valMarginV">280</span>px</label>
+              <input id="subMarginV" type="range" min="50" max="1650" step="5" value="280" oninput="onCambioAreaSub()" class="w-full" />
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="field-lbl">Margen izq: <span id="valMarginL">60</span>px</label>
+                  <input id="subMarginL" type="range" min="20" max="420" step="5" value="60" oninput="onCambioAreaSub()" class="w-full" />
+                </div>
+                <div>
+                  <label class="field-lbl">Margen der: <span id="valMarginR">60</span>px</label>
+                  <input id="subMarginR" type="range" min="20" max="420" step="5" value="60" oninput="onCambioAreaSub()" class="w-full" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 4: GUION (TRANSCRIPCIÓN EDITABLE) -->
+          <div id="paneTranscripcion" class="tab-pane">
+            <div class="stitch-card">
+              <div class="flex justify-between items-center">
+                <h4 class="card-heading"><span class="material-symbols-outlined text-primary text-[17px]">description</span> Guion y palabras</h4>
+                <button class="btn-mini" onclick="agregarFraseManual()">+ Frase</button>
+              </div>
+              <p class="hint">Toca cualquier marca de tiempo para escuchar ese segundo exacto y corregir palabras.</p>
+            </div>
+            <div id="listaTranscripcion" class="flex flex-col gap-2"></div>
+          </div>
+
+          <!-- TAB 5: MEDIA (AUTO-EDICIÓN VIRO, IMÁGENES, TÍTULOS, MÚSICA, SFX, INTRO/SALIDA) -->
+          <div id="paneMultimedia" class="tab-pane">
+            <div class="stitch-card border-primary/40 bg-gradient-to-br from-surface-container via-surface-container to-primary/5">
+              <div class="flex justify-between items-center">
+                <h4 class="card-heading text-primary"><span class="material-symbols-outlined text-[17px]">auto_fix_high</span> Auto-Edición Pro (Estilo Viro)</h4>
+              </div>
+              <p class="hint">Analiza la voz, subtítulos y energía del clip para armar un Storyboard según el perfil.</p>
+              <div class="flex flex-col gap-1.5">
+                <label class="field-lbl">Perfil / Guía de contenido</label>
+                <select id="viroSelProfile" class="w-full">
+                  <option value="auto">Auto-detectar por voz / contexto</option>
+                </select>
+                <input id="viroUserContext" type="text" placeholder="Contexto opcional (ej: Tutorial granja aldeanos Minecraft)" class="w-full" />
+              </div>
+              <div class="grid grid-cols-2 gap-1.5 text-[11px]">
+                <label class="flex items-center gap-1.5 cursor-pointer"><input id="viroChkHookColdOpen" type="checkbox" checked /> Hook Video Clímax (1.5s)</label>
+                <select id="viroSelHookZoom" class="w-full">
+                  <option value="zoom_in">Hook: Zoom In + Flash</option>
+                  <option value="zoom_out">Hook: Zoom Out + Flash</option>
+                  <option value="none">Hook: Corte limpio</option>
+                </select>
+                <label class="flex items-center gap-1.5 cursor-pointer"><input id="viroChkHook" type="checkbox" checked /> Hook 3 líneas</label>
+                <label class="flex items-center gap-1.5 cursor-pointer"><input id="viroChkStorytelling" type="checkbox" checked /> Subtítulos Storytelling</label>
+                <label class="flex items-center gap-1.5 cursor-pointer"><input id="viroChkZooms" type="checkbox" checked /> Auto-Zooms In/Out</label>
+                <label class="flex items-center gap-1.5 cursor-pointer"><input id="viroChkSfx" type="checkbox" checked /> Auto-SFX</label>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="flex items-center gap-1.5 text-[11px] cursor-pointer mb-1"><input id="viroChkOverlays" type="checkbox" checked /> Smart Overlays</label>
+                  <select id="viroSelOverlayTheme" class="w-full">
+                    <option value="apple_glass">Apple Glass</option>
+                    <option value="neon_glow">Neon Glow</option>
+                    <option value="editorial_mono">Editorial Mono</option>
+                    <option value="apple_light">Apple Claro</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="flex items-center gap-1.5 text-[11px] cursor-pointer mb-1"><input id="viroChkMG" type="checkbox" checked /> Motion Graphics</label>
+                  <select id="viroSelMGStyle" class="w-full">
+                    <option value="editorial_bn">Editorial B/N</option>
+                    <option value="cinematic_dark">Cinemático Oscuro</option>
+                  </select>
+                </div>
+              </div>
+              <label class="flex items-center gap-1.5 text-[11px] cursor-pointer">
+                <input id="viroChkTextBehind" type="checkbox" onchange="onToggleTextBehindMM(this.checked)" />
+                Texto Detrás de Cámara (en modo Split)
+              </label>
+              <button id="btnAutoEditarViro" type="button" class="btn-primary w-full py-1.5 text-xs font-bold" onclick="aplicarAutoEdicionViro()">
+                Aplicar Auto-Edición estilo Viro (IA)
+              </button>
+              <div id="viroStatusMsg" class="text-[11px] text-secondary" style="display:none;"></div>
+              <div id="viroStoryboardBox" class="flex flex-col gap-1 pt-1" style="display:none;"></div>
+            </div>
+
+            <div class="stitch-card">
+              <div class="flex justify-between items-center flex-wrap gap-1">
+                <h4 class="card-heading"><span class="material-symbols-outlined text-tertiary text-[17px]">layers</span> Capas Viro (Hooks / Overlays / Zooms)</h4>
+                <div class="flex gap-1">
+                  <button class="btn-mini" type="button" onclick="agregarViroElementoManual('hooks_mixtos')">+ Hook</button>
+                  <button class="btn-mini" type="button" onclick="agregarViroElementoManual('smart_overlays')">+ Card</button>
+                  <button class="btn-mini" type="button" onclick="agregarViroElementoManual('motion_graphics')">+ MG</button>
+                  <button class="btn-mini" type="button" onclick="agregarViroElementoManual('zooms')">+ Zoom</button>
+                </div>
+              </div>
+              <div id="listaViroElementosMM" class="flex flex-col gap-1.5"></div>
+            </div>
+
+            <div class="stitch-card">
+              <div class="flex justify-between items-center">
+                <h4 class="card-heading"><span class="material-symbols-outlined text-primary text-[17px]">image</span> Imágenes / Stickers</h4>
+                <button class="btn-mini" onclick="agregarImagenDesdePC()">+ Imagen</button>
+              </div>
+              <p class="hint">Agrega PNG, JPG o GIF desde tu PC con horario, tamaño y posición.</p>
+              <div id="listaImagenesMM" class="flex flex-col gap-1.5"></div>
+            </div>
+
+            <div class="stitch-card">
+              <div class="flex justify-between items-center">
+                <h4 class="card-heading"><span class="material-symbols-outlined text-secondary text-[17px]">title</span> Títulos en pantalla</h4>
+                <button class="btn-mini" onclick="agregarTituloMM()">+ Título</button>
+              </div>
+              <p class="hint">Añade encabezados llamativos en cualquier parte del clip.</p>
+              <div id="listaTitulosMM" class="flex flex-col gap-1.5"></div>
+            </div>
+
+            <div class="stitch-card">
+              <div class="flex justify-between items-center">
+                <h4 class="card-heading"><span class="material-symbols-outlined text-tertiary text-[17px]">music_note</span> Música de fondo</h4>
+                <button class="btn-mini" onclick="elegirMusicaDesdePC()">Elegir audio</button>
+              </div>
+              <div id="musicaInfoMM" class="text-[11px] text-on-surface-variant">Sin música de fondo</div>
+              <div id="musicaControlesMM" class="flex-col gap-1.5" style="display:none;">
+                <label class="field-lbl">Volumen música: <span id="valVolMusica">10</span>%</label>
+                <input id="mmVolMusica" type="range" min="0" max="100" value="10" oninput="onCambioMusicaMM()" class="w-full" />
+                <label class="field-lbl">Volumen audio del clip: <span id="valVolOrig">100</span>%</label>
+                <input id="mmVolOrig" type="range" min="0" max="150" value="100" oninput="onCambioMusicaMM()" class="w-full" />
+                <button class="btn-mini" onclick="quitarMusicaMM()">Quitar música</button>
+              </div>
+            </div>
+
+            <div class="stitch-card">
+              <div class="flex justify-between items-center">
+                <h4 class="card-heading"><span class="material-symbols-outlined text-secondary text-[17px]">graphic_eq</span> Efectos de sonido (SFX)</h4>
+                <button class="btn-mini" onclick="agregarSfxDesdePC()">+ Efecto</button>
+              </div>
+              <p class="hint">Coloca sonidos en el segundo exacto del clip.</p>
+              <div id="listaSfxMM" class="flex flex-col gap-1.5"></div>
+            </div>
+
+            <div class="stitch-card">
+              <h4 class="card-heading"><span class="material-symbols-outlined text-primary text-[17px]">movie</span> Videos de Intro y Salida (Redes)</h4>
+              <p class="hint">Añade un video al inicio o al final (ej. pantalla final con tus redes sociales).</p>
+              <div class="flex gap-1.5">
+                <button class="btn-mini flex-1" onclick="elegirVideoIntroOutro('intro')">+ Video Intro</button>
+                <button class="btn-mini" onclick="quitarVideoIntroOutro('intro')">Quitar</button>
+              </div>
+              <div id="introInfoMM" class="text-[11px] text-on-surface-variant">Sin video de intro</div>
+              <div class="flex gap-1.5">
+                <button class="btn-mini flex-1" onclick="elegirVideoIntroOutro('outro')">+ Video Salida</button>
+                <button class="btn-mini" onclick="quitarVideoIntroOutro('outro')">Quitar</button>
+              </div>
+              <div id="outroInfoMM" class="text-[11px] text-on-surface-variant">Sin video de salida</div>
+              <button class="btn-mini" onclick="aplicarIntroOutroATodos()">Aplicar intro/salida a todos los clips</button>
+            </div>
+          </div>
+
+        </div>
+      </aside>
+
+    </div>
+
+    <!-- ==================== MODO 2: RESUMEN YOUTUBE 16:9 ==================== -->
+    <div id="workspaceRecap" class="studio-grid flex w-full h-full overflow-hidden" style="display:none;">
+      <!-- Columna 1: Generador de Resumen 16:9 -->
+      <aside class="w-[225px] shrink-0 bg-surface-container-lowest border-r border-outline-variant/30 p-2.5 flex flex-col justify-between gap-2.5 overflow-y-auto">
+        <div class="flex flex-col gap-2.5">
+          <div class="flex flex-col gap-1.5">
+            <button onclick="abrirModal('modalVideo')" class="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl bg-gradient-to-r from-primary-container to-tertiary text-on-primary-container text-xs font-bold border-0">
+              <span class="material-symbols-outlined text-[18px]">cloud_upload</span>
+              <span>Cargar video / VOD</span>
+            </button>
+            <button onclick="cargarVideo169Externo()" class="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl bg-surface-container hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface text-xs border border-outline-variant/25">
+              <span class="material-symbols-outlined text-secondary text-[18px]">video_file</span>
+              <span>Editar video 16:9</span>
+            </button>
+            <button onclick="abrirCarpetaSalida()" class="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl bg-surface-container hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface text-xs border border-outline-variant/25">
+              <span class="material-symbols-outlined text-tertiary text-[18px]">folder_special</span>
+              <span>Carpeta de salidas</span>
+            </button>
+          </div>
+
+          <div class="stitch-card">
+            <div class="flex items-center gap-1.5 text-secondary">
+              <span class="material-symbols-outlined text-[18px]">smart_display</span>
+              <span class="text-xs font-bold text-on-surface">Resumen YouTube 16:9</span>
+            </div>
+            <div class="grid grid-cols-2 gap-1.5">
+              <div>
+                <label class="field-lbl">Duración (min)</label>
+                <input id="recapTargetMin" type="number" min="2" max="30" value="10" class="w-full" />
+              </div>
+              <div>
+                <label class="field-lbl">Silencios &gt; (s)</label>
+                <input id="recapSilenceThr" type="number" min="0.5" max="5" step="0.1" value="1.5" class="w-full" />
+              </div>
+            </div>
             <div>
-              <label>Fuente</label>
-              <select id="propFuente" onchange="onEditarPropEstilo()" style="width: 100%;">
-                <option value="Arial Black">Arial Black</option>
-                <option value="Arial">Arial</option>
-                <option value="Impact">Impact</option>
-                <option value="Consolas">Consolas</option>
-                <option value="Comic Sans MS">Comic Sans MS</option>
-                <option value="Minecraftia">Minecraftia</option>
-                <option value="Segoe UI">Segoe UI</option>
+              <label class="field-lbl">Transición por defecto</label>
+              <select id="recapDefaultTrans" class="w-full">
+                <option value="fade" selected>Fade suave</option>
+                <option value="random">Aleatorias (Variar en cada corte)</option>
+                <option value="cut">Corte directo</option>
+                <option value="fadewhite">Flash blanco</option>
+                <option value="slideleft">Slide izquierda</option>
+                <option value="slideright">Slide derecha</option>
+                <option value="wipeleft">Barrido (Wipe)</option>
+                <option value="circleopen">Círculo</option>
+                <option value="dissolve">Disolver</option>
               </select>
             </div>
             <div>
-              <label>Color</label>
-              <input id="propColor" type="color" value="#facc15" oninput="onEditarPropEstilo()" />
+              <label class="field-lbl">Contexto juego / modo</label>
+              <select id="recapGameProfile" class="w-full">
+                <option value="auto" selected>Auto-detectar por audio/video</option>
+              </select>
             </div>
             <div>
-              <label>Tamaño (px en 1920p)</label>
-              <input id="propTamano" type="number" min="24" max="140" step="2" value="64" oninput="onEditarPropEstilo()" style="width: 100%;" />
+              <label class="field-lbl">Contexto / reto del video (opcional)</label>
+              <textarea id="recapContextHint" rows="2" placeholder="Ej: Minecraft Hardcore dúo con Focus compartiendo vida, morimos en el End contra la Dragona" class="w-full text-[11px] resize-y"></textarea>
             </div>
-            <div>
-              <label>Contorno (outline)</label>
-              <input id="propContorno" type="number" min="0" max="15" step="1" value="4" oninput="onEditarPropEstilo()" style="width: 100%;" />
+            <label class="flex items-center gap-2 text-xs text-on-surface cursor-pointer m-0">
+              <input id="recapIncludeHook" type="checkbox" checked />
+              Hook inicial automático (Teaser)
+            </label>
+            <button id="btnGenerarPlanRecap" onclick="generarPlanResumen()" class="btn-accent flex items-center justify-center gap-1.5 w-full">
+              <span class="material-symbols-outlined text-[17px]">auto_awesome</span>
+              <span>Armar resumen IA</span>
+            </button>
+            <div id="wrapProgresoPlanRecap" class="bg-surface-container-low p-2 rounded-lg border border-secondary/25 flex flex-col gap-1" style="display:none;">
+              <div class="w-full h-1.5 bg-surface-container rounded-full overflow-hidden">
+                <div id="fillProgresoPlanRecap" class="progress-fill h-full bg-gradient-to-r from-primary to-secondary" style="width:0%;"></div>
+              </div>
+              <div id="msgProgresoPlanRecap" class="text-[10px] text-secondary leading-tight">Preparando...</div>
             </div>
-            <div>
-              <label>Sombra (shadow)</label>
-              <input id="propSombra" type="number" min="0" max="15" step="1" value="2" oninput="onEditarPropEstilo()" style="width: 100%;" />
+            <div id="recapStoryCard" class="bg-surface-container-low p-2 rounded-lg border border-primary/25 flex flex-col gap-1" style="display:none;">
+              <div id="recapStoryBadge" class="text-[10px] font-bold text-secondary"></div>
+              <div id="recapStoryArcInfo" class="text-[10px] text-on-surface-variant leading-snug"></div>
+            </div>
+            <p class="hint">Arco Inicio → Desarrollo → Desenlace · conserva acción del juego sin voz.</p>
+          </div>
+
+          <div class="stitch-card">
+            <h4 class="card-heading"><span class="material-symbols-outlined text-tertiary text-[16px]">music_note</span> Música global 16:9</h4>
+            <div id="recapMusicInfo" class="text-[11px] text-on-surface-variant">Sin música de fondo</div>
+            <div class="flex gap-1.5">
+              <button class="btn-mini flex-1" onclick="elegirMusicaRecap()">Elegir audio</button>
+              <button class="btn-mini" onclick="quitarMusicaRecap()">Quitar</button>
+            </div>
+            <div id="recapMusicVolWrap" style="display:none;">
+              <label class="field-lbl">Volumen música: <span id="valRecapMusVol">10</span>%</label>
+              <input id="recapMusVol" type="range" min="0" max="100" value="10" oninput="onCambioMusicaRecap()" class="w-full" />
             </div>
           </div>
         </div>
-      </div>
-    </main>
 
-    <section id="panelDerecho" class="right-panel">
-      <div class="panel">
-        <div class="row">
-          <div style="flex: 1;">
-            <label>Perfil</label>
-            <select id="perfilSelect" onchange="aplicarPerfil()" style="width: 100%;"></select>
+        <div class="pt-2 border-t border-outline-variant/20 flex items-center justify-between text-on-surface-variant text-[10px]">
+          <span>Modo YouTube 1080p</span>
+          <span class="text-secondary font-semibold">16:9 GPU</span>
+        </div>
+      </aside>
+
+      <!-- Columna 2: Escenas Cronológicas -->
+      <section class="w-[285px] shrink-0 bg-[#0d131f] border-r border-outline-variant/30 p-2.5 flex flex-col gap-2 overflow-hidden">
+        <div class="flex items-center justify-between shrink-0 gap-1">
+          <div class="flex items-center gap-1.5">
+            <h2 class="text-sm font-bold text-on-surface m-0">Escenas</h2>
+            <span id="recapTotalDurBadge" class="bg-secondary/15 text-secondary text-[11px] px-2 py-0.5 rounded-full font-bold">00:00</span>
           </div>
-          <div style="align-self: end;">
-            <button onclick="guardarComoNuevo()">Guardar nuevo</button>
+          <div class="flex items-center gap-1">
+            <button class="btn-mini" onclick="randomizarTransicionesRecap()" title="Asignar transiciones aleatorias a cada corte">🎲 Trans.</button>
+            <button class="btn-mini" onclick="agregarEscenaRecap()">+ Escena</button>
+          </div>
+        </div>
+        <div id="listaEscenasRecap" class="flex-1 overflow-y-auto flex flex-col gap-2 pr-0.5">
+          <p class="hint p-2">Pulsa <strong>Armar resumen IA</strong> para crear la secuencia cronológica o añade escenas manualmente.</p>
+        </div>
+      </section>
+
+      <!-- Columna 3: Reproductor 16:9 en vivo -->
+      <main class="flex-1 bg-background px-3 py-2 flex flex-col justify-between overflow-hidden gap-2 min-w-0">
+        <div class="w-full flex items-center justify-between gap-2 bg-surface-container-low px-3 py-1.5 rounded-xl border border-outline-variant/30 shrink-0">
+          <div class="flex items-center gap-1.5 flex-1 min-w-0">
+            <span class="material-symbols-outlined text-secondary text-[18px]">smart_display</span>
+            <input id="recapSceneTitleTop" type="text" placeholder="Título de la escena..." oninput="onEditarTituloEscenaRecap(this.value)" class="preview-title-input flex-1 min-w-0" />
+          </div>
+          <span id="recapSceneStatsPill" class="bg-primary/15 text-primary px-2.5 py-1 rounded-lg text-[11px] font-semibold shrink-0">1920×1080 · 16:9</span>
+        </div>
+
+        <div class="flex-1 flex flex-col items-center justify-center min-h-0 overflow-hidden">
+          <div class="w-full max-w-[780px] aspect-video rounded-2xl overflow-hidden bg-black border-2 border-outline-variant/50 shadow-[0_12px_36px_rgba(0,0,0,0.85)] flex items-center justify-center">
+            <canvas id="preview169" width="960" height="540" class="w-full h-full block"></canvas>
+          </div>
+          <div class="mt-2 bg-surface-container px-3 py-1 rounded-full border border-outline-variant/30 flex items-center flex-wrap justify-center gap-2 shadow-lg shrink-0">
+            <button class="btn-mini" onclick="saltarSegundosRecap(-5)">-5s</button>
+            <button id="btnPlayPauseRecap" class="px-3 py-1 rounded-full bg-primary-container text-on-primary-container text-xs font-bold border-0" onclick="togglePlayRecap()">▶ Reproducir</button>
+            <button class="btn-mini" onclick="saltarSegundosRecap(5)">+5s</button>
+            <label class="inline-flex items-center gap-1.5 text-[11px] font-medium text-on-surface cursor-pointer bg-surface-container-low px-2.5 py-0.5 rounded-full border border-outline-variant/30 m-0" title="Al terminar una escena, avanzar automáticamente a la siguiente">
+              <input id="recapAutoPlayNext" type="checkbox" checked onchange="onToggleRecapAutoPlay()" />
+              <span>Auto-siguiente</span>
+            </label>
+            <span id="recapTimeLabel" class="font-mono text-[11px] text-tertiary">00:00 / 00:00</span>
           </div>
         </div>
 
-        <div id="dirtyDefaultBar" class="dirty-bar">
-          <div>Cambios sin guardar en <strong>Default</strong>.</div>
-          <div class="dirty-actions">
-            <button class="secondary" onclick="guardarEnDefault()">Guardar en Default</button>
-            <button class="secondary" onclick="guardarComoNuevo()">Guardar como otro</button>
+        <div class="bg-surface-container-low p-2.5 rounded-xl border border-outline-variant/30 shrink-0 flex flex-col gap-1.5">
+          <div class="flex justify-between items-center text-xs">
+            <span class="text-on-surface-variant"><strong>Ventana de esta escena</strong></span>
+            <span id="recapRangeText" class="font-mono text-[11px] text-on-surface">00:00:00 → 00:00:00</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="text-[11px] text-on-surface-variant">Inicio</span>
+            <input id="recapSliderInicio" type="range" min="0" max="3600" step="1" value="0" oninput="onRecapSliderCambio('start')" class="flex-1 p-0" />
+            <span class="text-[11px] text-on-surface-variant">Fin</span>
+            <input id="recapSliderFin" type="range" min="0" max="3600" step="1" value="30" oninput="onRecapSliderCambio('end')" class="flex-1 p-0" />
           </div>
         </div>
+      </main>
 
-        <label>Modo de encuadre</label>
-        <select id="modo" onchange="evaluarCambiosDefault(); dibujar();" style="width: 100%; margin-bottom: 10px;">
-          <option value="split">Split (Cámara + Juego)</option>
-          <option value="gameplay">Gameplay (Pantalla completa 9:16)</option>
-        </select>
-
-        <div class="row">
-          <div style="flex: 1;">
-            <label>Inicio</label>
-            <input id="inicio" type="text" value="00:05:00" onchange="onInputTiempoCambio('inicio')" style="width: 100%;" />
-          </div>
-          <div style="flex: 1;">
-            <label>Fin</label>
-            <input id="fin" type="text" value="00:05:45" onchange="onInputTiempoCambio('fin')" style="width: 100%;" />
-          </div>
+      <!-- Columna 4: Editor de Escena 16:9 -->
+      <aside class="w-[370px] shrink-0 bg-surface-container-lowest border-l border-outline-variant/30 flex flex-col overflow-hidden">
+        <div class="grid grid-cols-4 border-b border-outline-variant/30 bg-surface-container-lowest shrink-0">
+          <button id="recapTabBtnEscena" class="tab-btn active" onclick="cambiarTabRecap('escena')">
+            <span class="material-symbols-outlined text-[16px]">tune</span><span>Escena</span>
+          </button>
+          <button id="recapTabBtnHooks" class="tab-btn" onclick="cambiarTabRecap('hooks')">
+            <span class="material-symbols-outlined text-[16px]">auto_awesome</span><span>Hooks &amp; Media</span>
+          </button>
+          <button id="recapTabBtnSubs" class="tab-btn" onclick="cambiarTabRecap('subs')">
+            <span class="material-symbols-outlined text-[16px]">subtitles</span><span>Subtítulos</span>
+          </button>
+          <button id="recapTabBtnGuion" class="tab-btn" onclick="cambiarTabRecap('guion')">
+            <span class="material-symbols-outlined text-[16px]">description</span><span>Guion</span>
+          </button>
         </div>
 
-        <label>Estilo de subtítulos</label>
-        <select id="estilo" onchange="onCambioEstiloSelect()" style="width: 100%; margin-bottom: 6px;">
-          <option value="dinamico">Dinámico</option>
-          <option value="limpio">Limpio</option>
-          <option value="impacto">Impacto</option>
-          <option value="sunset">Sunset</option>
-          <option value="typer">Typer</option>
-          <option value="crafty">Crafty</option>
-          <option value="minecraft">Minecraft</option>
-        </select>
+        <div class="flex-1 overflow-y-auto p-3 flex flex-col gap-2.5">
+          <!-- Recap Tab 1: Escena & Exportar -->
+          <div id="recapPaneEscena" class="tab-pane active">
+            <div class="stitch-card">
+              <h4 class="card-heading">Corte y silencios</h4>
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="field-lbl">Inicio (HH:MM:SS)</label>
+                  <input id="recapInputInicio" type="text" value="00:00:00" onchange="onRecapTiempoManual()" class="w-full font-mono text-xs" />
+                </div>
+                <div>
+                  <label class="field-lbl">Fin (HH:MM:SS)</label>
+                  <input id="recapInputFin" type="text" value="00:00:45" onchange="onRecapTiempoManual()" class="w-full font-mono text-xs" />
+                </div>
+              </div>
+              <label class="flex items-center gap-2 text-xs text-on-surface cursor-pointer m-0">
+                <input id="recapSceneTrim" type="checkbox" checked onchange="onToggleRecapTrim()" />
+                Recortar silencios internos (&gt; umbral)
+              </label>
+              <div class="flex justify-between items-center">
+                <span id="recapSilencesInfo" class="text-[11px] text-secondary">0 silencios removidos</span>
+                <button class="btn-mini" onclick="recalcularSilenciosEscena()">Recalcular silencios</button>
+              </div>
+            </div>
 
-        <label class="check-label">
-          <input id="incluirSubtitulos" type="checkbox" checked onchange="dibujarPreview916()" />
-          Incluir subtítulos
-        </label>
+            <div class="stitch-card">
+              <h4 class="card-heading">Transición al siguiente bloque</h4>
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="field-lbl">Efecto de transición</label>
+                  <select id="recapSceneTransition" onchange="onCambioTransicionEscena()" class="w-full">
+                    <option value="cut">Corte directo</option>
+                    <option value="fade">Fade suave</option>
+                    <option value="fadewhite">Flash blanco</option>
+                    <option value="slideleft">Slide izquierda</option>
+                    <option value="slideright">Slide derecha</option>
+                    <option value="wipeleft">Barrido (Wipe)</option>
+                    <option value="circleopen">Círculo</option>
+                    <option value="dissolve">Disolver</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="field-lbl">Duración (s)</label>
+                  <input id="recapSceneTransDur" type="number" min="0.1" max="1.2" step="0.05" value="0.45" onchange="onCambioTransicionEscena()" class="w-full" />
+                </div>
+              </div>
+              <div class="flex gap-1.5 items-center">
+                <button class="btn-mini flex-1" onclick="probarTransicionEscenaRecap()" title="Ver en el reproductor cómo pasa esta escena a la siguiente">▶ Probar transición</button>
+                <button class="btn-mini" onclick="randomizarTransicionesRecap()" title="Mezclar transiciones aleatorias">🎲</button>
+              </div>
+              <div class="flex gap-1.5 items-center">
+                <button class="btn-mini flex-1" onclick="elegirSonidoTransicionRecap()">+ Sonido de transición</button>
+                <button class="btn-mini" onclick="quitarSonidoTransicionRecap()">Quitar</button>
+              </div>
+              <div id="recapTransSfxInfo" class="text-[11px] text-on-surface-variant">Sin sonido de transición</div>
+            </div>
 
-        <button class="primary" onclick="generarClip()">Generar clip</button>
+            <div class="stitch-card">
+              <button id="btnExportarResumen" onclick="exportarResumen169()" class="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-primary-container via-inverse-primary to-secondary-container text-white text-sm font-bold shadow-[0_0_20px_rgba(77,142,255,0.4)] border-0 flex items-center justify-center gap-2">
+                <span class="material-symbols-outlined text-[20px]">rocket_launch</span>
+                <span>Exportar Resumen 16:9 (1080p)</span>
+              </button>
+              <div id="wrapProgresoResumen" class="bg-surface-container-low p-2 rounded-lg border border-secondary/25 flex flex-col gap-1" style="display:none;">
+                <div class="w-full h-1.5 bg-surface-container rounded-full overflow-hidden">
+                  <div id="fillProgresoResumen" class="h-full bg-gradient-to-r from-primary to-secondary" style="width:0%;"></div>
+                </div>
+                <div id="msgProgresoResumen" class="text-[10px] text-secondary">Preparando...</div>
+              </div>
+              <div id="recapSalidaBox" class="text-[11px] text-secondary break-all"></div>
+            </div>
+          </div>
 
-        <div id="statusBox" class="status-pill">Listo</div>
-      </div>
-    </section>
+          <!-- Recap Tab 2: Hooks Visuales & Media -->
+          <div id="recapPaneHooks" class="tab-pane">
+            <div class="stitch-card">
+              <div class="flex justify-between items-center">
+                <h4 class="card-heading"><span class="material-symbols-outlined text-primary text-[16px]">zoom_in</span> Zoom-in rápido (Punch)</h4>
+                <button class="btn-mini" onclick="agregarHookZoomRecap()">+ Zoom</button>
+              </div>
+              <div id="recapListaZooms" class="flex flex-col gap-1.5"></div>
+            </div>
+
+            <div class="stitch-card">
+              <div class="flex justify-between items-center">
+                <h4 class="card-heading"><span class="material-symbols-outlined text-secondary text-[16px]">checklist</span> Lista / Checkmarks animados</h4>
+                <button class="btn-mini" onclick="agregarHookChecklistRecap()">+ Checklist</button>
+              </div>
+              <p class="hint">Ideal para explicar mecánicas, tutoriales o pasos.</p>
+              <div id="recapListaChecklists" class="flex flex-col gap-1.5"></div>
+            </div>
+
+            <div class="stitch-card">
+              <div class="flex justify-between items-center">
+                <h4 class="card-heading"><span class="material-symbols-outlined text-tertiary text-[16px]">title</span> Títulos gancho</h4>
+                <button class="btn-mini" onclick="agregarTituloRecap()">+ Título</button>
+              </div>
+              <div id="recapListaTitulos" class="flex flex-col gap-1.5"></div>
+            </div>
+
+            <div class="stitch-card">
+              <div class="flex justify-between items-center">
+                <h4 class="card-heading"><span class="material-symbols-outlined text-primary text-[16px]">image</span> Stickers / Imágenes y SFX</h4>
+                <div class="flex gap-1">
+                  <button class="btn-mini" onclick="agregarImagenRecap()">+ Img</button>
+                  <button class="btn-mini" onclick="agregarSfxRecap()">+ SFX</button>
+                </div>
+              </div>
+              <div id="recapListaMedia" class="flex flex-col gap-1.5"></div>
+            </div>
+          </div>
+
+          <!-- Recap Tab 3: Subtítulos 16:9 -->
+          <div id="recapPaneSubs" class="tab-pane">
+            <div class="stitch-card">
+              <h4 class="card-heading">Subtítulos en video YouTube 16:9</h4>
+              <label class="field-lbl">Modo de subtítulos</label>
+              <select id="recapSubMode" onchange="onCambioSubRecap()" class="w-full">
+                <option value="catchy" selected>Solo frases llamativas (Recomendado)</option>
+                <option value="all">Todas las frases (Continuos)</option>
+                <option value="off">Sin subtítulos</option>
+              </select>
+              <label class="field-lbl">Estilo visual</label>
+              <select id="recapSubStyle" onchange="onCambioSubRecap()" class="w-full">
+                <option value="dinamico">Dinámico (Amarillo pop)</option>
+                <option value="hormozi">Hormozi (Palabra activa)</option>
+                <option value="caja">Caja Pill (Fondo sólido)</option>
+                <option value="pop">Pop Rebote</option>
+                <option value="impacto">Impacto</option>
+                <option value="neon">Neón Glow</option>
+                <option value="limpio">Limpio</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Recap Tab 4: Guion de Escena -->
+          <div id="recapPaneGuion" class="tab-pane">
+            <div class="stitch-card">
+              <h4 class="card-heading">Frases de esta escena</h4>
+              <p class="hint">Edita cualquier palabra desde el modo 9:16 o haz clic en un tiempo para escuchar.</p>
+            </div>
+            <div id="recapListaGuion" class="flex flex-col gap-1.5"></div>
+          </div>
+        </div>
+      </aside>
+    </div>
   </div>
 
-  <script>
-    const MIN_DUR_SEG = 30;
-    const MAX_DUR_SEG = 90;
-    const DEFAULT_DUR_SEG = 45;
-
-    let maxTimelineSeg = 10800;
-    let inicioSeg = 300;
-    let finSeg = 345;
-    let frameTimer = null;
-
-    let subMarginV = 260;
-    let subMarginLR = 60;
-
-    const ESTILOS_BASE_UI = [
-      { id: "dinamico", nombre: "Dinámico", anim: "Énfasis y escalado en palabras clave", fuente: "Arial Black", color: "#facc15", tamano: 64, contorno: 4, sombra: 2 },
-      { id: "limpio", nombre: "Limpio", anim: "Aparición limpia y legible", fuente: "Arial", color: "#ffffff", tamano: 58, contorno: 3, sombra: 2 },
-      { id: "impacto", nombre: "Impacto", anim: "Enfoque de alto impacto en frases clave", fuente: "Impact", color: "#38bdf8", tamano: 72, contorno: 5, sombra: 3 },
-      { id: "sunset", nombre: "Sunset", anim: "Transición cálida y énfasis dinámico", fuente: "Arial Black", color: "#fb923c", tamano: 66, contorno: 4, sombra: 2 },
-      { id: "typer", nombre: "Typer", anim: "Revelación progresiva palabra por palabra", fuente: "Consolas", color: "#4ade80", tamano: 58, contorno: 3, sombra: 2 },
-      { id: "crafty", nombre: "Crafty", anim: "Estilo marcado con énfasis dinámico", fuente: "Comic Sans MS", color: "#f472b6", tamano: 62, contorno: 5, sombra: 3 },
-      { id: "minecraft", nombre: "Minecraft", anim: "Estilo bloque con énfasis dinámico", fuente: "Minecraftia", color: "#fde047", tamano: 58, contorno: 5, sombra: 3 }
-    ];
-
-    let estilosCustom = {};
-    let estiloPorDefecto = "dinamico";
-    let seccionActual = "ajustar";
-
-    function getPropiedadesEstilo(estiloId) {
-      const base = ESTILOS_BASE_UI.find(e => e.id === estiloId) || ESTILOS_BASE_UI[0];
-      const ov = (estilosCustom && estilosCustom[estiloId]) || {};
-      return {
-        fuente: ov.fuente || base.fuente,
-        color: ov.color || base.color,
-        tamano: ov.tamano != null ? Number(ov.tamano) : base.tamano,
-        contorno: ov.contorno != null ? Number(ov.contorno) : base.contorno,
-        sombra: ov.sombra != null ? Number(ov.sombra) : base.sombra,
-      };
-    }
-
-    function construirCssMuestra(props) {
-      const s = Math.max(0, Number(props.sombra || 0));
-      const c = Math.max(0, Number(props.contorno || 0));
-      const sombras = [];
-      if (c > 0) {
-        sombras.push(`${c}px ${c}px 0 #000`, `-${c}px -${c}px 0 #000`);
-      }
-      if (s > 0) {
-        sombras.push(`${s * 2}px ${s * 2}px ${s * 2}px rgba(0,0,0,0.85)`);
-      }
-      const shadowCss = sombras.length ? sombras.join(", ") : "none";
-      const fontFamily = props.fuente === "Minecraftia"
-        ? "'Minecraftia', Consolas, monospace"
-        : `'${props.fuente}', Arial, sans-serif`;
-      const fontSizePx = Math.max(12, Math.min(26, Math.round(Number(props.tamano || 64) * 0.25)));
-      return `font-family: ${fontFamily}; font-weight: 800; color: ${props.color}; text-shadow: ${shadowCss}; font-size: ${fontSizePx}px;`;
-    }
-
-    function cargarEditorEstilo() {
-      const estiloId = document.getElementById("estilo").value;
-      const meta = ESTILOS_BASE_UI.find(e => e.id === estiloId) || ESTILOS_BASE_UI[0];
-      const props = getPropiedadesEstilo(estiloId);
-      document.getElementById("editEstiloTitulo").textContent = meta.nombre;
-      document.getElementById("propFuente").value = props.fuente;
-      document.getElementById("propColor").value = props.color;
-      document.getElementById("propTamano").value = props.tamano;
-      document.getElementById("propContorno").value = props.contorno;
-      document.getElementById("propSombra").value = props.sombra;
-    }
-
-    function onEditarPropEstilo() {
-      const estiloId = document.getElementById("estilo").value;
-      estilosCustom[estiloId] = {
-        fuente: document.getElementById("propFuente").value,
-        color: document.getElementById("propColor").value,
-        tamano: Number(document.getElementById("propTamano").value || 64),
-        contorno: Number(document.getElementById("propContorno").value || 0),
-        sombra: Number(document.getElementById("propSombra").value || 0),
-      };
-      renderCatalogo();
-      dibujarPreview916();
-    }
-
-    async function guardarPropiedadesEstilo() {
-      const estiloId = document.getElementById("estilo").value;
-      const props = {
-        fuente: document.getElementById("propFuente").value,
-        color: document.getElementById("propColor").value,
-        tamano: Number(document.getElementById("propTamano").value || 64),
-        contorno: Number(document.getElementById("propContorno").value || 0),
-        sombra: Number(document.getElementById("propSombra").value || 0),
-      };
-      estilosCustom[estiloId] = props;
-      await fetch("/api/estilo-propiedades", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ estilo_id: estiloId, propiedades: props })
-      });
-      renderCatalogo();
-      dibujarPreview916();
-      document.getElementById("statusBox").textContent = `Estilo ${estiloId} guardado`;
-    }
-
-    async function resetPropiedadesEstilo() {
-      const estiloId = document.getElementById("estilo").value;
-      delete estilosCustom[estiloId];
-      await fetch("/api/estilo-propiedades", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ estilo_id: estiloId, propiedades: {}, reset: true })
-      });
-      cargarEditorEstilo();
-      renderCatalogo();
-      dibujarPreview916();
-    }
-
-    function onCambioEstiloSelect() {
-      evaluarCambiosDefault();
-      cargarEditorEstilo();
-      renderCatalogo();
-      dibujarPreview916();
-    }
-
-    function onCambioAreaSubtitulos() {
-      subMarginV = Number(document.getElementById("subMarginV").value || 260);
-      subMarginLR = Number(document.getElementById("subMarginLR").value || 60);
-      document.getElementById("valMarginV").textContent = subMarginV;
-      document.getElementById("valMarginLR").textContent = subMarginLR;
-      evaluarCambiosDefault();
-      dibujarPreview916();
-    }
-
-    function presetPosicionSub(mv, mlr) {
-      document.getElementById("subMarginV").value = mv;
-      document.getElementById("subMarginLR").value = mlr;
-      onCambioAreaSubtitulos();
-    }
-
-    function parseTiempoSeg(str) {
-      const limpio = (str || "").trim();
-      if (!limpio) return null;
-      if (/^\d+(\.\d+)?$/.test(limpio)) return Math.round(Number(limpio));
-      const partes = limpio.split(":").map(Number);
-      if (partes.some(n => Number.isNaN(n))) return null;
-      if (partes.length === 3) return Math.round(partes[0] * 3600 + partes[1] * 60 + partes[2]);
-      if (partes.length === 2) return Math.round(partes[0] * 60 + partes[1]);
-      return null;
-    }
-
-    function fmtTiempoHMS(seg) {
-      const total = Math.max(0, Math.round(seg));
-      const h = Math.floor(total / 3600);
-      const m = Math.floor((total % 3600) / 60);
-      const s = total % 60;
-      return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
-    }
-
-    function aplicarRangoValido(nuevoInicio, nuevoFin, prioridad = "fin") {
-      let ini = Math.max(0, Math.min(maxTimelineSeg, Math.round(nuevoInicio)));
-      let fin = Math.max(0, Math.min(maxTimelineSeg, Math.round(nuevoFin)));
-
-      if (fin < ini) {
-        if (prioridad === "inicio") fin = Math.min(maxTimelineSeg, ini + DEFAULT_DUR_SEG);
-        else ini = Math.max(0, fin - DEFAULT_DUR_SEG);
-      }
-
-      let dur = fin - ini;
-      if (dur < MIN_DUR_SEG) {
-        if (prioridad === "inicio") {
-          fin = Math.min(maxTimelineSeg, ini + MIN_DUR_SEG);
-          ini = Math.max(0, fin - MIN_DUR_SEG);
-        } else {
-          ini = Math.max(0, fin - MIN_DUR_SEG);
-          fin = Math.min(maxTimelineSeg, ini + MIN_DUR_SEG);
-        }
-      } else if (dur > MAX_DUR_SEG) {
-        if (prioridad === "inicio") {
-          fin = Math.min(maxTimelineSeg, ini + MAX_DUR_SEG);
-          ini = Math.max(0, fin - MAX_DUR_SEG);
-        } else {
-          ini = Math.max(0, fin - MAX_DUR_SEG);
-          fin = Math.min(maxTimelineSeg, ini + MAX_DUR_SEG);
-        }
-      }
-
-      inicioSeg = ini;
-      finSeg = fin;
-      sincronizarControlesTiempo();
-    }
-
-    function sincronizarControlesTiempo() {
-      const dur = Math.max(MIN_DUR_SEG, Math.min(MAX_DUR_SEG, finSeg - inicioSeg));
-      document.getElementById("inicio").value = fmtTiempoHMS(inicioSeg);
-      document.getElementById("fin").value = fmtTiempoHMS(finSeg);
-
-      const sIni = document.getElementById("sliderInicio");
-      const sFin = document.getElementById("sliderFin");
-      sIni.max = maxTimelineSeg;
-      sFin.max = maxTimelineSeg;
-      sIni.value = inicioSeg;
-      sFin.value = finSeg;
-
-      const sPan = document.getElementById("sliderDesplazar");
-      const maxPanIni = Math.max(0, maxTimelineSeg - dur);
-      sPan.max = maxPanIni;
-      sPan.value = Math.min(maxPanIni, inicioSeg);
-      document.getElementById("panDurTexto").textContent = `${dur}s`;
-
-      const pIni = (inicioSeg / Math.max(1, maxTimelineSeg)) * 100;
-      const pFin = (finSeg / Math.max(1, maxTimelineSeg)) * 100;
-      const barra = document.getElementById("rangoActivo");
-      barra.style.left = `${pIni}%`;
-      barra.style.width = `${Math.max(0, pFin - pIni)}%`;
-
-      document.getElementById("duracionBadge").textContent = `Duración: ${dur}s`;
-      document.getElementById("etiquetaRangoSeg").textContent = `${fmtTiempoHMS(inicioSeg)} → ${fmtTiempoHMS(finSeg)}`;
-    }
-
-    function onSliderCambio(cual) {
-      const sIni = Number(document.getElementById("sliderInicio").value);
-      const sFin = Number(document.getElementById("sliderFin").value);
-      if (cual === "inicio") {
-        aplicarRangoValido(sIni, finSeg, "inicio");
-      } else {
-        aplicarRangoValido(inicioSeg, sFin, "fin");
-      }
-    }
-
-    function onSliderSoltado(cual) {
-      if (!document.getElementById("autoFrameAlSoltar").checked || !videoSeleccionado) return;
-      const segundoObjetivo = cual === "inicio" ? inicioSeg : Math.max(0, finSeg - DEFAULT_DUR_SEG);
-      clearTimeout(frameTimer);
-      frameTimer = setTimeout(() => {
-        cargarFrameDesdeSegundo(segundoObjetivo, false);
-      }, 120);
-    }
-
-    function onSliderDesplazarCambio() {
-      const dur = Math.max(MIN_DUR_SEG, Math.min(MAX_DUR_SEG, finSeg - inicioSeg));
-      const maxPanIni = Math.max(0, maxTimelineSeg - dur);
-      const nuevoIni = Math.max(0, Math.min(maxPanIni, Number(document.getElementById("sliderDesplazar").value)));
-      inicioSeg = nuevoIni;
-      finSeg = nuevoIni + dur;
-      sincronizarControlesTiempo();
-    }
-
-    function desplazarBloqueSeg(delta) {
-      const dur = Math.max(MIN_DUR_SEG, Math.min(MAX_DUR_SEG, finSeg - inicioSeg));
-      const maxPanIni = Math.max(0, maxTimelineSeg - dur);
-      const nuevoIni = Math.max(0, Math.min(maxPanIni, inicioSeg + delta));
-      inicioSeg = nuevoIni;
-      finSeg = nuevoIni + dur;
-      sincronizarControlesTiempo();
-      if (document.getElementById("autoFrameAlSoltar").checked && videoSeleccionado) {
-        clearTimeout(frameTimer);
-        frameTimer = setTimeout(() => {
-          cargarFrameDesdeSegundo(inicioSeg, false);
-        }, 120);
-      }
-    }
-
-    function onInputTiempoCambio(cual) {
-      const pIni = parseTiempoSeg(document.getElementById("inicio").value);
-      const pFin = parseTiempoSeg(document.getElementById("fin").value);
-      const ini = pIni !== null ? pIni : inicioSeg;
-      const fin = pFin !== null ? pFin : finSeg;
-      if (Math.max(ini, fin) > maxTimelineSeg) {
-        maxTimelineSeg = Math.max(ini, fin) + 300;
-        document.getElementById("maxEscalaSeg").value = maxTimelineSeg;
-      }
-      aplicarRangoValido(ini, fin, cual === "inicio" ? "inicio" : "fin");
-    }
-
-    function cambiarEscalaTimeline() {
-      const val = Number(document.getElementById("maxEscalaSeg").value);
-      maxTimelineSeg = Math.max(MAX_DUR_SEG, Number.isNaN(val) ? 10800 : Math.round(val));
-      document.getElementById("maxEscalaSeg").value = maxTimelineSeg;
-      aplicarRangoValido(inicioSeg, finSeg, "fin");
-    }
-
-    function setEscalaRapida(segundos) {
-      maxTimelineSeg = Math.max(MAX_DUR_SEG, segundos);
-      document.getElementById("maxEscalaSeg").value = maxTimelineSeg;
-      aplicarRangoValido(inicioSeg, finSeg, "fin");
-    }
-
-    ["sliderInicio", "sliderFin", "sliderDesplazar"].forEach((id) => {
-      const el = document.getElementById(id);
-      if (!el) return;
-      const handler = () => {
-        if (id === "sliderDesplazar") {
-          onSliderSoltado("inicio");
-        } else {
-          onSliderSoltado(id === "sliderInicio" ? "inicio" : "fin");
-        }
-      };
-      el.addEventListener("mouseup", handler);
-      el.addEventListener("touchend", handler);
-      el.addEventListener("pointerup", handler);
-    });
-
-    function cambiarSeccion(sec) {
-      seccionActual = sec;
-      const esAjustar = sec === "ajustar";
-      document.getElementById("secAjustar").style.display = esAjustar ? "block" : "none";
-      document.getElementById("secSubtitulos").style.display = esAjustar ? "none" : "block";
-      document.getElementById("panelDerecho").classList.toggle("hidden", !esAjustar);
-      document.getElementById("appRoot").classList.toggle("no-right", !esAjustar);
-      document.getElementById("btnSecAjustar").classList.toggle("active", esAjustar);
-      document.getElementById("btnSecSubtitulos").classList.toggle("active", !esAjustar);
-      if (!esAjustar) {
-        cargarEditorEstilo();
-        renderCatalogo();
-      }
-      if (esAjustar) {
-        sincronizarControlesTiempo();
-        dibujar();
-      }
-    }
-
-    function renderCatalogo() {
-      const cont = document.getElementById("catalogoSubtitulos");
-      const estiloActivo = document.getElementById("estilo").value;
-      cont.innerHTML = "";
-      for (const est of ESTILOS_BASE_UI) {
-        const props = getPropiedadesEstilo(est.id);
-        const cssMuestra = construirCssMuestra(props);
-        const card = document.createElement("div");
-        card.className = "style-card" + (est.id === estiloActivo ? " selected" : "");
-        const tagDef = est.id === estiloPorDefecto ? `<span class="default-tag">Por defecto</span>` : "";
-        card.innerHTML = `
-          <div>
-            <div class="style-meta">
-              <span class="style-name">${est.nombre}</span>
-              ${tagDef}
-            </div>
-            <div class="style-anim-hint">${est.anim}</div>
-            <div class="style-sample-box" style="margin-top: 8px;">
-              <span style="${cssMuestra};">SUBTÍTULO EJEMPLO</span>
-            </div>
-          </div>
-          <div class="card-actions">
-            <button class="secondary" style="flex:1;" onclick="seleccionarEstiloCatalogo('${est.id}', false)">Usar</button>
-            <button class="secondary" onclick="seleccionarEstiloCatalogo('${est.id}', true)">Fijar defecto</button>
-          </div>
-        `;
-        cont.appendChild(card);
-      }
-    }
-
-    async function seleccionarEstiloCatalogo(id, fijarDefecto) {
-      document.getElementById("estilo").value = id;
-      evaluarCambiosDefault();
-      cargarEditorEstilo();
-      dibujarPreview916();
-      if (fijarDefecto) {
-        estiloPorDefecto = id;
-        await fetch("/api/estilo-defecto", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ estilo_defecto: id })
-        });
-      }
-      renderCatalogo();
-    }
-
-    const canvas = document.getElementById("lienzo");
-    const ctx = canvas.getContext("2d");
-    const prevCanvas = document.getElementById("preview916");
-    const pctx = prevCanvas.getContext("2d");
-
-    ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = "high";
-    pctx.imageSmoothingEnabled = true;
-    pctx.imageSmoothingQuality = "high";
-
-    let img = new Image();
-    let videoRealW = 1920, videoRealH = 1080;
-    let activa = "cam";
-    let modoArrastre = null;
-    let dragTarget = "cam";
-    let startX = 0, startY = 0;
-
-    let videoSeleccionado = "";
-    let perfilInicializado = false;
-
-    const MIN_W_REAL = 60;
-    const MIN_H_REAL = 60;
-
-    let boxes = {
-      cam: { x: 12, y: 632, w: 600, h: 410 },
-      game: { x: 0, y: 0, w: 1920, h: 1080 }
-    };
-
-    function getModoActual() {
-      return document.getElementById("modo").value || "split";
-    }
-
-    function clampearBoxReal(b) {
-      const w = Math.max(MIN_W_REAL, Math.min(videoRealW, b.w));
-      const h = Math.max(MIN_H_REAL, Math.min(videoRealH, b.h));
-      const x = Math.max(0, Math.min(videoRealW - w, b.x));
-      const y = Math.max(0, Math.min(videoRealH - h, b.y));
-      return { x, y, w, h };
-    }
-
-    function ajustarAlturaPreview() {
-      const rect = canvas.getBoundingClientRect();
-      if (rect.height > 40) {
-        const targetCanvasH = Math.max(180, Math.round(rect.height - 28));
-        const targetCanvasW = Math.round(targetCanvasH * (9 / 16));
-        prevCanvas.style.width = `${targetCanvasW}px`;
-        prevCanvas.style.height = `${targetCanvasH}px`;
-      }
-    }
-
-    function parseCrop(str, fallback) {
-      const p = (str || "").split(":").map(Number);
-      if (p.length === 4 && p.every(n => !Number.isNaN(n) && n >= 0)) {
-        return clampearBoxReal({ w: p[0], h: p[1], x: p[2], y: p[3] });
-      }
-      return clampearBoxReal({ ...fallback });
-    }
-
-    function fmtCrop(b) {
-      return `${Math.round(b.w)}:${Math.round(b.h)}:${Math.round(b.x)}:${Math.round(b.y)}`;
-    }
-
-    function snapshotActual() {
-      return JSON.stringify({
-        modo: getModoActual(),
-        cam_crop: fmtCrop(boxes.cam),
-        game_crop: fmtCrop(boxes.game),
-        estilo: document.getElementById("estilo").value,
-        sub_margin_v: subMarginV,
-        sub_margin_lr: subMarginLR,
-      });
-    }
-
-    function evaluarCambiosDefault() {
-      const sel = document.getElementById("perfilSelect").value;
-      const bar = document.getElementById("dirtyDefaultBar");
-      const defData = (window._perfiles || {}).Default;
-      if (sel === "Default" && defData) {
-        const snapDefault = JSON.stringify({
-          modo: defData.modo || "split",
-          cam_crop: defData.cam_crop,
-          game_crop: defData.game_crop,
-          estilo: defData.estilo || estiloPorDefecto,
-          sub_margin_v: defData.sub_margin_v != null ? Number(defData.sub_margin_v) : 260,
-          sub_margin_lr: defData.sub_margin_lr != null ? Number(defData.sub_margin_lr) : 60,
-        });
-        bar.style.display = snapshotActual() !== snapDefault ? "block" : "none";
-      } else {
-        bar.style.display = "none";
-      }
-    }
-
-    function toCanvas(b) {
-      const sx = canvas.width / videoRealW;
-      const sy = canvas.height / videoRealH;
-      return { x: b.x * sx, y: b.y * sy, w: b.w * sx, h: b.h * sy };
-    }
-
-    function toReal(c) {
-      const sx = videoRealW / canvas.width;
-      const sy = videoRealH / canvas.height;
-      return { x: c.x * sx, y: c.y * sy, w: c.w * sx, h: c.h * sy };
-    }
-
-    function dibujarCropCover(targetCtx, box, dstX, dstY, dstW, dstH) {
-      targetCtx.save();
-      targetCtx.beginPath();
-      targetCtx.rect(dstX, dstY, dstW, dstH);
-      targetCtx.clip();
-
-      if (!img.complete || img.naturalWidth <= 0) {
-        targetCtx.fillStyle = "#14181e";
-        targetCtx.fillRect(dstX, dstY, dstW, dstH);
-        targetCtx.restore();
-        return;
-      }
-
-      const srcW = Math.max(1, box.w);
-      const srcH = Math.max(1, box.h);
-      const scale = Math.max(dstW / srcW, dstH / srcH);
-      const scaledW = srcW * scale;
-      const scaledH = srcH * scale;
-      const offsetX = dstX + (dstW - scaledW) / 2;
-      const offsetY = dstY + (dstH - scaledH) / 2;
-
-      const fullScaleX = img.naturalWidth / videoRealW;
-      const fullScaleY = img.naturalHeight / videoRealH;
-      const imgX = box.x * fullScaleX;
-      const imgY = box.y * fullScaleY;
-      const imgW = Math.max(1, box.w * fullScaleX);
-      const imgH = Math.max(1, box.h * fullScaleY);
-
-      targetCtx.drawImage(img, imgX, imgY, imgW, imgH, offsetX, offsetY, scaledW, scaledH);
-      targetCtx.restore();
-    }
-
-    function dibujarPreview916() {
-      pctx.clearRect(0, 0, prevCanvas.width, prevCanvas.height);
-      const modo = getModoActual();
-
-      if (modo === "gameplay") {
-        dibujarCropCover(pctx, boxes.game, 0, 0, prevCanvas.width, prevCanvas.height);
-      } else {
-        const camH = Math.round(prevCanvas.height * (540 / 1920));
-        const gameH = prevCanvas.height - camH;
-
-        dibujarCropCover(pctx, boxes.cam, 0, 0, prevCanvas.width, camH);
-        dibujarCropCover(pctx, boxes.game, 0, camH, prevCanvas.width, gameH);
-
-        pctx.strokeStyle = "rgba(255,255,255,0.18)";
-        pctx.lineWidth = 1;
-        pctx.beginPath();
-        pctx.moveTo(0, camH);
-        pctx.lineTo(prevCanvas.width, camH);
-        pctx.stroke();
-      }
-
-      if (document.getElementById("incluirSubtitulos").checked) {
-        const estKey = document.getElementById("estilo").value;
-        const props = getPropiedadesEstilo(estKey);
-        const escalaPrev = prevCanvas.height / 1920;
-        const ySub = prevCanvas.height - Math.round(subMarginV * escalaPrev);
-        const padLRPrev = Math.round(subMarginLR * (prevCanvas.width / 1080));
-        const areaWidth = Math.max(60, prevCanvas.width - padLRPrev * 2);
-        const fontSizePrev = Math.max(9, Math.min(28, Math.round(props.tamano * escalaPrev * 0.85)));
-        const fontFamily = props.fuente === "Minecraftia"
-          ? "Consolas, monospace"
-          : `'${props.fuente}', Arial, sans-serif`;
-
-        pctx.save();
-        pctx.strokeStyle = "rgba(147, 197, 253, 0.35)";
-        pctx.setLineDash([4, 3]);
-        pctx.lineWidth = 1;
-        pctx.strokeRect(padLRPrev, Math.max(6, ySub - fontSizePrev - 8), areaWidth, fontSizePrev + 16);
-        pctx.setLineDash([]);
-
-        pctx.font = `800 ${fontSizePrev}px ${fontFamily}`;
-        pctx.textAlign = "center";
-        const texto = "SUBTÍTULO EJEMPLO";
-        const metrics = pctx.measureText(texto);
-        const drawX = prevCanvas.width / 2;
-        const drawY = Math.max(fontSizePrev + 8, Math.min(prevCanvas.height - 8, ySub));
-
-        pctx.fillStyle = "rgba(0, 0, 0, 0.45)";
-        pctx.fillRect(
-          drawX - metrics.width / 2 - 6,
-          drawY - fontSizePrev - 2,
-          metrics.width + 12,
-          fontSizePrev + 8
-        );
-
-        if (props.contorno > 0) {
-          pctx.lineWidth = Math.max(1.5, props.contorno * 0.8);
-          pctx.strokeStyle = "#000000";
-          pctx.strokeText(texto, drawX, drawY);
-        }
-        if (props.sombra > 0) {
-          pctx.shadowColor = "rgba(0,0,0,0.85)";
-          pctx.shadowBlur = props.sombra * 2;
-          pctx.shadowOffsetX = props.sombra * 1.2;
-          pctx.shadowOffsetY = props.sombra * 1.2;
-        }
-        pctx.fillStyle = props.color;
-        pctx.fillText(texto, drawX, drawY);
-        pctx.restore();
-      }
-    }
-
-    function dibujarRect(box, color, etiqueta) {
-      const r = toCanvas(box);
-      ctx.save();
-      ctx.strokeStyle = color;
-      ctx.lineWidth = 3;
-      ctx.strokeRect(r.x, r.y, r.w, r.h);
-      ctx.fillStyle = color + "1a";
-      ctx.fillRect(r.x, r.y, r.w, r.h);
-      ctx.fillStyle = color;
-      ctx.fillRect(r.x + r.w - 12, r.y + r.h - 12, 12, 12);
-      ctx.font = "bold 14px Arial";
-      ctx.fillStyle = "#fff";
-      ctx.fillText(etiqueta, r.x + 8, r.y + 20);
-      ctx.restore();
-    }
-
-    function dibujar() {
-      if (seccionActual !== "ajustar") return;
-      boxes.cam = clampearBoxReal(boxes.cam);
-      boxes.game = clampearBoxReal(boxes.game);
-      ajustarAlturaPreview();
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      if (img.complete && img.naturalWidth > 0) {
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-      } else {
-        ctx.fillStyle = "#181c22";
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-      }
-      dibujarRect(boxes.game, "#4ade80", "Juego");
-      if (getModoActual() === "split") {
-        dibujarRect(boxes.cam, "#38bdf8", "Cámara");
-      }
-      dibujarPreview916();
-    }
-
-    window.addEventListener("resize", dibujar);
-
-    function hitTest(mx, my, key) {
-      if (key === "cam" && getModoActual() !== "split") return null;
-      const r = toCanvas(boxes[key]);
-      if (mx >= r.x + r.w - 16 && mx <= r.x + r.w + 4 && my >= r.y + r.h - 16 && my <= r.y + r.h + 4) {
-        return "resize";
-      }
-      if (mx >= r.x && mx <= r.x + r.w && my >= r.y && my <= r.y + r.h) {
-        return "move";
-      }
-      return null;
-    }
-
-    canvas.addEventListener("mousedown", (e) => {
-      const rect = canvas.getBoundingClientRect();
-      const mx = (e.clientX - rect.left) * (canvas.width / rect.width);
-      const my = (e.clientY - rect.top) * (canvas.height / rect.height);
-      const orden = getModoActual() === "split"
-        ? [activa, activa === "cam" ? "game" : "cam"]
-        : ["game"];
-      for (const key of orden) {
-        const hit = hitTest(mx, my, key);
-        if (hit) {
-          activa = key;
-          dragTarget = key;
-          modoArrastre = hit;
-          startX = mx;
-          startY = my;
-          return;
-        }
-      }
-    });
-
-    canvas.addEventListener("mousemove", (e) => {
-      if (!modoArrastre) return;
-      const rect = canvas.getBoundingClientRect();
-      const mx = (e.clientX - rect.left) * (canvas.width / rect.width);
-      const my = (e.clientY - rect.top) * (canvas.height / rect.height);
-      const dx = mx - startX;
-      const dy = my - startY;
-      startX = mx;
-      startY = my;
-
-      const c = toCanvas(boxes[dragTarget]);
-      const minWCan = (MIN_W_REAL / videoRealW) * canvas.width;
-      const minHCan = (MIN_H_REAL / videoRealH) * canvas.height;
-
-      if (modoArrastre === "move") {
-        c.x = Math.max(0, Math.min(canvas.width - c.w, c.x + dx));
-        c.y = Math.max(0, Math.min(canvas.height - c.h, c.y + dy));
-      } else if (modoArrastre === "resize") {
-        const maxWCan = canvas.width - c.x;
-        const maxHCan = canvas.height - c.y;
-        c.w = Math.max(minWCan, Math.min(maxWCan, c.w + dx));
-        c.h = Math.max(minHCan, Math.min(maxHCan, c.h + dy));
-      }
-
-      boxes[dragTarget] = clampearBoxReal(toReal(c));
-      evaluarCambiosDefault();
-      dibujar();
-    });
-
-    window.addEventListener("mouseup", () => { modoArrastre = null; });
-
-    function abrirModal() {
-      document.getElementById("modalError").style.display = "none";
-      document.getElementById("modalVideo").classList.remove("hidden");
-    }
-
-    function cerrarModal() {
-      document.getElementById("modalVideo").classList.add("hidden");
-    }
-
-    async function elegirVideo() {
-      const errBox = document.getElementById("modalError");
-      errBox.style.display = "none";
-      const res = await fetch("/api/elegir-video");
-      const data = await res.json();
-      if (!data.ok) {
-        if (!data.cancelado) {
-          errBox.textContent = data.error || "No se pudo abrir el selector de archivo";
-          errBox.style.display = "block";
-        }
-        return;
-      }
-      clearTimeout(frameTimer);
-      videoSeleccionado = data.ruta;
-      videoRealW = data.width || 1920;
-      videoRealH = data.height || 1080;
-      document.getElementById("nombreProyecto").textContent = data.nombre;
-      cerrarModal();
-      await cargarFrame();
-    }
-
-    async function cargarFrameDesdeSegundo(segObjetivo, actualizarRango = true) {
-      if (!videoSeleccionado) return;
-      const tiempoStr = fmtTiempoHMS(segObjetivo);
-      document.getElementById("tiempoFrame").value = tiempoStr;
-
-      if (actualizarRango) {
-        if (segObjetivo + DEFAULT_DUR_SEG > maxTimelineSeg) {
-          maxTimelineSeg = segObjetivo + DEFAULT_DUR_SEG + 300;
-          document.getElementById("maxEscalaSeg").value = maxTimelineSeg;
-        }
-        aplicarRangoValido(segObjetivo, segObjetivo + DEFAULT_DUR_SEG, "inicio");
-      }
-
-      const video = encodeURIComponent(videoSeleccionado);
-      const tiempo = encodeURIComponent(tiempoStr);
-      const res = await fetch(`/api/frame?video=${video}&tiempo=${tiempo}`);
-      const data = await res.json();
-      if (!data.ok) {
-        document.getElementById("statusBox").textContent = data.error || "No se pudo cargar el frame";
-        return;
-      }
-      videoRealW = data.width;
-      videoRealH = data.height;
-      img = new Image();
-      img.onload = () => dibujar();
-      img.src = `${data.url}?t=${Date.now()}`;
-    }
-
-    async function cargarFrame() {
-      if (!videoSeleccionado) return;
-      const tiempoStr = document.getElementById("tiempoFrame").value;
-      const segFrame = parseTiempoSeg(tiempoStr);
-      if (segFrame !== null) {
-        if (segFrame + DEFAULT_DUR_SEG > maxTimelineSeg) {
-          maxTimelineSeg = segFrame + DEFAULT_DUR_SEG + 300;
-          document.getElementById("maxEscalaSeg").value = maxTimelineSeg;
-        }
-        aplicarRangoValido(segFrame, segFrame + DEFAULT_DUR_SEG, "inicio");
-      }
-
-      const video = encodeURIComponent(videoSeleccionado);
-      const tiempo = encodeURIComponent(tiempoStr);
-      const res = await fetch(`/api/frame?video=${video}&tiempo=${tiempo}`);
-      const data = await res.json();
-      if (!data.ok) {
-        document.getElementById("statusBox").textContent = data.error || "No se pudo cargar el frame";
-        return;
-      }
-      videoRealW = data.width;
-      videoRealH = data.height;
-      img = new Image();
-      img.onload = () => dibujar();
-      img.src = `${data.url}?t=${Date.now()}`;
-    }
-
-    async function cargarEstado() {
-      const res = await fetch("/api/estado");
-      const data = await res.json();
-      const statusBox = document.getElementById("statusBox");
-      if (data.running) {
-        statusBox.textContent = "Generando clip...";
-      } else if (data.error) {
-        statusBox.textContent = data.error;
-      } else if (data.ultima_salida) {
-        const nombreArchivo = data.ultima_salida.split(/[\\/]/).pop();
-        statusBox.textContent = `Listo: ${nombreArchivo}`;
-      } else {
-        statusBox.textContent = "Listo";
-      }
-
-      if (data.estilo_defecto) estiloPorDefecto = data.estilo_defecto;
-      if (data.estilos_custom && typeof data.estilos_custom === "object") {
-        estilosCustom = data.estilos_custom;
-      }
-
-      const perfiles = data.perfiles || {};
-      window._perfiles = perfiles;
-      const sel = document.getElementById("perfilSelect");
-      const actual = sel.value;
-      sel.innerHTML = "";
-      for (const nombre of Object.keys(perfiles)) {
-        const opt = document.createElement("option");
-        opt.value = nombre;
-        opt.textContent = nombre;
-        sel.appendChild(opt);
-      }
-
-      if (!perfilInicializado && perfiles.Default) {
-        sel.value = "Default";
-        perfilInicializado = true;
-        aplicarPerfil();
-      } else if (actual && perfiles[actual]) {
-        sel.value = actual;
-        evaluarCambiosDefault();
-      }
-    }
-
-    function aplicarPerfil() {
-      const nombre = document.getElementById("perfilSelect").value;
-      const p = (window._perfiles || {})[nombre];
-      if (!p) return;
-      boxes.cam = parseCrop(p.cam_crop, boxes.cam);
-      boxes.game = parseCrop(p.game_crop, boxes.game);
-      document.getElementById("modo").value = p.modo || "split";
-      document.getElementById("estilo").value = p.estilo || estiloPorDefecto || "dinamico";
-      subMarginV = p.sub_margin_v != null ? Number(p.sub_margin_v) : 260;
-      subMarginLR = p.sub_margin_lr != null ? Number(p.sub_margin_lr) : 60;
-      document.getElementById("subMarginV").value = subMarginV;
-      document.getElementById("subMarginLR").value = subMarginLR;
-      document.getElementById("valMarginV").textContent = subMarginV;
-      document.getElementById("valMarginLR").textContent = subMarginLR;
-      cargarEditorEstilo();
-      renderCatalogo();
-      evaluarCambiosDefault();
-      dibujar();
-    }
-
-    async function persistirPerfil(nombre) {
-      await fetch("/api/perfil", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          nombre,
-          modo: getModoActual(),
-          cam_crop: fmtCrop(boxes.cam),
-          game_crop: fmtCrop(boxes.game),
-          estilo: document.getElementById("estilo").value,
-          sub_margin_v: subMarginV,
-          sub_margin_lr: subMarginLR,
-        })
-      });
-      await cargarEstado();
-      document.getElementById("perfilSelect").value = nombre;
-      evaluarCambiosDefault();
-    }
-
-    async function guardarEnDefault() {
-      await persistirPerfil("Default");
-    }
-
-    async function guardarComoNuevo() {
-      const nombre = prompt("Nombre del nuevo perfil:");
-      if (!nombre || !nombre.trim()) return;
-      await persistirPerfil(nombre.trim());
-    }
-
-    async function generarClip() {
-      if (!videoSeleccionado) {
-        abrirModal();
-        return;
-      }
-      aplicarRangoValido(inicioSeg, finSeg, "fin");
-      const estiloActual = document.getElementById("estilo").value;
-      const res = await fetch("/api/generar", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          video: videoSeleccionado,
-          inicio: fmtTiempoHMS(inicioSeg),
-          fin: fmtTiempoHMS(finSeg),
-          pista: 0,
-          modo: getModoActual(),
-          cam_crop: fmtCrop(boxes.cam),
-          game_crop: fmtCrop(boxes.game),
-          estilo: estiloActual,
-          estilo_custom: getPropiedadesEstilo(estiloActual),
-          sub_margin_v: subMarginV,
-          sub_margin_lr: subMarginLR,
-          subtitulos: document.getElementById("incluirSubtitulos").checked,
-        })
-      });
-      const data = await res.json();
-      if (!data.ok) {
-        document.getElementById("statusBox").textContent = data.error || "No se pudo iniciar el proceso";
-      } else {
-        document.getElementById("statusBox").textContent = "Generando clip...";
-      }
-    }
-
-    sincronizarControlesTiempo();
-    cargarEditorEstilo();
-    renderCatalogo();
-    dibujar();
-    cargarEstado();
-    setInterval(cargarEstado, 1500);
-  </script>
+  <script src="/static/app.js"></script>
 </body>
 </html>

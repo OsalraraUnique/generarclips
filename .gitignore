@@ -2,5 +2,7 @@ __pycache__/
 *.py[cod]
 _temp_clip/
 clips_salida/
+proyectos/
 perfiles.json
+config_app.json
 clipsbot_error.log
