@@ -10,7 +10,7 @@ import traceback
 from pathlib import Path
 from typing import Any
 
-from detector_viral import analyze_video_for_viral_clips, build_youtube_recap_plan
+from detector_viral import _parse_user_clip_exclusions, analyze_video_for_viral_clips, build_youtube_recap_plan
 from proyectos import (
     BASE_DIR,
     DATA_DIR,
@@ -129,6 +129,24 @@ def process_job(job: dict[str, Any]) -> None:
             pista_juego_raw = payload.get("pista_juego")
             pista_juego_val = int(pista_juego_raw) if (pista_juego_raw not in (None, "", "auto")) else None
 
+            user_ctx_ana = str(payload.get("user_context") or "").strip()
+            avoid_mode_ana = str(payload.get("clip_reuse_mode") or ("avoid_existing" if payload.get("avoid_existing") else "auto"))
+            excl_info_ana = _parse_user_clip_exclusions(user_ctx_ana, project.get("clips") or [], explicit_mode=avoid_mode_ana)
+            prior_ranges = [tuple(r) for r in (project.get("prior_clip_ranges") or []) if isinstance(r, (list, tuple)) and len(r) == 2]
+            excl_ranges_ana = list(prior_ranges) + list(excl_info_ana.get("excluded_ranges") or []) if excl_info_ana.get("avoid_active") else []
+
+            cached_ana = None
+            if (
+                excl_info_ana.get("avoid_active")
+                and project.get("analyzed")
+                and project.get("transcript")
+                and (project.get("analysis_info") or {}).get("activity_timeline", {}).get("audio")
+            ):
+                cached_ana = {
+                    **(project.get("analysis_info") or {}),
+                    "transcript": project.get("transcript") or [],
+                }
+
             res = analyze_video_for_viral_clips(
                 video_path=video_path,
                 temp_dir=temp_dir / f"analysis_{project['id']}",
@@ -144,7 +162,12 @@ def process_job(job: dict[str, Any]) -> None:
                 pista_audio=int(payload.get("pista_audio", 0) or 0),
                 pista_juego=pista_juego_val,
                 on_progress=lambda m, p: update_job(jid, progress=int(p), message=str(m)),
+                excluded_ranges=excl_ranges_ana,
+                user_context=user_ctx_ana,
+                cached_analysis=cached_ana,
             )
+            if excl_info_ana.get("avoid_active"):
+                project["prior_clip_ranges"] = [[round(float(s), 2), round(float(e), 2)] for s, e in excl_ranges_ana[-60:]]
             project["transcript"] = res["transcript"]
             project["clips"] = res["clips"]
             project["analysis_info"] = res["analysis_info"]
@@ -155,7 +178,7 @@ def process_job(job: dict[str, Any]) -> None:
                 jid,
                 status="done",
                 progress=100,
-                message=f"Listo: {len(res['clips'])} clips detectados.",
+                message=f"Listo: {len(res['clips'])} clips {'nuevos ' if excl_ranges_ana else ''}detectados.",
                 result={"project_id": saved["id"], "clips_count": len(res["clips"])},
                 project_id=saved["id"],
             )
@@ -294,6 +317,7 @@ def process_job(job: dict[str, Any]) -> None:
                 user_context=str(payload.get("user_context", "")),
                 llm_config=cfg,
                 game_profile_id=str(payload.get("game_profile_id", "auto")),
+                clip_reuse_mode=str(payload.get("clip_reuse_mode", "auto")),
             )
             p_obj["recap"] = plan
             if plan.get("story_context"):

@@ -1931,6 +1931,8 @@ async function iniciarAnalisisViral() {
       pista_audio: Number(document.getElementById("anaPistaAudio")?.value) || 0,
       pista_juego: document.getElementById("anaPistaJuego")?.value || "auto",
       game_profile_id: document.getElementById("anaGameProfile")?.value || "auto",
+      user_context: (document.getElementById("anaUserContext")?.value || "").trim(),
+      avoid_existing: Boolean(document.getElementById("anaExcludeExisting")?.checked),
     }),
   });
   const data = await res.json();
@@ -4219,6 +4221,7 @@ async function generarPlanResumen() {
         whisper_model: document.getElementById("anaWhisperModel")?.value || "small",
         idioma: document.getElementById("anaIdioma")?.value || "es",
         game_profile_id: document.getElementById("recapGameProfile")?.value || "auto",
+        clip_reuse_mode: document.getElementById("recapExcludeClipsMode")?.value || "auto",
         auto_transcribe: true,
       }),
     });
@@ -4324,6 +4327,9 @@ function renderRecapStoryCard() {
   card.style.display = "flex";
   document.getElementById("recapStoryBadge").textContent = `${ctx.game || "Juego"} · ${ctx.mode || ctx.genre || "Gameplay"}`;
   const parts = [];
+  if (Number(recap?.excluded_clips_count || 0) > 0) {
+    parts.push(`<b class="text-secondary">✓ Omitidos ${recap.excluded_clips_count} clips previos</b> (priorizando momentos nuevos)`);
+  }
   if (ctx.rules_summary) parts.push(`<b>Reglas aplicadas:</b> ${escapeHtml(ctx.rules_summary.slice(0, 115))}...`);
   if (ctx.premise) parts.push(`<b>Inicio:</b> ${escapeHtml(ctx.premise.slice(0, 95))}`);
   if (ctx.ending) parts.push(`<b>Desenlace:</b> ${escapeHtml(ctx.ending.slice(0, 95))}`);
@@ -4347,6 +4353,10 @@ function renderRecapWorkspace() {
   const ctxEl = document.getElementById("recapContextHint");
   if (ctxEl && recap.user_context !== undefined && !ctxEl.value) {
     ctxEl.value = recap.user_context || "";
+  }
+  const exSel = document.getElementById("recapExcludeClipsMode");
+  if (exSel && recap.clip_reuse_mode) {
+    exSel.value = recap.clip_reuse_mode;
   }
   const autoCb = document.getElementById("recapAutoPlayNext");
   const autoVal = recap.auto_play !== false;

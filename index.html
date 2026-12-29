@@ -466,6 +466,14 @@
                 <option value="auto" selected>Auto-detectar por audio/video</option>
               </select>
             </div>
+            <div>
+              <label class="field-lbl">Instrucción / enfoque (opcional)</label>
+              <textarea id="anaUserContext" rows="2" placeholder="Ej: busca jugadas nuevas, evita los clips ya generados o prioriza peleas contra jefes" class="w-full text-[11px] resize-y"></textarea>
+            </div>
+            <label class="flex items-center gap-1.5 text-[11px] text-on-surface cursor-pointer m-0">
+              <input id="anaExcludeExisting" type="checkbox" />
+              Evitar clips ya detectados (buscar momentos nuevos)
+            </label>
             <button id="btnAnalizar" onclick="iniciarAnalisisViral()" class="w-full flex items-center justify-center gap-1.5 py-2 px-2 rounded-xl bg-gradient-to-r from-primary-container via-inverse-primary to-primary text-white text-xs font-bold shadow-[0_0_14px_rgba(77,142,255,0.35)] hover:brightness-110 transition-all border-0">
               <span class="material-symbols-outlined text-[17px]">bolt</span>
               <span>Detectar clips</span>
@@ -1140,8 +1148,17 @@
               </select>
             </div>
             <div>
-              <label class="field-lbl">Contexto / reto del video (opcional)</label>
-              <textarea id="recapContextHint" rows="2" placeholder="Ej: Minecraft Hardcore dúo con Focus compartiendo vida, morimos en el End contra la Dragona" class="w-full text-[11px] resize-y"></textarea>
+              <label class="field-lbl">Contexto / instrucciones IA (opcional)</label>
+              <textarea id="recapContextHint" rows="2" placeholder="Ej: Minecraft Hardcore dúo; NO uses los clips que ya generé antes" class="w-full text-[11px] resize-y"></textarea>
+            </div>
+            <div>
+              <label class="field-lbl">Clips ya creados en pestaña Clips</label>
+              <select id="recapExcludeClipsMode" class="w-full text-[11px]">
+                <option value="auto" selected>Auto (detectar si Contexto pide evitarlos)</option>
+                <option value="avoid_existing">Evitar clips ya generados (momentos nuevos)</option>
+                <option value="avoid_exported">Evitar solo clips ya exportados/usados</option>
+                <option value="include_all">Permitir reutilizar clips generados</option>
+              </select>
             </div>
             <label class="flex items-center gap-2 text-xs text-on-surface cursor-pointer m-0">
               <input id="recapIncludeHook" type="checkbox" checked />

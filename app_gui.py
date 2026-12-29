@@ -1330,6 +1330,7 @@ class ManejadorGUI(SimpleHTTPRequestHandler):
                 user_context=str(data.get("user_context", "")),
                 llm_config=load_app_config(),
                 game_profile_id=str(data.get("game_profile_id", "auto")),
+                clip_reuse_mode=str(data.get("clip_reuse_mode", "auto")),
             )
             proj["recap"] = plan
             if plan.get("story_context"):

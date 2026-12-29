@@ -1258,6 +1258,89 @@ def _overlaps_window_list(s_t: float, e_t: float, windows: list[tuple[int, int, 
     return False
 
 
+def _overlap_ratio_with_ranges(s_t: float, e_t: float, ranges: list[tuple[float, float]]) -> float:
+    """Devuelve la proporción máxima (0..1) de solapamiento con una lista de rangos excluidos."""
+    if not ranges:
+        return 0.0
+    best = 0.0
+    seg_len = max(1.0, float(e_t) - float(s_t))
+    for rs, re_t in ranges:
+        inter = max(0.0, min(float(e_t), float(re_t)) - max(float(s_t), float(rs)))
+        if inter <= 0.0:
+            continue
+        r1 = inter / seg_len
+        r2 = inter / max(1.0, float(re_t) - float(rs))
+        best = max(best, r1, r2)
+    return min(1.0, best)
+
+
+def _parse_user_clip_exclusions(
+    hint_text: str,
+    project_clips: list[dict[str, Any]],
+    explicit_mode: str = "auto",
+) -> dict[str, Any]:
+    """Interpreta instrucciones del cuadro Contexto (ej. 'no uses los clips ya generados') y construye rangos a evitar."""
+    txt = str(hint_text or "").strip().lower()
+    mode = str(explicit_mode or "auto").strip().lower()
+
+    avoid_all_rx = re.compile(
+        r"(no\s+us[ae]r?|no\s+incluy\w*|sin\s+usar|evit[ae]r?|excluy\w*|omite|omitir|descarta\w*|no\s+repit\w*)\s+"
+        r"(?:los\s+|esos\s+|ning[uú]n\s+)?(?:mismos\s+)?(clips?|fragmentos?|momentos?)"
+        r"|momentos?\s+(?:nuevos|diferentes|distintos|frescos)"
+        r"|clips?\s+(?:nuevos|diferentes|distintos)"
+        r"|otros?\s+momentos?"
+        r"|primera\s+sesi[oó]n"
+        r"|sin\s+repetir\s+(?:los\s+)?clips?"
+        r"|exclude\s+(?:existing\s+)?clips?|fresh\s+moments?",
+        re.IGNORECASE,
+    )
+    avoid_exp_rx = re.compile(
+        r"(?:ya\s+(?:export|us|cre|gener)[eéa]\w*|solo\s+(?:no\s+)?exportados?|omite\s+(?:los\s+)?usados?)",
+        re.IGNORECASE,
+    )
+
+    inferred_mode = mode
+    if mode == "auto":
+        if avoid_all_rx.search(txt):
+            inferred_mode = "avoid_existing"
+        elif avoid_exp_rx.search(txt):
+            inferred_mode = "avoid_exported"
+
+    excluded_ranges: list[tuple[float, float]] = []
+    if inferred_mode == "avoid_existing":
+        for c in (project_clips or []):
+            cs = float(c.get("start", 0.0))
+            ce = float(c.get("end", cs + 30.0))
+            if ce > cs:
+                excluded_ranges.append((cs, ce))
+    elif inferred_mode == "avoid_exported":
+        for c in (project_clips or []):
+            if c.get("exported_path") or c.get("used"):
+                cs = float(c.get("start", 0.0))
+                ce = float(c.get("end", cs + 30.0))
+                if ce > cs:
+                    excluded_ranges.append((cs, ce))
+
+    # También soportar exclusiones puntuales tipo "evita #1 #3" o "no usar 12:30"
+    if inferred_mode == "auto":
+        for m_idx in re.finditer(r"(?:no|evita\w*|sin|excluye\w*)\s+[^.!;\n]{0,25}#(\d+)", txt):
+            rank_i = int(m_idx.group(1)) - 1
+            if 0 <= rank_i < len(project_clips):
+                c = project_clips[rank_i]
+                excluded_ranges.append((float(c.get("start", 0.0)), float(c.get("end", 30.0))))
+        for m_ts in re.finditer(r"(?:no|evita\w*|sin|excluye\w*)\s+[^.!;\n]{0,25}\b(\d{1,2}):(\d{2})(?::(\d{2}))?\b", txt):
+            g1, g2, g3 = int(m_ts.group(1)), int(m_ts.group(2)), m_ts.group(3)
+            sec = (g1 * 3600 + g2 * 60 + int(g3)) if g3 is not None else (g1 * 60 + g2)
+            excluded_ranges.append((max(0.0, sec - 25.0), sec + 35.0))
+
+    return {
+        "mode": inferred_mode,
+        "avoid_active": bool(excluded_ranges) or inferred_mode in ("avoid_existing", "avoid_exported"),
+        "excluded_ranges": excluded_ranges,
+        "hint_text": str(hint_text or "").strip(),
+    }
+
+
 def _snap_boundary_to_whisper(
     target_t: float,
     transcript: list[dict[str, Any]],
@@ -1621,6 +1704,9 @@ def analyze_video_for_viral_clips(
     pista_audio: int = 0,
     pista_juego: int | None = None,
     on_progress: Callable[[str, int], None] | None = None,
+    excluded_ranges: list[tuple[float, float]] | None = None,
+    user_context: str = "",
+    cached_analysis: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Ejecuta el pipeline multimodal + doble vía semántica y devuelve transcripción + clips rankeados."""
     def report(msg: str, pct: int) -> None:
@@ -1631,82 +1717,111 @@ def analyze_video_for_viral_clips(
     wav_path = temp_dir / "analysis_audio.wav"
     wav_game = temp_dir / "analysis_game.wav"
 
-    report(f"Extrayendo pista de voz/micrófono (pista {int(pista_audio)})...", 10)
-    duration = _extract_audio_wav(video_path, wav_path, pista_audio=pista_audio)
-
-    report("Analizando picos de energía, risa/grito vocal y firma espectral...", 24)
-    norm_energy, burst, vocal_sig = _compute_audio_features(wav_path, bin_sec=0.5)
-
-    if pista_juego is not None and int(pista_juego) != int(pista_audio):
-        try:
-            report(f"Extrayendo pista del juego (pista {int(pista_juego)})...", 29)
-            _extract_audio_wav(video_path, wav_game, pista_audio=int(pista_juego))
-            _, g_burst, _ = _compute_audio_features(wav_game, bin_sec=0.5)
-            n_cmp = min(len(burst), len(g_burst))
-            burst[:n_cmp] = np.maximum(burst[:n_cmp], g_burst[:n_cmp] * 0.72)
-        except Exception:
-            pass
-        finally:
-            if wav_game.exists():
-                wav_game.unlink(missing_ok=True)
-
-    report("Escaneando intensidad visual y pantallas estáticas/carga...", 34)
-    visual, non_gameplay_curve = _compute_visual_signals(video_path, duration, bin_sec=1.0)
-
-    report(f"Transcribiendo con Whisper ({whisper_size})...", 45)
-    transcript, device_used = _transcribe_full_video(
-        wav_path,
-        duration=duration,
-        idioma=idioma,
-        whisper_size=whisper_size,
-        on_progress=on_progress,
+    can_use_cache = bool(
+        cached_analysis
+        and isinstance(cached_analysis.get("transcript"), list)
+        and len((cached_analysis.get("activity_timeline") or {}).get("audio") or []) >= 10
+        and float(cached_analysis.get("duration") or 0.0) > 10.0
     )
 
-    sample_text = f"{video_path.name} " + " ".join(str(s.get("text") or "") for s in transcript[:180])
-    pre_profile = detect_game_profile(sample_text, preferred_profile_id=game_profile_id)
+    if can_use_cache:
+        report("Reutilizando transcripción y curvas previas para buscar momentos nuevos...", 45)
+        duration = float(cached_analysis["duration"])
+        transcript = list(cached_analysis["transcript"])
+        device_used = str(cached_analysis.get("whisper_device") or "cached")
+        tl_c = cached_analysis.get("activity_timeline") or {}
+        audio_curve = np.array(tl_c.get("audio") or [], dtype=np.float32)
+        visual_curve = np.array(tl_c.get("visual") or [0.3] * len(audio_curve), dtype=np.float32)
+        ng_pad = np.array(tl_c.get("non_gameplay") or [0.0] * len(audio_curve), dtype=np.float32)
+        hud_pad = np.array(tl_c.get("hud") or [0.0] * len(audio_curve), dtype=np.float32)
+        hud_events = list(cached_analysis.get("hud_events") or [])
+        speech_curve = np.zeros(len(audio_curve), dtype=np.float32)
+        for seg in transcript:
+            s_i = max(0, int(float(seg.get("start", 0.0))))
+            e_i = min(len(speech_curve), max(s_i + 1, int(math.ceil(float(seg.get("end", 0.0))))))
+            words_n = max(1, len(str(seg.get("text") or "").split()))
+            speech_curve[s_i:e_i] = np.maximum(speech_curve[s_i:e_i], min(1.0, words_n / max(1.0, (e_i - s_i) * 2.5)))
+        hype_curve = np.clip(audio_curve * 0.45 + hud_pad * 0.75, 0.0, 1.0)
+        sample_text = f"{video_path.name} {user_context} " + " ".join(str(s.get("text") or "") for s in transcript[:180])
+        pre_profile = detect_game_profile(sample_text, preferred_profile_id=game_profile_id)
+        n_sec = len(audio_curve)
+    else:
+        report(f"Extrayendo pista de voz/micrófono (pista {int(pista_audio)})...", 10)
+        duration = _extract_audio_wav(video_path, wav_path, pista_audio=pista_audio)
 
-    report(f"Aplicando contexto '{pre_profile['game']}' y buscando momentos virales...", 72)
-    audio_curve, speech_curve, hype_curve, visual_curve = _score_timeline(
-        duration,
-        norm_energy,
-        burst,
-        visual,
-        transcript,
-        profile_jargon=pre_profile.get("jargon_keywords"),
-        high_stakes_terms=pre_profile.get("high_stakes_terms"),
-        vocal_sig=vocal_sig,
-    )
+        report("Analizando picos de energía, risa/grito vocal y firma espectral...", 24)
+        norm_energy, burst, vocal_sig = _compute_audio_features(wav_path, bin_sec=0.5)
 
-    n_sec = len(audio_curve)
-    ng_pad = (
-        non_gameplay_curve[:n_sec]
-        if len(non_gameplay_curve) >= n_sec
-        else np.pad(non_gameplay_curve, (0, max(0, n_sec - len(non_gameplay_curve))))
-    )
+        if pista_juego is not None and int(pista_juego) != int(pista_audio):
+            try:
+                report(f"Extrayendo pista del juego (pista {int(pista_juego)})...", 29)
+                _extract_audio_wav(video_path, wav_game, pista_audio=int(pista_juego))
+                _, g_burst, _ = _compute_audio_features(wav_game, bin_sec=0.5)
+                n_cmp = min(len(burst), len(g_burst))
+                burst[:n_cmp] = np.maximum(burst[:n_cmp], g_burst[:n_cmp] * 0.72)
+            except Exception:
+                pass
+            finally:
+                if wav_game.exists():
+                    wav_game.unlink(missing_ok=True)
 
-    report("Buscando eventos HUD (vida baja Minecraft/Rust/SCUM) y banners (ACE/CLUTCH/Victorias)...", 75)
-    try:
-        hud_scan = detect_hud_and_banner_events(
-            video_path=video_path,
+        report("Escaneando intensidad visual y pantallas estáticas/carga...", 34)
+        visual, non_gameplay_curve = _compute_visual_signals(video_path, duration, bin_sec=1.0)
+
+        report(f"Transcribiendo con Whisper ({whisper_size})...", 45)
+        transcript, device_used = _transcribe_full_video(
+            wav_path,
             duration=duration,
-            profile=pre_profile,
-            temp_dir=temp_dir,
-            audio_curve=audio_curve,
-            visual_curve=visual_curve,
-            non_gameplay_curve=ng_pad,
+            idioma=idioma,
+            whisper_size=whisper_size,
+            on_progress=on_progress,
         )
-    except Exception:
-        hud_scan = {"events": [], "event_curve": np.zeros(n_sec, dtype=np.float32)}
-    hud_events: list[dict[str, Any]] = list(hud_scan.get("events") or [])
-    raw_hud_c = hud_scan.get("event_curve")
-    hud_pad = (
-        raw_hud_c[:n_sec]
-        if raw_hud_c is not None and len(raw_hud_c) >= n_sec
-        else np.pad(raw_hud_c if raw_hud_c is not None else np.zeros(0, dtype=np.float32), (0, max(0, n_sec - (len(raw_hud_c) if raw_hud_c is not None else 0))))
-    )
-    if np.max(hud_pad) > 0:
-        hype_curve = np.maximum(hype_curve, hud_pad * 0.95)
-        visual_curve = np.maximum(visual_curve, hud_pad * 0.72)
+
+        sample_text = f"{video_path.name} {user_context} " + " ".join(str(s.get("text") or "") for s in transcript[:180])
+        pre_profile = detect_game_profile(sample_text, preferred_profile_id=game_profile_id)
+
+        report(f"Aplicando contexto '{pre_profile['game']}' y buscando momentos virales...", 72)
+        audio_curve, speech_curve, hype_curve, visual_curve = _score_timeline(
+            duration,
+            norm_energy,
+            burst,
+            visual,
+            transcript,
+            profile_jargon=pre_profile.get("jargon_keywords"),
+            high_stakes_terms=pre_profile.get("high_stakes_terms"),
+            vocal_sig=vocal_sig,
+        )
+
+        n_sec = len(audio_curve)
+        ng_pad = (
+            non_gameplay_curve[:n_sec]
+            if len(non_gameplay_curve) >= n_sec
+            else np.pad(non_gameplay_curve, (0, max(0, n_sec - len(non_gameplay_curve))))
+        )
+
+        report("Buscando eventos HUD (vida baja Minecraft/Rust/SCUM) y banners (ACE/CLUTCH/Victorias)...", 75)
+        try:
+            hud_scan = detect_hud_and_banner_events(
+                video_path=video_path,
+                duration=duration,
+                profile=pre_profile,
+                temp_dir=temp_dir,
+                audio_curve=audio_curve,
+                visual_curve=visual_curve,
+                non_gameplay_curve=ng_pad,
+            )
+        except Exception:
+            hud_scan = {"events": [], "event_curve": np.zeros(n_sec, dtype=np.float32)}
+        hud_events: list[dict[str, Any]] = list(hud_scan.get("events") or [])
+        raw_hud_c = hud_scan.get("event_curve")
+        hud_pad = (
+            raw_hud_c[:n_sec]
+            if raw_hud_c is not None and len(raw_hud_c) >= n_sec
+            else np.pad(raw_hud_c if raw_hud_c is not None else np.zeros(0, dtype=np.float32), (0, max(0, n_sec - (len(raw_hud_c) if raw_hud_c is not None else 0))))
+        )
+        if np.max(hud_pad) > 0:
+            hype_curve = np.maximum(hype_curve, hud_pad * 0.95)
+            visual_curve = np.maximum(visual_curve, hud_pad * 0.72)
 
     # Vía A: picos multimodales (audio vocal + diálogo + hype + visual + eventos HUD), penalizando pantallas de carga/menús
     win_r = 9
@@ -1726,6 +1841,16 @@ def analyze_video_for_viral_clips(
     verbal_smooth = np.convolve(verbal_raw, np.ones(15) / 15.0, mode="same")
     verbal_score = verbal_raw * 0.50 + verbal_smooth * 0.50
     verbal_score_active = np.maximum(0.0, verbal_score - ng_pad * 0.65)
+
+    excl_win_list: list[tuple[int, int, float]] = []
+    if excluded_ranges:
+        for es, ee in excluded_ranges:
+            es_i = max(0, int(math.floor(float(es))))
+            ee_i = min(n_sec, int(math.ceil(float(ee))))
+            if ee_i > es_i:
+                excl_win_list.append((es_i, ee_i, 1.0))
+                instant_score_active[es_i:ee_i] = 0.0
+                verbal_score_active[es_i:ee_i] = 0.0
 
     order = np.argsort(-instant_score_active)
     max_audio_cands = min(22, max(num_clips + 4, num_clips))
@@ -1750,17 +1875,19 @@ def analyze_video_for_viral_clips(
         e_t = int(round(_snap_boundary_to_whisper(raw_e, transcript, is_end=True))) if transcript else int(round(raw_e))
         if e_t - s_t < eff_min_snap:
             e_t = min(int(math.floor(duration)), s_t + eff_min_snap)
-        if e_t > s_t and not _overlaps_window_list(s_t, e_t, selected_windows):
+        if e_t > s_t and not _overlaps_window_list(s_t, e_t, selected_windows) and not _overlaps_window_list(s_t, e_t, excl_win_list):
             selected_windows.append((s_t, e_t, max(0.95, float(ev.get("weight", 0.9)) * 1.25)))
 
     for sec_idx in order:
         if len(selected_windows) >= max_audio_cands:
             break
+        if float(instant_score_active[sec_idx]) <= 0.0 and excl_win_list:
+            continue
         s_t, e_t = _snap_window_to_transcript(
             float(sec_idx), duration, transcript, audio_curve, min_dur, target_dur, max_dur,
             high_stakes_terms=pre_profile.get("high_stakes_terms"),
         )
-        if not _overlaps_window_list(s_t, e_t, selected_windows):
+        if not _overlaps_window_list(s_t, e_t, selected_windows) and not _overlaps_window_list(s_t, e_t, excl_win_list):
             selected_windows.append((s_t, e_t, float(instant_score_active[sec_idx])))
 
     # Añadir hasta 4 candidatos verbales calmados no cubiertos por los picos de audio (evitando menús/carga)
@@ -1774,7 +1901,7 @@ def analyze_video_for_viral_clips(
                 float(sec_idx), duration, transcript, audio_curve, min_dur, target_dur, max_dur,
                 high_stakes_terms=pre_profile.get("high_stakes_terms"),
             )
-            if not _overlaps_window_list(s_t, e_t, selected_windows):
+            if not _overlaps_window_list(s_t, e_t, selected_windows) and not _overlaps_window_list(s_t, e_t, excl_win_list):
                 selected_windows.append((s_t, e_t, float(max(0.35, instant_score_active[sec_idx], verbal_score_active[sec_idx] * 0.9))))
                 verbal_added += 1
 
@@ -1897,6 +2024,7 @@ def analyze_video_for_viral_clips(
         duration=duration,
         video_name=video_path.name,
         llm_config=llm_config,
+        user_hint=user_context,
         game_profile_id=game_profile_id,
     )
 
@@ -1911,7 +2039,7 @@ def analyze_video_for_viral_clips(
             min_dur=min_dur,
             target_dur=target_dur,
             max_dur=max_dur,
-            existing_windows=selected_windows,
+            existing_windows=selected_windows + excl_win_list,
             non_gameplay_curve=ng_pad,
         )
         for s_sem, e_sem, h_obj in sem_hits:
@@ -2091,6 +2219,7 @@ def _curate_recap_with_llm(
     story_context: dict[str, Any],
     target_total_sec: int,
     llm_config: dict[str, Any],
+    exclusions_info: dict[str, Any] | None = None,
 ) -> dict[str, dict[str, Any]]:
     """Pide al LLM local que elija las escenas que mejor cuentan Inicio, Desarrollo y Desenlace."""
     if not llm_config.get("enabled", True) or not candidates:
@@ -2098,6 +2227,9 @@ def _curate_recap_with_llm(
 
     recap_prompt = str(llm_config.get("recap_prompt") or DEFAULT_RECAP_PROMPT).strip()
     ref_screens = build_loading_screens_reference_text(str(story_context.get("profile_id") or "auto"))
+    excl_ranges = (exclusions_info or {}).get("excluded_ranges") or []
+    user_hint_str = str((exclusions_info or {}).get("hint_text") or story_context.get("user_hint") or "").strip()
+    pool_clean = [c for c in candidates if float(c.get("excluded_overlap", 0.0)) < 0.25] or candidates
     compact = [
         {
             "cand_id": c["cand_id"],
@@ -2106,12 +2238,19 @@ def _curate_recap_with_llm(
             "dur_seg": round(c["end"] - c["start"], 1),
             "acto_sugerido": c["arc_role"],
             "score": c["rate"],
+            "solapa_clip_excluido_pct": int(round(float(c.get("excluded_overlap", 0.0)) * 100)),
             "pantalla_sin_gameplay_pct": int(round(float(c.get("non_gameplay_ratio", 0.0)) * 100)),
             "eventos_hud": ", ".join(str(ev.get("label") or ev.get("type") or "") for ev in (c.get("hud_events") or [])[:3]),
             "transcripcion": c["excerpt"][:360],
         }
-        for c in candidates[:28]
+        for c in pool_clean[:28]
     ]
+    excl_note = ""
+    if excl_ranges:
+        excl_fmt = ", ".join(f"{_fmt_mmss(s)}-{_fmt_mmss(e)}" for s, e in excl_ranges[:18])
+        excl_note = f"\nREGLA OBLIGATORIA DEL USUARIO — EVITAR ESTOS RANGOS DE CLIPS YA USADOS/GENERADOS: [{excl_fmt}]. NO elijas candidatos que repitan esos momentos.\n"
+    hint_note = f"\nINSTRUCCIÓN DIRECTA DEL USUARIO (PRIORIDAD MÁXIMA): {user_hint_str}\n" if user_hint_str else ""
+
     prompt = (
         f"{recap_prompt}\n\n"
         f"CONTEXTO DETECTADO:\n"
@@ -2121,7 +2260,8 @@ def _curate_recap_with_llm(
         f"- Premisa: {story_context.get('premise')}\n"
         f"- Desarrollo: {story_context.get('development')}\n"
         f"- Desenlace: {story_context.get('ending')}\n"
-        f"- Duración objetivo total: ~{max(1, target_total_sec // 60)} minutos.\n\n"
+        f"- Duración objetivo total: ~{max(1, target_total_sec // 60)} minutos.\n"
+        f"{hint_note}{excl_note}\n"
         f"{ref_screens}\n\n"
         "Selecciona los candidatos que construyen el mejor resumen cronológico con INICIO (premisa/reglas breve), "
         "DESARROLLO (mejores momentos DENTRO DE PARTIDA, pedidos de 'clip/grabaste' e hitos del modo; rechaza escenas con pantalla_sin_gameplay_pct alto o charlas en lobby/carga) "
@@ -2181,21 +2321,23 @@ def _find_peak_cluster_window(
     ctx_kws: list[str],
     non_gameplay_curve: list[float] | np.ndarray | None = None,
     hud_curve: list[float] | np.ndarray | None = None,
+    excluded_ranges: list[tuple[float, float]] | None = None,
 ) -> tuple[float, float, float]:
-    """Localiza el clúster narrativo con mayor densidad de historia/acción evitando pantallas de carga/lobby."""
+    """Localiza el clúster narrativo con mayor densidad de historia/acción evitando pantallas de carga y clips excluidos."""
     z0 = max(0.0, float(zone_s))
     z1 = min(duration, float(zone_e))
     if z1 - z0 <= target_raw_len:
         s_snapped, e_snapped = _snap_chapter_boundaries(z0, z1, duration, transcript)
         return s_snapped, e_snapped, 0.55
 
-    step = max(8.0, min(20.0, (z1 - z0) / 8.0))
+    step = max(6.0, min(16.0, (z1 - z0) / 10.0))
     best_center = (z0 + z1) / 2.0
-    best_score = -1.0
+    best_score = -999.0
     t_cur = z0 + target_raw_len * 0.35
     while t_cur <= z1 - target_raw_len * 0.25:
         ws = max(z0, t_cur - target_raw_len * 0.5)
         we = min(z1, t_cur + target_raw_len * 0.5)
+        ov_ex = _overlap_ratio_with_ranges(ws, we, excluded_ranges or [])
         a_peak = 0.35
         if len(audio_curve) > 0:
             i0 = max(0, int(math.floor(ws)))
@@ -2233,6 +2375,7 @@ def _find_peak_cluster_window(
             + hud_peak * 0.45
             - ng_mean * 0.72
             - min(0.35, lobby_hits * 0.12)
+            - ov_ex * 2.80
         )
         if sc > best_score:
             best_score = sc
@@ -2265,6 +2408,7 @@ def build_youtube_recap_plan(
     user_context: str = "",
     llm_config: dict[str, Any] | None = None,
     game_profile_id: str = "auto",
+    clip_reuse_mode: str = "auto",
 ) -> dict[str, Any]:
     """Construye un guion cronológico 16:9 por capítulos narrativos respetando duración objetivo y arco de 3 actos."""
     meta = project.get("video_meta") or {}
@@ -2323,6 +2467,8 @@ def build_youtube_recap_plan(
     )
     ctx_kws = story_context.get("context_keywords") or []
     stakes_kws = story_context.get("high_stakes_terms") or []
+    exclusions = _parse_user_clip_exclusions(effective_hint, project.get("clips") or [], explicit_mode=clip_reuse_mode)
+    excluded_ranges: list[tuple[float, float]] = exclusions["excluded_ranges"]
 
     if (not timeline.get("hud_scanned")) and project.get("video_path") and Path(str(project["video_path"])).is_file():
         try:
@@ -2406,7 +2552,9 @@ def build_youtube_recap_plan(
         end_bonus = min(28, _count_kw_hits(low, ENDING_KEYWORDS) * 7) if arc_role == "desenlace" else 0
         speech_bonus = 8 if len(exc) >= 35 else 0
         ng_deduction = int(round(ng_pen * 38)) if (is_non_gp or (ng_pen >= 0.40 and not matched_hud)) else 0
-        final_rate = min(100, max(8, int(base_rate + ctx_bonus + clip_trig_bonus + stakes_bonus + hud_bonus + prem_bonus + end_bonus + speech_bonus - ng_deduction)))
+        excl_ov = _overlap_ratio_with_ranges(s_c, e_c, excluded_ranges)
+        excl_deduction = int(round(excl_ov * 65)) if excl_ov >= 0.22 else 0
+        final_rate = min(100, max(4, int(base_rate + ctx_bonus + clip_trig_bonus + stakes_bonus + hud_bonus + prem_bonus + end_bonus + speech_bonus - ng_deduction - excl_deduction)))
 
         pool.append({
             "cand_id": f"rc_{cid:02d}",
@@ -2419,15 +2567,19 @@ def build_youtube_recap_plan(
             "arc_role": arc_role,
             "non_gameplay_ratio": round(ng_mean, 3),
             "is_non_gameplay": is_non_gp,
+            "excluded_overlap": round(excl_ov, 3),
+            "overlaps_excluded": excl_ov >= 0.22,
             "hud_events": matched_hud,
             "excerpt": exc[:900],
         })
         cid += 1
 
-    # 1. Clips virales existentes (asignados a su acto según posición temporal)
+    # 1. Clips virales existentes (solo si NO fueron excluidos por el usuario o Contexto)
     for c in (project.get("clips") or []):
         cs = float(c.get("start", 0.0))
         ce = float(c.get("end", cs + 30.0))
+        if _overlap_ratio_with_ranges(cs, ce, excluded_ranges) >= 0.22:
+            continue
         role = "inicio" if cs <= t_early_end else ("desenlace" if ce >= t_late_start else "desarrollo")
         _push_candidate(
             cs, ce,
@@ -2480,6 +2632,7 @@ def build_youtube_recap_plan(
                     ez0, ez1, chapter_raw_len, duration, audio_curve, transcript, ctx_kws,
                     non_gameplay_curve=non_gameplay_curve,
                     hud_curve=hud_curve,
+                    excluded_ranges=excluded_ranges,
                 )
                 lbl = f"Recta final ({_fmt_mmss(cs_e)})"
                 b_rate = int(round(70 + min(1.0, pk) * 20))
@@ -2504,6 +2657,7 @@ def build_youtube_recap_plan(
                 bs, be, chapter_raw_len, duration, audio_curve, transcript, ctx_kws,
                 non_gameplay_curve=non_gameplay_curve,
                 hud_curve=hud_curve,
+                excluded_ranges=excluded_ranges,
             )
             _push_candidate(
                 cs_m,
@@ -2555,7 +2709,7 @@ def build_youtube_recap_plan(
                     item["rate"] = max(8, int(item["rate"]) - 32)
 
     # Curación narrativa con LLM local si está disponible
-    llm_picks = _curate_recap_with_llm(pool, story_context, target_total_sec, llm_config or {})
+    llm_picks = _curate_recap_with_llm(pool, story_context, target_total_sec, llm_config or {}, exclusions_info=exclusions)
     if llm_picks:
         for item in pool:
             pk = llm_picks.get(item["cand_id"])
@@ -2610,17 +2764,17 @@ def build_youtube_recap_plan(
 
     inicio_cands = sorted(
         [c for c in pool if c["arc_role"] == "inicio"],
-        key=lambda x: (not bool(x.get("is_non_gameplay")), bool(x.get("llm_picked")), x["rate"], -x["start"]),
+        key=lambda x: (not bool(x.get("overlaps_excluded")), not bool(x.get("is_non_gameplay")), bool(x.get("llm_picked")), x["rate"], -x["start"]),
         reverse=True,
     )
     desenlace_cands = sorted(
         [c for c in pool if c["arc_role"] == "desenlace"],
-        key=lambda x: (not bool(x.get("is_non_gameplay")), bool(x.get("llm_picked")), x["rate"], x["end"]),
+        key=lambda x: (not bool(x.get("overlaps_excluded")), not bool(x.get("is_non_gameplay")), bool(x.get("llm_picked")), x["rate"], x["end"]),
         reverse=True,
     )
     dev_cands = sorted(
         [c for c in pool if c["arc_role"] == "desarrollo"],
-        key=lambda x: (not bool(x.get("is_non_gameplay")), bool(x.get("llm_picked")), x["rate"]),
+        key=lambda x: (not bool(x.get("overlaps_excluded")), not bool(x.get("is_non_gameplay")), bool(x.get("llm_picked")), x["rate"]),
         reverse=True,
     )
 
@@ -2639,16 +2793,28 @@ def build_youtube_recap_plan(
         if _try_add(dc):
             end_acc += chosen[-1]["net_duration"]
 
-    # Llenar primero exclusivamente con capítulos de GAMEPLAY ACTIVO (sin pantallas de carga/lobby)
-    active_fill = [c for c in (dev_cands + desenlace_cands + inicio_cands) if not c.get("is_non_gameplay")]
-    for cand in active_fill:
+    # Llenar primero exclusivamente con capítulos NUEVOS de GAMEPLAY ACTIVO (sin clips excluidos ni pantallas de carga/lobby)
+    fresh_active_fill = [
+        c for c in (dev_cands + desenlace_cands + inicio_cands)
+        if not c.get("is_non_gameplay") and not c.get("overlaps_excluded")
+    ]
+    for cand in fresh_active_fill:
         if _effective_total() >= target_total_sec and len(chosen) >= 3:
             break
         _try_add(cand)
 
-    # Solo usar candidatos con pantalla estática/lobby como último recurso si no alcanza gameplay activo (<85%)
-    if _effective_total() < target_total_sec * 0.85:
-        fallback_fill = [c for c in (dev_cands + desenlace_cands) if c.get("is_non_gameplay")]
+    # Si no alcanza la duración deseada, llenar primero con gameplay activo restante (solo si <75% sin exclusión o <55% con exclusión)
+    fill_floor = 0.55 if excluded_ranges else 0.85
+    if _effective_total() < target_total_sec * fill_floor:
+        rem_active = [c for c in (dev_cands + desenlace_cands + inicio_cands) if not c.get("is_non_gameplay") and c.get("overlaps_excluded")]
+        for cand in rem_active:
+            if _effective_total() >= target_total_sec and len(chosen) >= 3:
+                break
+            _try_add(cand)
+
+    # Solo usar candidatos con pantalla estática/lobby como último recurso si aún falta
+    if _effective_total() < target_total_sec * 0.70:
+        fallback_fill = [c for c in (dev_cands + desenlace_cands) if c.get("is_non_gameplay") and not c.get("overlaps_excluded")]
         for cand in fallback_fill:
             if _effective_total() >= target_total_sec and len(chosen) >= 3:
                 break
@@ -2776,6 +2942,8 @@ def build_youtube_recap_plan(
         "exported_path": "",
         "game_profile_id": story_context.get("profile_id", "auto"),
         "user_context": effective_hint,
+        "clip_reuse_mode": exclusions["mode"],
+        "excluded_clips_count": len(excluded_ranges),
         "story_context": story_context,
         "scenes": scenes,
     }
