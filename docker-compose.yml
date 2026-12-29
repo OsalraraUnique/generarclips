@@ -1,0 +1,52 @@
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      - DOMAIN=${DOMAIN:-localhost}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - web
+
+  web:
+    build: .
+    restart: unless-stopped
+    command: ["python", "app_gui.py", "--headless", "--host", "0.0.0.0", "--port", "8765"]
+    env_file:
+      - .env
+    environment:
+      - CLIPSBOT_DATA_DIR=/data
+      - CLIPSBOT_HEADLESS=1
+      - CLIPSBOT_EXTERNAL_WORKER=1
+      - CLIPSBOT_HOST=0.0.0.0
+      - CLIPSBOT_PORT=8765
+    volumes:
+      - clipsbot_data:/data
+
+  worker:
+    build: .
+    restart: unless-stopped
+    command: ["python", "worker.py"]
+    env_file:
+      - .env
+    environment:
+      - CLIPSBOT_DATA_DIR=/data
+      - CLIPSBOT_HEADLESS=1
+      - CLIPSBOT_FORCE_CPU=${CLIPSBOT_FORCE_CPU:-1}
+      - FFMPEG_VIDEO_PRESET=${FFMPEG_VIDEO_PRESET:-veryfast}
+      - FFMPEG_THREADS=${FFMPEG_THREADS:-2}
+      - WHISPER_CPU_THREADS=${WHISPER_CPU_THREADS:-2}
+      - CONCURRENT_HEAVY_JOBS=${CONCURRENT_HEAVY_JOBS:-1}
+    volumes:
+      - clipsbot_data:/data
+
+volumes:
+  clipsbot_data:
+  caddy_data:
+  caddy_config:

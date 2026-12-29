@@ -9,9 +9,11 @@ from detector_viral import GAMING_HYPE_KEYWORDS
 from game_profiles import CLIP_TRIGGER_PHRASES
 from hacer_clip import (
     ESTILOS_BASE,
+    _ass_filter_expr,
     _dividir_en_bloques_voz,
     _escapar_texto_ass,
     _probe_duration_fps,
+    _resolver_fuente_ass,
     _run_ffmpeg_encode,
     _tiene_pista_audio,
     escapar_ruta_ffmpeg,
@@ -138,6 +140,7 @@ def _generar_ass_escena_169(
     ov = override_estilo or {}
     if ov.get("fuente"):
         fuente = str(ov["fuente"]).strip()
+    fuente = _resolver_fuente_ass(fuente)
     if ov.get("tamano") is not None:
         tam_norm = max(24, min(110, int(ov["tamano"])))
         tam_enf = int(round(tam_norm * 1.15))
@@ -180,7 +183,7 @@ def _generar_ass_escena_169(
     col_enf_tag = col_enf if col_enf.startswith("&H") else "&H0000E5FF"
     col_norm_tag = col_norm if col_norm.startswith("&H") else "&H00FFFFFF"
 
-    for s_t, e_t, texto, palabras_blk in bloques:
+    for s_t, e_t, texto, palabras_blk, _spk in bloques:
         if estilo == "hormozi" and palabras_blk:
             for idx, (w_s, w_e, _) in enumerate(palabras_blk):
                 fin_p = palabras_blk[idx + 1][0] if idx + 1 < len(palabras_blk) else max(w_e, e_t)
@@ -375,8 +378,7 @@ def _render_escena_169(
     ass_path = work_dir / f"{scene.get('id', 'sc')}.ass"
     titulos = [t for t in (scene.get("titles") or []) if isinstance(t, dict)]
     if _generar_ass_escena_169(segs_rel, titulos, hooks, dur_escena, ass_path, estilo=sub_style, override_estilo=sub_override):
-        ass_esc = escapar_ruta_ffmpeg(ass_path)
-        filter_parts.append(f"[{cur_v}]ass='{ass_esc}'[outv]")
+        filter_parts.append(f"[{cur_v}]{_ass_filter_expr(escapar_ruta_ffmpeg(ass_path))}[outv]")
     else:
         filter_parts.append(f"[{cur_v}]copy[outv]")
 
@@ -528,9 +530,12 @@ def render_resumen_169(
     recap_plan: dict[str, Any],
     transcript: list[dict[str, Any]],
     pista_audio: int = 0,
+    out_resolution: str = "1080p",
+    out_fps: int | None = None,
+    watermark_text: str = "",
     on_progress: Callable[[str, int], None] | None = None,
 ) -> Path:
-    """Renderiza el video resumen horizontal 16:9 1080p completo a partir de recap_plan."""
+    """Renderiza el video resumen horizontal 16:9 (720p/1080p/1440p/4K) completo a partir de recap_plan."""
     def prog(msg: str, pct: int) -> None:
         if on_progress:
             on_progress(msg, pct)
@@ -546,7 +551,7 @@ def render_resumen_169(
     salida_final.parent.mkdir(parents=True, exist_ok=True)
 
     _, src_fps = _probe_duration_fps(video_entrada)
-    target_fps = 60.0 if src_fps >= 50.0 else 30.0
+    target_fps = float(out_fps) if (out_fps and int(out_fps) in (24, 30, 50, 60)) else (60.0 if src_fps >= 50.0 else 30.0)
 
     sub_mode = str(recap_plan.get("sub_mode", "catchy"))
     sub_style = str(recap_plan.get("sub_style", "dinamico"))
@@ -608,35 +613,67 @@ def render_resumen_169(
     music_cfg = recap_plan.get("music") if isinstance(recap_plan.get("music"), dict) else None
     music_path = Path(str(music_cfg.get("path") or "")) if music_cfg else None
 
-    prog("Finalizando audio y empaquetado 1080p...", 90)
+    res_map = {"720p": (1280, 720), "1080p": (1920, 1080), "1440p": (2560, 1440), "2160p": (3840, 2160)}
+    tw, th = res_map.get(str(out_resolution or "1080p").lower(), (1920, 1080))
+    wm_clean = str(watermark_text or "").replace("'", "").replace(":", "").strip()
+    v_filters: list[str] = []
+    if (tw, th) != (1920, 1080):
+        v_filters.append(f"scale={tw}:{th}:flags=lanczos")
+    if wm_clean:
+        fs_wm = max(20, int(round(28 * (tw / 1920.0))))
+        v_filters.append(
+            f"drawtext=font='Arial':text='{wm_clean}':fontcolor=white@0.65:fontsize={fs_wm}:"
+            f"box=1:boxcolor=black@0.42:boxborderw=8:x=w-tw-28:y=28"
+        )
+
+    prog(f"Finalizando audio y empaquetado {out_resolution}...", 90)
     if music_path and music_path.is_file():
         m_vol = max(0.0, min(1.5, float(music_cfg.get("volume", 0.10))))
         fade_out = f",afade=t=out:st={max(0.0, total_dur - 1.5):.2f}:d=1.5" if total_dur > 2.5 else ""
+        vf_part = f"[0:v]{','.join(v_filters)}[outv];" if v_filters else ""
+        v_map = "[outv]" if v_filters else "0:v"
+        v_enc = ["-c:v", "h264_nvenc", "-preset", "p5", "-cq", "18"] if v_filters else ["-c:v", "copy"]
         cmd_mus = [
             "ffmpeg", "-y",
             "-i", str(merged_mp4),
             "-stream_loop", "-1", "-t", f"{total_dur:.3f}", "-i", str(music_path),
             "-filter_complex",
+            f"{vf_part}"
             f"[1:a]aformat=sample_rates=44100:channel_layouts=stereo,volume={m_vol:.2f},afade=t=in:st=0:d=0.8{fade_out}[mus];"
             f"[0:a][mus]amix=inputs=2:duration=first:dropout_transition=0:normalize=0,atrim=duration={total_dur:.3f}[outa]",
-            "-map", "0:v",
+            "-map", v_map,
             "-map", "[outa]",
-            "-c:v", "copy",
+            *v_enc,
             "-c:a", "aac",
             "-b:a", "192k",
             "-movflags", "+faststart",
             str(salida_final),
         ]
-        subprocess.run(cmd_mus, check=True)
+        if v_filters:
+            _run_ffmpeg_encode(cmd_mus)
+        else:
+            subprocess.run(cmd_mus, check=True)
     else:
-        cmd_fast = [
-            "ffmpeg", "-y",
-            "-i", str(merged_mp4),
-            "-c", "copy",
-            "-movflags", "+faststart",
-            str(salida_final),
-        ]
-        subprocess.run(cmd_fast, check=True)
+        if v_filters:
+            cmd_fast = [
+                "ffmpeg", "-y",
+                "-i", str(merged_mp4),
+                "-vf", ",".join(v_filters),
+                "-c:v", "h264_nvenc", "-preset", "p5", "-cq", "18",
+                "-c:a", "copy",
+                "-movflags", "+faststart",
+                str(salida_final),
+            ]
+            _run_ffmpeg_encode(cmd_fast)
+        else:
+            cmd_fast = [
+                "ffmpeg", "-y",
+                "-i", str(merged_mp4),
+                "-c", "copy",
+                "-movflags", "+faststart",
+                str(salida_final),
+            ]
+            subprocess.run(cmd_fast, check=True)
 
     prog("Resumen 16:9 completado.", 100)
     return salida_final

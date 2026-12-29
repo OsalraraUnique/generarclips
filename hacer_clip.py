@@ -1,5 +1,6 @@
 import argparse
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -11,11 +12,52 @@ from viro_effects import build_viro_ass_events, ensure_builtin_sfx_presets, rend
 
 registrar_cuda_dlls()
 
+FONTS_DIR = Path(__file__).resolve().parent / "fonts"
+
+
+def _cargar_font_aliases() -> dict[str, str]:
+    p = FONTS_DIR / "font_aliases.json"
+    if p.is_file():
+        try:
+            d = json.loads(p.read_text(encoding="utf-8"))
+            if isinstance(d, dict):
+                return {str(k): str(v) for k, v in d.items()}
+        except Exception:
+            pass
+    return {}
+
+
+_FONT_ALIASES = _cargar_font_aliases()
+
+
+def _resolver_fuente_ass(nombre: str) -> str:
+    n = str(nombre or "Arial Black").strip()
+    return _FONT_ALIASES.get(n, n)
+
+
+def _ass_filter_expr(ass_escapado: Path | str) -> str:
+    if isinstance(ass_escapado, Path):
+        ass_escapado = escapar_ruta_ffmpeg(ass_escapado)
+    if FONTS_DIR.is_dir():
+        return f"ass='{ass_escapado}':fontsdir='{escapar_ruta_ffmpeg(FONTS_DIR)}'"
+    return f"ass='{ass_escapado}'"
+
 
 ESTILOS_BASE = {
     # (Fontname, TamNormal, TamEnfasis, PrimaryColour, SecondaryColour, Outline, Shadow, MarginV)
     "dinamico": ("Arial Black", 64, 76, "&H0000FFFF", "&H00FFFFFF", 4, 2, 280),
     "hormozi": ("Impact", 74, 84, "&H00FFFFFF", "&H0000E5FF", 5, 3, 300),
+    "bounce_pop": ("Montserrat", 66, 78, "&H00FFFFFF", "&H0015CCFA", 5, 3, 295),
+    "zoom_punch": ("Anton", 74, 88, "&H00FFFFFF", "&H0022E5FF", 6, 3, 300),
+    "glitch_cyber": ("Orbitron", 56, 68, "&H00FFE522", "&H00B672F4", 4, 3, 290),
+    "wave_rgb": ("Rubik", 64, 76, "&H00FFFFFF", "&H00A3DE4E", 5, 2, 295),
+    "highlight_pill": ("Plus Jakarta Sans", 62, 74, "&H00FFFFFF", "&H004EDEA3", 4, 2, 285),
+    "mrbeast_bold": ("Bangers", 74, 86, "&H00FFFFFF", "&H0047E0FD", 6, 4, 305),
+    "arcade_pixel": ("Press Start 2P", 42, 48, "&H0047E0FD", "&H0022D3EE", 4, 2, 290),
+    "horror_shake": ("Creepster", 68, 80, "&H00FFFFFF", "&H004444EF", 5, 4, 295),
+    "comic_slam": ("Luckiest Guy", 66, 78, "&H00FFF9C4", "&H0079F2FF", 5, 3, 295),
+    "minimal_blur": ("Outfit", 60, 70, "&H00FFFFFF", "&H00ADC6FF", 3, 2, 275),
+    "podcast_pro": ("Inter", 56, 64, "&H00FFFFFF", "&H00A3DE4E", 9, 0, 275),
     "storytelling": ("Georgia", 62, 74, "&H00FFFFFF", "&H004444EF", 4, 3, 290),
     "editorial": ("Arial Black", 60, 72, "&H00FFFFFF", "&H001E1EE1", 5, 2, 285),
     "marca": ("Arial", 58, 68, "&H00F8FAFC", "&H004EDEA3", 3, 2, 275),
@@ -152,12 +194,13 @@ def _dividir_en_bloques_voz(
     umbral_silencio_seg: float = 0.45,
     max_palabras: int = 4,
     mayusculas: bool = False,
-) -> list[tuple[float, float, str, list[tuple[float, float, str]]]]:
-    """Convierte segmentos (absolutos o relativos) en bloques ceñidos estrictamente a los tiempos de voz."""
-    bloques: list[tuple[float, float, str, list[tuple[float, float, str]]]] = []
+) -> list[tuple[float, float, str, list[tuple[float, float, str]], int]]:
+    """Convierte segmentos (absolutos o relativos) en bloques ceñidos a tiempos de voz conservando speaker."""
+    bloques: list[tuple[float, float, str, list[tuple[float, float, str]], int]] = []
     dur_clip = max(0.5, fin_clip_seg - inicio_clip_seg)
 
     for seg in segmentos:
+        spk = max(0, min(3, int(seg.get("speaker", 0) or 0)))
         raw_words = seg.get("words") or []
         palabras_en_rango: list[tuple[float, float, str]] = []
 
@@ -229,7 +272,7 @@ def _dividir_en_bloques_voz(
             if gap >= umbral_silencio_seg or len(actual) >= max_palabras:
                 texto_blk = " ".join(p[2] for p in actual).strip()
                 if texto_blk:
-                    bloques.append((actual[0][0], max(actual[-1][1], actual[0][0] + 0.16), texto_blk, list(actual)))
+                    bloques.append((actual[0][0], max(actual[-1][1], actual[0][0] + 0.16), texto_blk, list(actual), spk))
                 actual = [item]
             else:
                 actual.append(item)
@@ -237,18 +280,21 @@ def _dividir_en_bloques_voz(
         if actual:
             texto_blk = " ".join(p[2] for p in actual).strip()
             if texto_blk:
-                bloques.append((actual[0][0], max(actual[-1][1], actual[0][0] + 0.16), texto_blk, list(actual)))
+                bloques.append((actual[0][0], max(actual[-1][1], actual[0][0] + 0.16), texto_blk, list(actual), spk))
 
     # Evitar solapamientos entre bloques adyacentes manteniendo estricto silencio entre pausas
     bloques.sort(key=lambda b: b[0])
     for i in range(len(bloques) - 1):
-        s0, e0, txt0, w0 = bloques[i]
+        s0, e0, txt0, w0, spk0 = bloques[i]
         s1 = bloques[i + 1][0]
         if e0 > s1:
             e0 = max(s0 + 0.08, s1 - 0.01)
-            bloques[i] = (s0, e0, txt0, w0)
+            bloques[i] = (s0, e0, txt0, w0, spk0)
 
     return bloques
+
+
+DEFAULT_VOICE_COLORS = ["#FFFFFF", "#22D3EE", "#4EDEA3", "#F472B6"]
 
 
 def generar_ass_desde_segmentos(
@@ -270,6 +316,7 @@ def generar_ass_desde_segmentos(
 
     if ov.get("fuente"):
         fuente = str(ov["fuente"]).strip()
+    fuente_ass = _resolver_fuente_ass(fuente)
     if ov.get("tamano") is not None:
         tam_norm = max(24, min(140, int(ov["tamano"])))
         tam_enf = int(round(tam_norm * 1.16))
@@ -277,7 +324,7 @@ def generar_ass_desde_segmentos(
         col_norm = hex_a_ass_bgr(str(ov["color"]), col_norm)
     if ov.get("color_activo"):
         col_enf = hex_a_ass_bgr(str(ov["color_activo"]), col_enf)
-    elif ov.get("color") and estilo not in ("hormozi", "karaoke", "caja"):
+    elif ov.get("color") and estilo not in ("hormozi", "karaoke", "caja", "podcast_pro"):
         col_enf = col_norm
     if ov.get("contorno") is not None:
         borde = max(0, min(18, int(ov["contorno"])))
@@ -285,17 +332,16 @@ def generar_ass_desde_segmentos(
         sombra = max(0, min(18, int(ov["sombra"])))
 
     negrita = -1 if ov.get("negrita", True) else 0
-    mayusculas = bool(ov.get("mayusculas", estilo in ("hormozi", "impacto")))
+    mayusculas = bool(ov.get("mayusculas", estilo in ("hormozi", "impacto", "zoom_punch", "mrbeast_bold", "comic_slam")))
     max_palabras = max(1, min(10, int(ov.get("max_palabras_linea", 4))))
 
-    border_style = 3 if estilo == "caja" else 1
+    border_style = 3 if estilo in ("caja", "podcast_pro") else 1
     alpha_bg = "55"
     if ov.get("fondo_opacidad") is not None:
         op = max(0, min(100, int(ov["fondo_opacidad"])))
-        # En ASS, 00 = opaco, FF = transparente
         alpha_val = int(round((100 - op) * 2.55))
         alpha_bg = f"{alpha_val:02X}"
-        if op > 0 and estilo != "caja":
+        if op > 0 and border_style != 3:
             border_style = 3
 
     back_colour = hex_a_ass_bgr(str(ov.get("fondo_color", "#0F172A")), f"&H{alpha_bg}0F172A", alpha_hex=alpha_bg)
@@ -309,6 +355,24 @@ def generar_ass_desde_segmentos(
     margin_enf_r = max(20, margin_r - 8)
 
     italic_flag = -1 if estilo == "storytelling" else 0
+    multi_voice = bool(ov.get("multi_voice", False))
+    raw_spk_styles = ov.get("speaker_styles") if isinstance(ov.get("speaker_styles"), dict) else {}
+
+    extra_voice_styles = ""
+    voice_cols_ass: dict[int, str] = {}
+    if multi_voice:
+        lines_v: list[str] = []
+        for spk_i in range(4):
+            scfg = raw_spk_styles.get(str(spk_i)) or raw_spk_styles.get(spk_i) or {}
+            v_col_hex = str(scfg.get("color") or DEFAULT_VOICE_COLORS[spk_i])
+            v_col_ass = hex_a_ass_bgr(v_col_hex, col_norm)
+            v_font = _resolver_fuente_ass(str(scfg.get("font") or fuente))
+            voice_cols_ass[spk_i] = v_col_ass
+            lines_v.append(
+                f"Style: Voice_{spk_i},{v_font},{tam_norm},{v_col_ass},{col_enf},{outline_colour},{back_colour},{negrita},{italic_flag},0,0,100,100,0,0,{border_style},{borde},{sombra},2,{margin_l},{margin_r},{final_margin_v},1"
+            )
+        extra_voice_styles = "\n" + "\n".join(lines_v)
+
     header = f"""[Script Info]
 ScriptType: v4.00+
 PlayResX: 1080
@@ -317,8 +381,8 @@ ScaledBorderAndShadow: yes
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Normal,{fuente},{tam_norm},{col_norm},{col_enf},{outline_colour},{back_colour},{negrita},{italic_flag},0,0,100,100,0,0,{border_style},{borde},{sombra},2,{margin_l},{margin_r},{final_margin_v},1
-Style: Enfasis,{fuente},{tam_enf},{col_enf},{col_norm},{outline_colour},{back_colour},{negrita},{italic_flag},0,0,105,105,1,0,{border_style},{borde + 1},{sombra + 1},2,{margin_enf_l},{margin_enf_r},{final_margin_v + 12},1
+Style: Normal,{fuente_ass},{tam_norm},{col_norm},{col_enf},{outline_colour},{back_colour},{negrita},{italic_flag},0,0,100,100,0,0,{border_style},{borde},{sombra},2,{margin_l},{margin_r},{final_margin_v},1
+Style: Enfasis,{fuente_ass},{tam_enf},{col_enf},{col_norm},{outline_colour},{back_colour},{negrita},{italic_flag},0,0,105,105,1,0,{border_style},{borde + 1},{sombra + 1},2,{margin_enf_l},{margin_enf_r},{final_margin_v + 12},1{extra_voice_styles}
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
@@ -334,34 +398,64 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
     )
 
     eventos: list[str] = []
-    # Extraer código color ASS sin &H00... para tags inline \c&HBBGGRR&
     col_enf_tag = col_enf if col_enf.startswith("&H") else "&H0000E5FF"
     col_norm_tag = col_norm if col_norm.startswith("&H") else "&H00FFFFFF"
+    rgb_palette = ("&H00F8BD38", "&H00B672F4", "&H00A3DE4E", "&H0015CCFA")
 
-    for inicio_t, fin_t, texto, palabras_blk in bloques:
+    word_highlight_styles = (
+        "hormozi", "storytelling", "editorial", "bounce_pop", "zoom_punch",
+        "glitch_cyber", "wave_rgb", "highlight_pill", "mrbeast_bold",
+        "arcade_pixel", "comic_slam", "podcast_pro",
+    )
+
+    for blk_idx, (inicio_t, fin_t, texto, palabras_blk, spk) in enumerate(bloques):
+        sname = f"Voice_{spk}" if multi_voice else "Normal"
+        base_col_tag = voice_cols_ass.get(spk, col_norm_tag) if multi_voice else col_norm_tag
+
         if estilo == "typer" and palabras_blk:
             for idx, (w_start, w_end, _) in enumerate(palabras_blk):
                 fin_paso = palabras_blk[idx + 1][0] if idx + 1 < len(palabras_blk) else max(w_end, fin_t)
                 fin_paso = max(w_start + 0.06, fin_paso)
                 parcial = " ".join(p[2] for p in palabras_blk[: idx + 1]).strip()
                 eventos.append(
-                    f"Dialogue: 0,{formato_ass(w_start)},{formato_ass(fin_paso)},Normal,,0,0,0,,{parcial}"
+                    f"Dialogue: 0,{formato_ass(w_start)},{formato_ass(fin_paso)},{sname},,0,0,0,,{parcial}"
                 )
             continue
 
-        if estilo in ("hormozi", "storytelling", "editorial") and palabras_blk:
-            blur_fx = "\\blur4" if estilo == "storytelling" else ""
+        if estilo in word_highlight_styles and palabras_blk:
+            blur_fx = "\\blur4" if estilo in ("storytelling", "glitch_cyber") else ""
+            tilt_base = ""
+            if estilo == "mrbeast_bold":
+                ang = -3 if (blk_idx % 2 == 0) else 3
+                tilt_base = f"\\frz{ang}"
+            elif estilo == "comic_slam":
+                tilt_base = "\\frz-2"
+
             for idx, (w_start, w_end, _) in enumerate(palabras_blk):
                 fin_paso = palabras_blk[idx + 1][0] if idx + 1 < len(palabras_blk) else max(w_end, fin_t)
                 fin_paso = max(w_start + 0.06, fin_paso)
                 partes = []
                 for j, (_, _, tok) in enumerate(palabras_blk):
                     if j == idx:
-                        partes.append(f"{{\\c{col_enf_tag}{blur_fx}\\fscx114\\fscy114}}{tok}{{\\c{col_norm_tag}\\blur0\\fscx100\\fscy100}}")
+                        active_col = rgb_palette[j % len(rgb_palette)] if estilo == "wave_rgb" else col_enf_tag
+                        if estilo == "bounce_pop":
+                            anim = "\\fscx76\\fscy132\\t(0,75,\\fscx114\\fscy94)\\t(75,130,\\fscx108\\fscy108)"
+                        elif estilo == "zoom_punch":
+                            anim = "\\fscx134\\fscy134\\t(0,95,\\fscx110\\fscy110)"
+                        elif estilo == "glitch_cyber":
+                            jit = 4 if (j % 2 == 0) else -4
+                            anim = f"\\frz{jit}\\blur3\\t(0,70,\\frz0\\blur0)\\fscx112\\fscy112"
+                        elif estilo == "highlight_pill":
+                            anim = "\\bord9\\3c&H004EDEA3&\\blur3\\fscx112\\fscy112"
+                        elif estilo == "arcade_pixel":
+                            anim = "\\fscx122\\fscy122\\t(0,60,\\fscx108\\fscy108)"
+                        else:
+                            anim = f"{blur_fx}\\fscx115\\fscy115"
+                        partes.append(f"{{\\c{active_col}{anim}}}{tok}{{\\c{base_col_tag}\\blur0\\3c{outline_colour}\\bord{borde}\\fscx100\\fscy100}}")
                     else:
                         partes.append(tok)
                 eventos.append(
-                    f"Dialogue: 1,{formato_ass(w_start)},{formato_ass(fin_paso)},Normal,,0,0,0,,{' '.join(partes)}"
+                    f"Dialogue: 1,{formato_ass(w_start)},{formato_ass(fin_paso)},{sname},,0,0,0,,{{{tilt_base}}}{' '.join(partes)}"
                 )
             continue
 
@@ -372,7 +466,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
                 dur_cs = max(6, int(round((max(w_end, next_s) - w_start) * 100)))
                 k_parts.append(f"{{\\kf{dur_cs}}}{tok}")
             eventos.append(
-                f"Dialogue: 0,{formato_ass(inicio_t)},{formato_ass(fin_t)},Normal,,0,0,0,,{' '.join(k_parts)}"
+                f"Dialogue: 0,{formato_ass(inicio_t)},{formato_ass(fin_t)},{sname},,0,0,0,,{' '.join(k_parts)}"
             )
             continue
 
@@ -381,16 +475,22 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 
         if estilo == "pop":
             texto_ass = f"{{\\fscx76\\fscy76\\t(0,85,\\fscx108\\fscy108)\\t(85,150,\\fscx100\\fscy100)}}{texto}"
-            eventos.append(f"Dialogue: 1,{inicio_str},{fin_str},Normal,,0,0,0,,{texto_ass}")
+            eventos.append(f"Dialogue: 1,{inicio_str},{fin_str},{sname},,0,0,0,,{texto_ass}")
+        elif estilo == "horror_shake":
+            texto_ass = f"{{\\frz-3\\t(0,60,\\frz3)\\t(60,120,\\frz-2)\\t(120,180,\\frz0)\\blur1.8}}{texto}"
+            eventos.append(f"Dialogue: 1,{inicio_str},{fin_str},{sname},,0,0,0,,{texto_ass}")
+        elif estilo == "minimal_blur":
+            texto_ass = f"{{\\blur8\\t(0,140,\\blur0)\\fad(60,60)}}{texto}"
+            eventos.append(f"Dialogue: 1,{inicio_str},{fin_str},{sname},,0,0,0,,{texto_ass}")
         elif estilo == "neon":
             texto_ass = f"{{\\fad(50,50)\\blur1.2}}{texto}"
-            eventos.append(f"Dialogue: 1,{inicio_str},{fin_str},Normal,,0,0,0,,{texto_ass}")
-        elif es_linea_importante(texto):
+            eventos.append(f"Dialogue: 1,{inicio_str},{fin_str},{sname},,0,0,0,,{texto_ass}")
+        elif es_linea_importante(texto) and not multi_voice:
             texto_ass = f"{{\\fad(50,50)\\fscx110\\fscy110\\t(0,100,\\fscx100\\fscy100)}}{texto}"
             eventos.append(f"Dialogue: 1,{inicio_str},{fin_str},Enfasis,,0,0,0,,{texto_ass}")
         else:
             texto_ass = f"{{\\fad(45,45)}}{texto}"
-            eventos.append(f"Dialogue: 0,{inicio_str},{fin_str},Normal,,0,0,0,,{texto_ass}")
+            eventos.append(f"Dialogue: 0,{inicio_str},{fin_str},{sname},,0,0,0,,{texto_ass}")
 
     ass_path.write_text(header + "\n".join(eventos) + "\n", encoding="utf-8")
 
@@ -406,6 +506,12 @@ def generar_ass_dinamico(
     margin_lr_override: int | None = None,
 ) -> None:
     segs = _transcribir_audio_a_segmentos(audio_path, idioma=idioma, umbral_silencio_seg=umbral_silencio_seg)
+    if (override_estilo or {}).get("multi_voice") and segs:
+        try:
+            from detector_viral import diarizar_segmentos_por_voz
+            diarizar_segmentos_por_voz(audio_path, segs, offset_seg=0.0, max_speakers=4)
+        except Exception:
+            pass
     generar_ass_desde_segmentos(
         segmentos=segs,
         ass_path=ass_path,
@@ -464,21 +570,77 @@ def _probe_duration_fps(video_path: Path) -> tuple[float, float]:
     return dur, fps
 
 
+def _probe_video_dims(video_path: Path) -> tuple[int, int, float]:
+    w, h, dur = 0, 0, 0.0
+    try:
+        proc = subprocess.run(
+            ["ffprobe", "-v", "quiet", "-print_format", "json", "-show_format", "-show_streams", str(video_path)],
+            capture_output=True, text=True, errors="ignore", timeout=10,
+        )
+        if proc.returncode == 0 and proc.stdout.strip():
+            info = json.loads(proc.stdout)
+            fmt = info.get("format") or {}
+            if fmt.get("duration"):
+                dur = max(0.2, float(fmt["duration"]))
+            v_stream = next((s for s in (info.get("streams") or []) if s.get("codec_type") == "video"), None)
+            if v_stream:
+                w = int(v_stream.get("width") or 0)
+                h = int(v_stream.get("height") or 0)
+    except Exception:
+        pass
+    return w, h, dur
+
+
+def _clamp_crop_to_dims(crop_str: str, src_w: int, src_h: int) -> str:
+    if src_w <= 2 or src_h <= 2 or not crop_str:
+        return crop_str
+    parts = str(crop_str).split(":")
+    if len(parts) != 4:
+        return crop_str
+    try:
+        cw, ch, cx, cy = [int(round(float(p))) for p in parts]
+    except Exception:
+        return crop_str
+    cx = max(0, min(cx, max(0, src_w - 40)))
+    cy = max(0, min(cy, max(0, src_h - 40)))
+    cw = max(40, min(cw, src_w - cx))
+    ch = max(40, min(ch, src_h - cy))
+    return f"{cw}:{ch}:{cx}:{cy}"
+
+
+def _rewrite_ffmpeg_cpu_cmd(cmd: list[str]) -> list[str]:
+    out = list(cmd)
+    preset = str(os.environ.get("FFMPEG_VIDEO_PRESET") or "veryfast").strip()
+    threads = str(os.environ.get("FFMPEG_THREADS") or "").strip()
+    if "h264_nvenc" in out:
+        out[out.index("h264_nvenc")] = "libx264"
+    if "-preset" in out:
+        p_idx = out.index("-preset") + 1
+        if p_idx < len(out) and out[p_idx].startswith("p"):
+            out[p_idx] = preset
+    if "-cq" in out:
+        out[out.index("-cq")] = "-crf"
+    if threads and threads.isdigit() and "-threads" not in out:
+        # Insertar antes del archivo de salida
+        out = out[:-1] + ["-threads", threads, out[-1]]
+    return out
+
+
 def _run_ffmpeg_encode(cmd_final: list[str]) -> None:
+    force_cpu = str(os.environ.get("CLIPSBOT_FORCE_CPU") or "").strip().lower() in ("1", "true", "yes")
+    headless_no_gpu = (
+        str(os.environ.get("CLIPSBOT_HEADLESS") or "").strip().lower() in ("1", "true", "yes")
+        and str(os.environ.get("CLIPSBOT_USE_GPU") or "").strip().lower() not in ("1", "true", "yes")
+    )
+    if (force_cpu or headless_no_gpu) and "h264_nvenc" in cmd_final:
+        subprocess.run(_rewrite_ffmpeg_cpu_cmd(cmd_final), check=True)
+        return
     try:
         subprocess.run(cmd_final, check=True)
     except subprocess.CalledProcessError:
         if "h264_nvenc" in cmd_final:
             print("Aviso: h264_nvenc falló o no está disponible, reintentando con libx264...")
-            cmd_fallback = list(cmd_final)
-            cmd_fallback[cmd_fallback.index("h264_nvenc")] = "libx264"
-            if "-preset" in cmd_fallback:
-                p_idx = cmd_fallback.index("-preset") + 1
-                if p_idx < len(cmd_fallback) and cmd_fallback[p_idx].startswith("p"):
-                    cmd_fallback[p_idx] = "veryfast"
-            if "-cq" in cmd_fallback:
-                cmd_fallback[cmd_fallback.index("-cq")] = "-crf"
-            subprocess.run(cmd_fallback, check=True)
+            subprocess.run(_rewrite_ffmpeg_cpu_cmd(cmd_final), check=True)
         else:
             raise
 
@@ -646,12 +808,7 @@ def construir_filtro_video(
     fade_out_white_at: float | None = None,
     fade_out_white_dur: float = 0.14,
 ) -> str:
-    if solo_multimedia:
-        base_cadena = (
-            "[0:v]scale=1080:1920:force_original_aspect_ratio=decrease,"
-            "pad=1080:1920:(ow-iw)/2:(oh-ih)/2,setsar=1[base]"
-        )
-    elif modo == "split":
+    if modo == "split":
         ratio = max(0.20, min(0.50, float(split_ratio)))
         cam_h = max(200, _par(1920 * ratio))
         game_h = max(200, 1920 - cam_h)
@@ -662,7 +819,7 @@ def construir_filtro_video(
         if cam_behind_ass_escapado and cam_matte_inp_idx is not None:
             cam_part = (
                 f"{cam_chain},split=2[cam_bg][cam_fg_src];"
-                f"[cam_bg]ass='{cam_behind_ass_escapado}'[cam_txt];"
+                f"[cam_bg]{_ass_filter_expr(cam_behind_ass_escapado)}[cam_txt];"
                 f"[{cam_matte_inp_idx}:v]scale=1080:{cam_h},format=gray[cam_alpha];"
                 f"[cam_fg_src]format=rgba[cam_fg_rgba];"
                 f"[cam_fg_rgba][cam_alpha]alphamerge[cam_fg];"
@@ -753,17 +910,17 @@ def construir_filtro_video(
 
     if ass_escapado:
         next_lbl = "v_sub"
-        parts.append(f"[{cur_label}]ass='{ass_escapado}'[{next_lbl}]")
+        parts.append(f"[{cur_label}]{_ass_filter_expr(ass_escapado)}[{next_lbl}]")
         cur_label = next_lbl
 
     if viro_ass_escapado:
         next_lbl = "v_viro"
-        parts.append(f"[{cur_label}]ass='{viro_ass_escapado}'[{next_lbl}]")
+        parts.append(f"[{cur_label}]{_ass_filter_expr(viro_ass_escapado)}[{next_lbl}]")
         cur_label = next_lbl
 
     if titulos_ass_escapado:
         next_lbl = "v_tit"
-        parts.append(f"[{cur_label}]ass='{titulos_ass_escapado}'[{next_lbl}]")
+        parts.append(f"[{cur_label}]{_ass_filter_expr(titulos_ass_escapado)}[{next_lbl}]")
         cur_label = next_lbl
 
     fade_parts: list[str] = []
@@ -803,6 +960,9 @@ def crear_clip_vertical(
     transcripcion_segmentos: list[dict[str, Any]] | None = None,
     multimedia: dict[str, Any] | None = None,
     solo_multimedia: bool = False,
+    out_resolution: str = "1080p",
+    out_fps: int | None = None,
+    watermark_text: str = "",
     _temp_subdir: Path | None = None,
     _is_hook_teaser: bool = False,
 ) -> None:
@@ -812,17 +972,17 @@ def crear_clip_vertical(
     carpeta_temp.mkdir(parents=True, exist_ok=True)
     salida_final.parent.mkdir(parents=True, exist_ok=True)
 
-    inicio_seg = 0.0 if (solo_multimedia and not _is_hook_teaser) else parse_tiempo_a_segundos(inicio)
+    src_w, src_h, src_dur = _probe_video_dims(video_entrada)
+    if src_w > 0 and src_h > 0:
+        if solo_multimedia and game_crop == "1920:1080:0:0" and (src_h > src_w or src_w < 1920 or src_h < 1080):
+            game_crop = f"{src_w}:{src_h}:0:0"
+        game_crop = _clamp_crop_to_dims(game_crop, src_w, src_h)
+        cam_crop = _clamp_crop_to_dims(cam_crop, src_w, src_h)
+
+    inicio_seg = parse_tiempo_a_segundos(inicio)
     fin_seg = parse_tiempo_a_segundos(fin)
     if solo_multimedia and not _is_hook_teaser and fin_seg <= 0.1:
-        try:
-            proc = subprocess.run(
-                ["ffprobe", "-v", "quiet", "-show_entries", "format=duration", "-of", "json", str(video_entrada)],
-                capture_output=True, text=True, errors="ignore", timeout=10,
-            )
-            fin_seg = float(json.loads(proc.stdout)["format"]["duration"])
-        except Exception:
-            fin_seg = 60.0
+        fin_seg = src_dur if src_dur > 0.2 else 60.0
     duracion_seg = max(0.8 if _is_hook_teaser else 1.0, fin_seg - inicio_seg)
 
     mm_raw = multimedia or {}
@@ -1011,7 +1171,7 @@ def crear_clip_vertical(
     next_input_idx = 1
 
     # Texto detrás de cámara en modo split
-    use_text_behind = bool(mm.get("text_behind")) and modo == "split" and not solo_multimedia
+    use_text_behind = bool(mm.get("text_behind")) and modo == "split"
     cam_behind_ass_escapado: str | None = None
     cam_matte_inp_idx: int | None = None
 
@@ -1154,6 +1314,22 @@ def crear_clip_vertical(
         fade_out_white_at=mm.get("_fade_out_white_at"),
     )
 
+    res_dims = {"720p": (720, 1280), "1080p": (1080, 1920), "1440p": (1440, 2560), "2160p": (2160, 3840)}
+    tw, th = res_dims.get(str(out_resolution or "1080p").lower(), (1080, 1920))
+    wm_clean = str(watermark_text or "").replace("'", "").replace(":", "").strip()
+    if (tw, th) != (1080, 1920) or wm_clean:
+        post_steps: list[str] = []
+        if (tw, th) != (1080, 1920):
+            post_steps.append(f"scale={tw}:{th}:flags=lanczos")
+        if wm_clean:
+            fs_wm = max(20, int(round(28 * (tw / 1080.0))))
+            post_steps.append(
+                f"drawtext=font='Arial':text='{wm_clean}':fontcolor=white@0.65:fontsize={fs_wm}:"
+                f"box=1:boxcolor=black@0.42:boxborderw=8:x=w-tw-28:y=36"
+            )
+        base_v = filtro_video.rsplit("[outv]", 1)[0]
+        filtro_video = f"{base_v}[outv_pre];[outv_pre]{','.join(post_steps)}[outv]"
+
     filtro_complejo = filtro_video
     audio_map_args = ["-map", f"0:a:{pista_audio}?"]
     if usa_audio_mix and audio_mix_labels:
@@ -1177,6 +1353,7 @@ def crear_clip_vertical(
 
     destino_principal = (carpeta_temp / "clip_principal.mp4") if (has_intro or has_outro) else salida_final
 
+    fps_args = ["-r", str(int(out_fps))] if out_fps and int(out_fps) in (24, 30, 50, 60) else []
     cmd_final = [
         "ffmpeg", "-y",
         *cmd_inputs,
@@ -1184,6 +1361,7 @@ def crear_clip_vertical(
         "-filter_complex", filtro_complejo,
         "-map", "[outv]",
         *audio_map_args,
+        *fps_args,
         "-c:v", "h264_nvenc",
         "-preset", "p5",
         "-cq", "20",
@@ -1230,6 +1408,9 @@ if __name__ == "__main__":
     parser.add_argument("--transcripcion-json", default="", help="Ruta a JSON con segmentos editados de transcripción")
     parser.add_argument("--multimedia-json", default="", help="Ruta a JSON con imágenes, títulos, música y SFX")
     parser.add_argument("--solo-multimedia", action="store_true", help="Aplica overlays/audio sobre un clip ya recortado")
+    parser.add_argument("--out-resolution", default="1080p", help="Resolución de salida: 720p, 1080p, 1440p, 2160p")
+    parser.add_argument("--out-fps", type=int, default=0, help="FPS de salida (30 o 60; 0=original)")
+    parser.add_argument("--watermark", default="", help="Texto opcional de marca de agua (ej. ClipsBot Free)")
     parser.add_argument("--sub-margin-v", type=int, default=None, help="Margen vertical de subtítulos en 1920px")
     parser.add_argument("--sub-margin-lr", type=int, default=None, help="Margen lateral uniforme de subtítulos")
     parser.add_argument("--sub-margin-l", type=int, default=None, help="Margen izquierdo en 1080px")
@@ -1292,4 +1473,7 @@ if __name__ == "__main__":
         transcripcion_segmentos=trans_segs,
         multimedia=mm_data,
         solo_multimedia=bool(args.solo_multimedia),
+        out_resolution=args.out_resolution,
+        out_fps=args.out_fps if args.out_fps > 0 else None,
+        watermark_text=args.watermark,
     )

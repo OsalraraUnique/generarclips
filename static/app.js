@@ -1,9 +1,45 @@
 const MIN_CLIP_SEG = 30;
 const MAX_CLIP_SEG = 180;
 
+const DEFAULT_VOICE_COLORS = ["#ffffff", "#22d3ee", "#4edea3", "#f472b6"];
+
+function defaultSpeakerStyles() {
+  return {
+    0: { color: DEFAULT_VOICE_COLORS[0], font: "" },
+    1: { color: DEFAULT_VOICE_COLORS[1], font: "" },
+    2: { color: DEFAULT_VOICE_COLORS[2], font: "" },
+    3: { color: DEFAULT_VOICE_COLORS[3], font: "" },
+  };
+}
+
+// Catálogo de 63 fuentes (53 Google Fonts OFL/Apache libres para web comercial + 10 clásicas de sistema)
+const FUENTES_CATALOGO = [
+  "Montserrat", "Poppins", "Bebas Neue", "Anton", "Oswald", "Inter", "Plus Jakarta Sans",
+  "Roboto", "Rubik", "Archivo Black", "Bangers", "Bungee", "Fredoka", "Space Grotesk",
+  "Syne", "Kanit", "Outfit", "DM Sans", "Manrope", "Sora", "Raleway", "Playfair Display",
+  "Cinzel", "Abril Fatface", "Righteous", "Permanent Marker", "Luckiest Guy",
+  "Press Start 2P", "Orbitron", "Chakra Petch", "Teko", "Barlow Condensed", "Fjalla One",
+  "Titan One", "Lilita One", "Boogaloo", "Caveat", "Pacifico", "Lobster", "Russo One",
+  "Silkscreen", "JetBrains Mono", "Merriweather", "Lora", "Work Sans", "Nunito",
+  "Quicksand", "Comfortaa", "Josefin Sans", "Exo 2", "Rajdhani", "Creepster", "Black Ops One",
+  "Arial Black", "Impact", "Georgia", "Arial", "Consolas", "Comic Sans MS",
+  "Trebuchet MS", "Verdana", "Times New Roman", "Tahoma",
+];
+
 const ESTILOS_CATALOGO = [
   { id: "dinamico", nombre: "Dinámico", desc: "Pop cinético amarillo", fuente: "Arial Black", tamano: 64, color: "#facc15", color_activo: "#ffffff", contorno: 4, sombra: 2, fondo_color: "#0f172a", fondo_opacidad: 0, mayusculas: false, negrita: true, max_palabras_linea: 4 },
   { id: "hormozi", nombre: "Hormozi", desc: "Palabra activa resaltada", fuente: "Impact", tamano: 74, color: "#ffffff", color_activo: "#22d3ee", contorno: 5, sombra: 3, fondo_color: "#0f172a", fondo_opacidad: 0, mayusculas: true, negrita: true, max_palabras_linea: 3 },
+  { id: "bounce_pop", nombre: "Bounce Pop", desc: "Rebote elástico por palabra", fuente: "Montserrat", tamano: 66, color: "#ffffff", color_activo: "#facc15", contorno: 5, sombra: 3, fondo_color: "#0f172a", fondo_opacidad: 0, mayusculas: false, negrita: true, max_palabras_linea: 3 },
+  { id: "zoom_punch", nombre: "Zoom Punch", desc: "Golpe zoom-in por palabra", fuente: "Anton", tamano: 74, color: "#ffffff", color_activo: "#fde047", contorno: 6, sombra: 3, fondo_color: "#0f172a", fondo_opacidad: 0, mayusculas: true, negrita: true, max_palabras_linea: 3 },
+  { id: "glitch_cyber", nombre: "Glitch Cyber", desc: "Neón cian/rosa + giro", fuente: "Orbitron", tamano: 56, color: "#22d3ee", color_activo: "#f472b6", contorno: 4, sombra: 3, fondo_color: "#0f172a", fondo_opacidad: 0, mayusculas: false, negrita: true, max_palabras_linea: 3 },
+  { id: "wave_rgb", nombre: "Wave RGB", desc: "Palabra activa multicolor", fuente: "Rubik", tamano: 64, color: "#ffffff", color_activo: "#4edea3", contorno: 5, sombra: 2, fondo_color: "#0f172a", fondo_opacidad: 0, mayusculas: false, negrita: true, max_palabras_linea: 4 },
+  { id: "highlight_pill", nombre: "Brillo Esmeralda", desc: "Halo verde en palabra activa", fuente: "Plus Jakarta Sans", tamano: 62, color: "#ffffff", color_activo: "#4edea3", contorno: 4, sombra: 2, fondo_color: "#0f172a", fondo_opacidad: 0, mayusculas: false, negrita: true, max_palabras_linea: 3 },
+  { id: "mrbeast_bold", nombre: "Mega Punch", desc: "Inclinación alterna + trazo", fuente: "Bangers", tamano: 74, color: "#ffffff", color_activo: "#fde047", contorno: 6, sombra: 4, fondo_color: "#0f172a", fondo_opacidad: 0, mayusculas: true, negrita: true, max_palabras_linea: 3 },
+  { id: "arcade_pixel", nombre: "Arcade 8-Bit", desc: "Retro pixel dinámico", fuente: "Press Start 2P", tamano: 42, color: "#fde047", color_activo: "#22d3ee", contorno: 4, sombra: 2, fondo_color: "#0f172a", fondo_opacidad: 0, mayusculas: true, negrita: true, max_palabras_linea: 3 },
+  { id: "horror_shake", nombre: "Tensión / Susto", desc: "Temblor rojo hardcore", fuente: "Creepster", tamano: 68, color: "#ffffff", color_activo: "#ef4444", contorno: 5, sombra: 4, fondo_color: "#0f172a", fondo_opacidad: 0, mayusculas: false, negrita: true, max_palabras_linea: 4 },
+  { id: "comic_slam", nombre: "Cómic Slam", desc: "Golpe estilo cómic", fuente: "Luckiest Guy", tamano: 66, color: "#fff9c4", color_activo: "#f472b6", contorno: 5, sombra: 3, fondo_color: "#0f172a", fondo_opacidad: 0, mayusculas: true, negrita: true, max_palabras_linea: 3 },
+  { id: "minimal_blur", nombre: "Reveal Blur", desc: "Enfoque suave moderno", fuente: "Outfit", tamano: 60, color: "#ffffff", color_activo: "#adc6ff", contorno: 3, sombra: 2, fondo_color: "#0f172a", fondo_opacidad: 0, mayusculas: false, negrita: true, max_palabras_linea: 4 },
+  { id: "podcast_pro", nombre: "Podcast Pro", desc: "Caja limpia + acento vivo", fuente: "Inter", tamano: 56, color: "#ffffff", color_activo: "#4edea3", contorno: 9, sombra: 0, fondo_color: "#0f172a", fondo_opacidad: 80, mayusculas: false, negrita: true, max_palabras_linea: 4 },
   { id: "caja", nombre: "Caja Pill", desc: "Fondo sólido legible", fuente: "Arial Black", tamano: 58, color: "#ffffff", color_activo: "#fde047", contorno: 10, sombra: 0, fondo_color: "#0f172a", fondo_opacidad: 80, mayusculas: false, negrita: true, max_palabras_linea: 4 },
   { id: "karaoke", nombre: "Karaoke", desc: "Barrido progresivo", fuente: "Arial Black", tamano: 64, color: "#38bdf8", color_activo: "#ffffff", contorno: 4, sombra: 2, fondo_color: "#0f172a", fondo_opacidad: 0, mayusculas: false, negrita: true, max_palabras_linea: 4 },
   { id: "pop", nombre: "Pop Rebote", desc: "Escala con rebote rápido", fuente: "Arial Black", tamano: 66, color: "#facc15", color_activo: "#ffffff", contorno: 5, sombra: 3, fondo_color: "#0f172a", fondo_opacidad: 0, mayusculas: false, negrita: true, max_palabras_linea: 4 },
@@ -16,7 +52,7 @@ const ESTILOS_CATALOGO = [
   { id: "storytelling", nombre: "Storytelling", desc: "Itálica + brillo rojo viral", fuente: "Georgia", tamano: 60, color: "#ffffff", color_activo: "#ef4444", contorno: 3, sombra: 4, fondo_color: "#0f172a", fondo_opacidad: 0, mayusculas: false, negrita: true, italica: true, max_palabras_linea: 2 },
   { id: "editorial", nombre: "Editorial", desc: "Limpio alto contraste", fuente: "Arial Black", tamano: 58, color: "#f8fafc", color_activo: "#ef4444", contorno: 3, sombra: 2, fondo_color: "#090d16", fondo_opacidad: 0, mayusculas: false, negrita: true, max_palabras_linea: 3 },
   { id: "marca", nombre: "Marca Pro", desc: "Elegante con acento", fuente: "Georgia", tamano: 60, color: "#ffffff", color_activo: "#4edea3", contorno: 3, sombra: 2, fondo_color: "#0f172a", fondo_opacidad: 0, mayusculas: false, negrita: true, max_palabras_linea: 3 },
-  { id: "minecraft", nombre: "Minecraft", desc: "Estética blocky clásica", fuente: "Minecraftia", tamano: 58, color: "#fde047", color_activo: "#ffffff", contorno: 5, sombra: 3, fondo_color: "#0f172a", fondo_opacidad: 0, mayusculas: false, negrita: true, max_palabras_linea: 4 },
+  { id: "minecraft", nombre: "Minecraft", desc: "Estética blocky clásica", fuente: "Righteous", tamano: 58, color: "#fde047", color_activo: "#ffffff", contorno: 5, sombra: 3, fondo_color: "#0f172a", fondo_opacidad: 0, mayusculas: false, negrita: true, max_palabras_linea: 4 },
 ];
 
 const state = {
@@ -55,12 +91,30 @@ const state = {
   recapLastFrameCanvas: null,
   recapBufferCanvas: null,
   recapForceAdvanceOnce: false,
+  recapOverlayBoxes: [],
   gameProfiles: {},
   showSafeZones916: false,
+  vodZoomSpanSec: 0,
+  vodViewStart: 0,
   timelineMode: "range",
   selectedLayer: null,
   dragCanvasItem: null,
   canvasOverlayBoxes: [],
+  user: null,
+  plans: {},
+  socialProviders: {},
+  oauthConfigured: {},
+  authMode: "login",
+  proyectosCache: [],
+  proyectosDropdownFilter: "all",
+  shareSelectedProvider: "",
+  twitchVodsCache: [],
+  twitchVideoType: "videos",
+  viroVariantSeed: 0,
+  headless: false,
+  billingEnforced: false,
+  uploadChunkSize: 8 * 1024 * 1024,
+  uploadIsShortClip: false,
 };
 
 function fmtSeg(seg) {
@@ -151,7 +205,77 @@ function cambiarTabInspector(tab) {
   if (tab === "multimedia") renderPanelMultimedia();
 }
 
+function ajustarProporcionesStage() {
+  const stage = document.querySelector(".stage-container");
+  const card916 = document.getElementById("cardPreview916");
+  const cardCrop = document.getElementById("cardCrop169");
+  const canvas916 = document.getElementById("preview916");
+  const canvas169 = document.getElementById("lienzo");
+  if (!stage || !card916 || !cardCrop || !canvas916 || !canvas169) return;
+
+  const availW = stage.clientWidth;
+  const availH = stage.clientHeight;
+  if (availW <= 0 || availH <= 0) return;
+
+  const modo = state.vistaCentralModo || "both";
+  const h1 = card916.querySelector(".stage-card-head")?.offsetHeight || 24;
+  const h2 = cardCrop.querySelector(".stage-card-head")?.offsetHeight || 24;
+  const t1 = card916.querySelector(".stage-card-hint")?.offsetHeight || 16;
+  const t2 = cardCrop.querySelector(".stage-card-hint")?.offsetHeight || 16;
+  const chromeH = Math.max(h1, h2) + Math.max(t1, t2) + 34;
+  const cardPadW = 20; // p-2 (16px) + bordes + margen interno
+
+  const srcRatio = Math.max(0.45, Math.min(2.4, (state.videoW || 1280) / Math.max(1, state.videoH || 720)));
+  const targetBw = srcRatio < 1 ? 540 : 1280;
+  const targetBh = Math.max(360, Math.round(targetBw / srcRatio));
+  if (canvas169.width !== targetBw || canvas169.height !== targetBh) {
+    canvas169.width = targetBw;
+    canvas169.height = targetBh;
+  }
+
+  if (modo === "both") {
+    const gap = 12;
+    const maxWTotal = Math.max(220, availW - (cardPadW * 2 + gap));
+    const maxH = Math.max(120, availH - chromeH);
+    const ratioSum = (9 / 16) + srcRatio;
+    const sharedH = Math.max(110, Math.floor(Math.min(maxH, maxWTotal / ratioSum)));
+    const w916 = Math.round((sharedH * 9) / 16);
+    const wSrc = Math.round(sharedH * srcRatio);
+
+    canvas916.style.width = `${w916}px`;
+    canvas916.style.height = `${sharedH}px`;
+    canvas169.style.width = `${wSrc}px`;
+    canvas169.style.height = `${sharedH}px`;
+
+    card916.style.width = `${w916 + cardPadW}px`;
+    cardCrop.style.width = `${wSrc + cardPadW}px`;
+    card916.style.height = "";
+    cardCrop.style.height = "";
+  } else if (modo === "916") {
+    const maxH = Math.max(160, availH - chromeH);
+    const maxW = Math.max(120, availW - cardPadW);
+    const h916 = Math.floor(Math.min(maxH, (maxW * 16) / 9));
+    const w916 = Math.round((h916 * 9) / 16);
+
+    canvas916.style.width = `${w916}px`;
+    canvas916.style.height = `${h916}px`;
+    card916.style.width = `${w916 + cardPadW}px`;
+    card916.style.height = "";
+  } else {
+    const maxH = Math.max(160, availH - chromeH);
+    const maxW = Math.max(220, availW - cardPadW);
+    const hSrc = Math.floor(Math.min(maxH, maxW / srcRatio));
+    const wSrc = Math.round(hSrc * srcRatio);
+
+    canvas169.style.width = `${wSrc}px`;
+    canvas169.style.height = `${hSrc}px`;
+    cardCrop.style.width = `${wSrc + cardPadW}px`;
+    cardCrop.style.height = "";
+  }
+}
+
 function cambiarModoVistaCentral(modo) {
+  state.vistaCentralModo = modo;
   document.getElementById("btnView916").classList.toggle("active", modo === "916");
   document.getElementById("btnViewCrop").classList.toggle("active", modo === "crop");
   document.getElementById("btnViewBoth").classList.toggle("active", modo === "both");
@@ -169,6 +293,7 @@ function cambiarModoVistaCentral(modo) {
     card916.style.display = "flex";
     cardCrop.classList.add("visible");
   }
+  requestAnimationFrame(ajustarProporcionesStage);
 }
 
 async function initApp() {
@@ -182,9 +307,20 @@ async function initApp() {
     state.gameProfiles = data.game_profiles || {};
     llenarConfigModal();
     llenarSelectPerfiles();
+    llenarSelectFuentes();
     llenarSelectoresJuego();
     renderCatalogoEstilos();
+    cambiarModoVistaCentral("both");
+    setupVodPlayheadScrub();
+    setupRecapCanvasFocus();
+    window.addEventListener("resize", ajustarProporcionesStage);
+    const stageEl = document.querySelector(".stage-container");
+    if (stageEl && typeof ResizeObserver !== "undefined") {
+      new ResizeObserver(() => ajustarProporcionesStage()).observe(stageEl);
+    }
     await cargarListaProyectos();
+    await cargarEstadoAuth();
+    await cargarOAuthClients();
 
     if (data.analisis && data.analisis.running) {
       monitorearAnalisis();
@@ -193,6 +329,21 @@ async function initApp() {
     console.error("Error inicializando app:", e);
   }
   iniciarLoopPreview();
+}
+
+function llenarSelectFuentes() {
+  const sel = document.getElementById("propFuente");
+  if (!sel) return;
+  const prev = sel.value || "Arial Black";
+  sel.innerHTML = "";
+  FUENTES_CATALOGO.forEach((f) => {
+    const opt = document.createElement("option");
+    opt.value = f;
+    opt.textContent = f;
+    opt.style.fontFamily = `"${f}", sans-serif`;
+    sel.appendChild(opt);
+  });
+  sel.value = FUENTES_CATALOGO.includes(prev) ? prev : FUENTES_CATALOGO[0];
 }
 
 function llenarSelectoresJuego() {
@@ -354,10 +505,130 @@ function mostrarErrorModal(msg) {
   el.textContent = msg || "";
 }
 
+function abrirSelectorArchivoNavegador(isShortClip = false) {
+  state.uploadIsShortClip = Boolean(isShortClip);
+  const inp = document.getElementById("videoUploadFileInput");
+  if (inp) {
+    inp.value = "";
+    inp.click();
+  }
+}
+
+async function onFileSelectedUpload(files, forcedShort = null) {
+  const file = files && files[0];
+  if (!file) return;
+  const isShort = forcedShort !== null ? Boolean(forcedShort) : Boolean(state.uploadIsShortClip);
+  await subirVideoPorChunks(file, isShort);
+}
+
+async function subirVideoPorChunks(file, isShortClip = false) {
+  mostrarErrorModal("");
+  const wrap = document.getElementById("uploadChunkWrap");
+  const txt = document.getElementById("uploadChunkText");
+  const pctEl = document.getElementById("uploadChunkPct");
+  const fill = document.getElementById("uploadChunkFill");
+  if (wrap) { wrap.classList.remove("hidden"); wrap.classList.add("flex"); }
+  if (txt) txt.textContent = `Iniciando subida: ${file.name}...`;
+  if (pctEl) pctEl.textContent = "0%";
+  if (fill) fill.style.width = "0%";
+
+  try {
+    const initRes = await fetch("/api/upload/init", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ filename: file.name, total_size: file.size }),
+    });
+    const initData = await initRes.json();
+    if (!initData.ok) throw new Error(initData.error || "No se pudo iniciar la subida.");
+
+    const uploadId = initData.upload_id;
+    const chunkSize = Number(initData.chunk_size || state.uploadChunkSize || (8 * 1024 * 1024));
+    const totalChunks = Math.max(1, Math.ceil(file.size / chunkSize));
+
+    for (let idx = 0; idx < totalChunks; idx += 1) {
+      const start = idx * chunkSize;
+      const slice = file.slice(start, Math.min(file.size, start + chunkSize));
+      let sent = false;
+      let lastErr = "";
+      for (let attempt = 0; attempt < 3 && !sent; attempt += 1) {
+        try {
+          const putRes = await fetch(`/api/upload/chunk?upload_id=${encodeURIComponent(uploadId)}&index=${idx}`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/octet-stream" },
+            body: slice,
+          });
+          const putData = await putRes.json();
+          if (!putData.ok) throw new Error(putData.error || `Error en fragmento ${idx + 1}`);
+          sent = true;
+        } catch (err) {
+          lastErr = err.message;
+        }
+      }
+      if (!sent) throw new Error(lastErr || `No se pudo subir el fragmento ${idx + 1}.`);
+      const pct = Math.min(99, Math.round(((idx + 1) / totalChunks) * 100));
+      if (pctEl) pctEl.textContent = `${pct}%`;
+      if (fill) fill.style.width = `${pct}%`;
+      if (txt) txt.textContent = `Subiendo ${file.name} (${idx + 1}/${totalChunks})...`;
+    }
+
+    if (txt) txt.textContent = "Ensamblando y analizando metadatos del video...";
+    const compRes = await fetch("/api/upload/complete", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ upload_id: uploadId, is_short_clip: isShortClip }),
+    });
+    const compData = await compRes.json();
+    if (!compData.ok || !compData.project) throw new Error(compData.error || "Error finalizando subida.");
+
+    if (pctEl) pctEl.textContent = "100%";
+    if (fill) fill.style.width = "100%";
+    const proj = compData.project;
+    if (isShortClip) {
+      proj.solo_multimedia = true;
+      const dur = Math.max(1, Math.round((proj.video_meta && proj.video_meta.duration) || 30));
+      const vw = Number((proj.video_meta && proj.video_meta.width) || state.videoW || 1080);
+      const vh = Number((proj.video_meta && proj.video_meta.height) || state.videoH || 1920);
+      const camDef = `${Math.max(80, Math.round(vw * 0.32))}:${Math.max(80, Math.round(vh * 0.34))}:${Math.round(vw * 0.02)}:${Math.round(vh * 0.56)}`;
+      proj.clips = [{
+        id: "clip_edit_mm", rank: 1, title: `${proj.video_name} (editado)`,
+        start: 0, end: dur, duration: dur, rate: 0, clip_type: "Edición Directa",
+        hook: "", reason: "Clip cargado desde navegador", alt_title: "", tags: ["Editado"],
+        big_caption: "", exported_path: "",
+        settings: {
+          modo: "gameplay", cam_pos: "top", split_ratio: 0.333,
+          blur_sigma: 24, blur_zoom: 1.0, blur_dim: -0.18,
+          cam_crop: camDef, game_crop: `${vw}:${vh}:0:0`,
+          estilo: state.estiloDefecto || "dinamico", subtitulos: false,
+          sub_margin_v: 280, sub_margin_l: 60, sub_margin_r: 60,
+        },
+        multimedia: { text_behind: false, music: null, images: [], titles: [], sfx: [], zooms: [], intro: null, outro: null, smart_overlays: [], motion_graphics: [], hooks_mixtos: [], hook_clip: null, storyboard: [] },
+      }];
+      proj.transcript = proj.transcript || [];
+    } else {
+      proj.solo_multimedia = false;
+    }
+    aplicarProyectoCargado(proj);
+    cerrarModal("modalVideo");
+  } catch (e) {
+    mostrarErrorModal(e.message || "Error subiendo archivo.");
+  } finally {
+    if (wrap) setTimeout(() => { wrap.classList.add("hidden"); wrap.classList.remove("flex"); }, 1200);
+  }
+}
+
 async function elegirVideo() {
   mostrarErrorModal("");
+  if (state.headless) {
+    abrirSelectorArchivoNavegador(false);
+    return;
+  }
   const res = await fetch("/api/elegir-video");
   const data = await res.json();
+  if (data.headless) {
+    state.headless = true;
+    abrirSelectorArchivoNavegador(false);
+    return;
+  }
   if (data.cancelado) return;
   if (!data.ok) {
     mostrarErrorModal(data.error || "Error seleccionando video.");
@@ -370,8 +641,17 @@ async function elegirVideo() {
 
 async function elegirClipYaRecortado() {
   mostrarErrorModal("");
+  if (state.headless) {
+    abrirSelectorArchivoNavegador(true);
+    return;
+  }
   const pick = await fetch("/api/elegir-archivo?tipo=clip");
   const pData = await pick.json();
+  if (pData.headless) {
+    state.headless = true;
+    abrirSelectorArchivoNavegador(true);
+    return;
+  }
   if (pData.cancelado) return;
   if (!pData.ok) {
     mostrarErrorModal(pData.error || "Error seleccionando clip.");
@@ -390,6 +670,9 @@ async function elegirClipYaRecortado() {
   const proj = data.project;
   proj.solo_multimedia = true;
   const dur = Math.max(1, Math.round((proj.video_meta && proj.video_meta.duration) || 30));
+  const vw = Number((proj.video_meta && proj.video_meta.width) || state.videoW || 1080);
+  const vh = Number((proj.video_meta && proj.video_meta.height) || state.videoH || 1920);
+  const camDef = `${Math.max(80, Math.round(vw * 0.32))}:${Math.max(80, Math.round(vh * 0.34))}:${Math.round(vw * 0.02)}:${Math.round(vh * 0.56)}`;
   proj.clips = [{
     id: "clip_edit_mm",
     rank: 1,
@@ -400,7 +683,7 @@ async function elegirClipYaRecortado() {
     rate: 0,
     tags: ["Post-producción"],
     exported_path: "",
-    settings: { ...construirDefaultSettings(), modo: "gameplay", subtitulos: false },
+    settings: { ...construirDefaultSettings(), modo: "gameplay", subtitulos: false, game_crop: `${vw}:${vh}:0:0`, cam_crop: camDef },
     multimedia: { images: [], titles: [], music: null, sfx: [], orig_volume: 1.0 },
   }];
   aplicarProyectoCargado(proj);
@@ -459,6 +742,13 @@ function aplicarProyectoCargado(project) {
       if (videoEl.duration && Number.isFinite(videoEl.duration)) {
         state.videoDuration = videoEl.duration;
       }
+      state.gameBox = clampCropBox(state.gameBox);
+      state.camBox = clampCropBox(state.camBox);
+      const gIn = document.getElementById("gameCropInput");
+      const cIn = document.getElementById("camCropInput");
+      if (gIn) gIn.value = boxToCropStr(state.gameBox);
+      if (cIn) cIn.value = boxToCropStr(state.camBox);
+      requestAnimationFrame(ajustarProporcionesStage);
       actualizarLimitesTimeline();
       irInicioClip();
     } else {
@@ -498,10 +788,41 @@ function aplicarProyectoCargado(project) {
   renderListaClips();
   seleccionarClip(project.clips[0].id);
   renderRecapWorkspace();
+  if (state.appMode !== "recap") {
+    cambiarModoVistaCentral("both");
+  }
+}
+
+function clampCropBox(box) {
+  const vw = Math.max(160, Number(state.videoW) || 1920);
+  const vh = Math.max(160, Number(state.videoH) || 1080);
+  if (!box || Number(box.w) > vw * 1.15 || Number(box.h) > vh * 1.15) {
+    return {
+      x: 0,
+      y: 0,
+      w: Math.min(vw, Math.max(80, Math.round(Number((box && box.w) || vw)))),
+      h: Math.min(vh, Math.max(80, Math.round(Number((box && box.h) || vh)))),
+    };
+  }
+  const minSz = Math.min(80, vw, vh);
+  let x = Math.max(0, Math.min(vw - minSz, Math.round(Number(box.x) || 0)));
+  let y = Math.max(0, Math.min(vh - minSz, Math.round(Number(box.y) || 0)));
+  let w = Math.max(minSz, Math.min(vw - x, Math.round(Number(box.w) || vw)));
+  let h = Math.max(minSz, Math.min(vh - y, Math.round(Number(box.h) || vh)));
+  return { x, y, w, h };
 }
 
 function construirDefaultSettings() {
   const def = state.perfiles.Default || {};
+  const vw = Math.max(160, Number(state.videoW) || 1920);
+  const vh = Math.max(160, Number(state.videoH) || 1080);
+  const gBox = clampCropBox(parseCropStr(def.game_crop, { x: 0, y: 0, w: vw, h: vh }));
+  const cBox = clampCropBox(parseCropStr(def.cam_crop, {
+    x: Math.round(vw * 0.01),
+    y: Math.round(vh * 0.58),
+    w: Math.round(vw * 0.31),
+    h: Math.round(vh * 0.38),
+  }));
   return {
     modo: def.modo || "split",
     cam_pos: def.cam_pos || "top",
@@ -509,10 +830,12 @@ function construirDefaultSettings() {
     blur_sigma: def.blur_sigma ?? 24,
     blur_zoom: def.blur_zoom ?? 1.0,
     blur_dim: def.blur_dim ?? -0.18,
-    cam_crop: def.cam_crop || "600:410:12:632",
-    game_crop: def.game_crop || `${state.videoW}:${state.videoH}:0:0`,
+    cam_crop: boxToCropStr(cBox),
+    game_crop: boxToCropStr(gBox),
     estilo: state.estiloDefecto || "dinamico",
     subtitulos: true,
+    multi_voice: Boolean(def.multi_voice),
+    speaker_styles: def.speaker_styles || defaultSpeakerStyles(),
     sub_margin_v: def.sub_margin_v ?? 280,
     sub_margin_l: def.sub_margin_l ?? 60,
     sub_margin_r: def.sub_margin_r ?? 60,
@@ -642,8 +965,8 @@ function seleccionarClip(clipId) {
   document.getElementById("subMarginL").value = s.sub_margin_l ?? 60;
   document.getElementById("subMarginR").value = s.sub_margin_r ?? 60;
 
-  state.camBox = parseCropStr(s.cam_crop, { x: 12, y: 632, w: 600, h: 410 });
-  state.gameBox = parseCropStr(s.game_crop, { x: 0, y: 0, w: state.videoW, h: state.videoH });
+  state.camBox = clampCropBox(parseCropStr(s.cam_crop, { x: 12, y: 632, w: 600, h: 410 }));
+  state.gameBox = clampCropBox(parseCropStr(s.game_crop, { x: 0, y: 0, w: state.videoW, h: state.videoH }));
   document.getElementById("camCropInput").value = boxToCropStr(state.camBox);
   document.getElementById("gameCropInput").value = boxToCropStr(state.gameBox);
 
@@ -651,6 +974,9 @@ function seleccionarClip(clipId) {
   actualizarEtiquetasSubArea();
   renderCatalogoEstilos();
   cargarPropiedadesEstiloEnEditor(currentStyleId());
+  const chkMV = document.getElementById("checkMultiVoice");
+  if (chkMV) chkMV.checked = Boolean(s.multi_voice);
+  renderMultiVoiceControls();
 
   sincronizarSlidersTiempo(clip.start, clip.end);
   irInicioClip();
@@ -676,7 +1002,8 @@ function actualizarFichaEditorial(clip) {
   const altRow = document.getElementById("edAltTitleRow");
   if (clip.alt_title) {
     altRow.style.display = "flex";
-    document.getElementById("edAltTitleText").textContent = `Alt: ${clip.alt_title}`;
+    const scoreTag = clip.title_score ? `vidIQ ${clip.title_score}/100` : "Alt";
+    document.getElementById("edAltTitleText").textContent = `${scoreTag} · Alt: ${clip.alt_title}`;
   } else {
     altRow.style.display = "none";
   }
@@ -746,20 +1073,173 @@ function abrirResumenEditorial() {
   abrirModal("modalResumenEditorial");
 }
 
-function actualizarLimitesTimeline() {
-  const maxS = Math.max(MIN_CLIP_SEG, Math.floor(state.videoDuration));
-  document.getElementById("sliderInicio").max = String(maxS);
-  document.getElementById("sliderFin").max = String(maxS);
-  document.getElementById("sliderDesplazar").max = String(maxS);
+function getVodViewportBounds() {
+  const maxS = Math.max(MIN_CLIP_SEG, Math.floor(state.videoDuration || 60));
+  const spanReq = Number(state.vodZoomSpanSec || 0);
+  if (!spanReq || maxS <= spanReq) {
+    state.vodViewStart = 0;
+    return { vStart: 0, vEnd: maxS, span: maxS, maxS };
+  }
+  const span = Math.max(MIN_CLIP_SEG, Math.min(maxS, spanReq));
+  const vStart = Math.max(0, Math.min(maxS - span, Math.round(state.vodViewStart || 0)));
+  state.vodViewStart = vStart;
+  return { vStart, vEnd: vStart + span, span, maxS };
 }
 
-function sincronizarSlidersTiempo(inicio, fin) {
+function setVodZoomSpan(spanSec, btnEl) {
+  state.vodZoomSpanSec = Number(spanSec || 0);
+  document.querySelectorAll(".vod-zoom-chip").forEach((b) => b.classList.remove("active"));
+  if (btnEl) {
+    btnEl.classList.add("active");
+  } else {
+    const mapBtn = { 0: "btnVodZoomAll", 7200: "btnVodZoom2h", 3600: "btnVodZoom1h", 900: "btnVodZoom15m" };
+    document.getElementById(mapBtn[state.vodZoomSpanSec] || "btnVodZoomAll")?.classList.add("active");
+  }
+  const clip = activeClip();
+  const videoEl = document.getElementById("videoSource");
+  const curT = (state.browserPlayable && videoEl && videoEl.readyState >= 1)
+    ? videoEl.currentTime
+    : (clip ? (clip.start + clip.end) * 0.5 : 0);
+  if (state.vodZoomSpanSec > 0) {
+    const maxS = Math.max(MIN_CLIP_SEG, Math.floor(state.videoDuration || 60));
+    state.vodViewStart = Math.max(0, Math.min(maxS - state.vodZoomSpanSec, Math.round(curT - state.vodZoomSpanSec * 0.5)));
+  } else {
+    state.vodViewStart = 0;
+  }
+  if (clip) {
+    sincronizarSlidersTiempo(clip.start, clip.end, false);
+  } else {
+    actualizarLimitesTimeline();
+  }
+}
+
+function panVodWindow(dir) {
+  const { vStart, span, maxS } = getVodViewportBounds();
+  if (span >= maxS) return;
+  const step = Math.max(30, Math.round(span * 0.5));
+  state.vodViewStart = Math.max(0, Math.min(maxS - span, vStart + dir * step));
+  const clip = activeClip();
+  if (clip) {
+    sincronizarSlidersTiempo(clip.start, clip.end, false);
+  } else {
+    actualizarLimitesTimeline();
+  }
+}
+
+function renderVodTickLabels(vStart, vEnd) {
+  const row = document.getElementById("vodTickLabels");
+  const winLbl = document.getElementById("vodWindowLabel");
+  if (winLbl) winLbl.textContent = `Ventana: ${fmtSeg(vStart)} – ${fmtSeg(vEnd)}`;
+  if (!row) return;
+  const spans = row.querySelectorAll("span");
+  const steps = Math.max(2, spans.length);
+  for (let idx = 0; idx < spans.length; idx++) {
+    const t = vStart + ((vEnd - vStart) * idx) / (steps - 1);
+    spans[idx].textContent = fmtSeg(Math.round(t));
+  }
+}
+
+function fijarBordeEnPlayhead(cual) {
+  const clip = activeClip();
+  if (!clip) return;
+  const videoEl = document.getElementById("videoSource");
+  const cur = (state.browserPlayable && videoEl && videoEl.readyState >= 1)
+    ? Math.round(videoEl.currentTime)
+    : Math.round(clip.start);
+  const maxS = Math.max(MIN_CLIP_SEG, Math.floor(state.videoDuration || 60));
+  const minEff = Math.min(MIN_CLIP_SEG, maxS);
+  let i = Number(clip.start);
+  let f = Number(clip.end);
+  if (cual === "start") {
+    i = Math.max(0, Math.min(maxS - minEff, cur));
+    if (f - i < minEff) f = Math.min(maxS, i + minEff);
+    if (f - i > MAX_CLIP_SEG) f = i + MAX_CLIP_SEG;
+  } else {
+    f = Math.min(maxS, Math.max(minEff, cur));
+    if (f - i < minEff) i = Math.max(0, f - minEff);
+    if (f - i > MAX_CLIP_SEG) i = f - MAX_CLIP_SEG;
+  }
+  clip.start = i;
+  clip.end = f;
+  clip.duration = f - i;
+  sincronizarSlidersTiempo(i, f);
+  renderListaClips();
+  renderListaTranscripcion();
+  programarGuardadoProyecto();
+}
+
+function setupVodPlayheadScrub() {
+  const wrap = document.getElementById("vodTrackWrap");
+  if (!wrap || wrap.dataset.scrubInit) return;
+  wrap.dataset.scrubInit = "1";
+
+  const seekFromClientX = (clientX, forceFrame = false) => {
+    const rect = wrap.getBoundingClientRect();
+    const pct = Math.max(0, Math.min(1, (clientX - rect.left) / Math.max(1, rect.width)));
+    const { vStart, vEnd } = getVodViewportBounds();
+    const targetSec = vStart + pct * (vEnd - vStart);
+    const videoEl = document.getElementById("videoSource");
+    if (state.browserPlayable && videoEl && videoEl.readyState >= 1) {
+      videoEl.currentTime = Math.max(0, Math.min(state.videoDuration, targetSec));
+    } else if (forceFrame) {
+      cargarFrameActual(targetSec);
+    }
+    const ph = document.getElementById("playheadLine");
+    if (ph) ph.style.left = `${(pct * 100).toFixed(2)}%`;
+  };
+
+  wrap.addEventListener("mousedown", (e) => {
+    // Si hace clic directo en un thumb de sliderInicio/sliderFin, respetar ajuste de borde
+    const isThumb = (e.target && (e.target.id === "sliderInicio" || e.target.id === "sliderFin"));
+    if (isThumb) return;
+    e.preventDefault();
+    seekFromClientX(e.clientX, false);
+    const onMove = (ev) => seekFromClientX(ev.clientX, false);
+    const onUp = (ev) => {
+      seekFromClientX(ev.clientX, true);
+      window.removeEventListener("mousemove", onMove);
+      window.removeEventListener("mouseup", onUp);
+    };
+    window.addEventListener("mousemove", onMove);
+    window.addEventListener("mouseup", onUp);
+  });
+}
+
+function actualizarLimitesTimeline() {
+  const { vStart, vEnd, maxS } = getVodViewportBounds();
+  const slI = document.getElementById("sliderInicio");
+  const slF = document.getElementById("sliderFin");
+  const slPan = document.getElementById("sliderDesplazar");
+  if (slI) { slI.min = String(vStart); slI.max = String(vEnd); }
+  if (slF) { slF.min = String(vStart); slF.max = String(vEnd); }
+  if (slPan) { slPan.max = String(maxS); }
+  renderVodTickLabels(vStart, vEnd);
+}
+
+function sincronizarSlidersTiempo(inicio, fin, autoFocusWindow = true) {
   const maxS = Math.max(MIN_CLIP_SEG, Math.floor(state.videoDuration));
   const i = Math.max(0, Math.min(Math.round(inicio), Math.max(0, maxS - 10)));
   const f = Math.max(i + Math.min(MIN_CLIP_SEG, maxS), Math.min(maxS, Math.round(fin)));
 
-  document.getElementById("sliderInicio").value = String(i);
-  document.getElementById("sliderFin").value = String(f);
+  if (autoFocusWindow && state.vodZoomSpanSec > 0 && maxS > state.vodZoomSpanSec) {
+    const curBounds = getVodViewportBounds();
+    if (i < curBounds.vStart || f > curBounds.vEnd) {
+      state.vodViewStart = Math.max(0, Math.min(maxS - state.vodZoomSpanSec, Math.round((i + f) * 0.5 - state.vodZoomSpanSec * 0.5)));
+    }
+  }
+  const { vStart, vEnd, span } = getVodViewportBounds();
+  const slI = document.getElementById("sliderInicio");
+  const slF = document.getElementById("sliderFin");
+  if (slI) {
+    slI.min = String(vStart);
+    slI.max = String(vEnd);
+    slI.value = String(Math.max(vStart, Math.min(vEnd, i)));
+  }
+  if (slF) {
+    slF.min = String(vStart);
+    slF.max = String(vEnd);
+    slF.value = String(Math.max(vStart, Math.min(vEnd, f)));
+  }
   document.getElementById("inputInicio").value = fmtSeg(i);
   document.getElementById("inputFin").value = fmtSeg(f);
 
@@ -771,11 +1251,12 @@ function sincronizarSlidersTiempo(inicio, fin) {
   slPan.max = String(Math.max(0, maxS - dur));
   slPan.value = String(i);
 
-  const pctStart = (i / maxS) * 100;
-  const pctWidth = ((f - i) / maxS) * 100;
+  const pctStart = Math.max(0, Math.min(100, ((i - vStart) / Math.max(1, span)) * 100));
+  const pctEnd = Math.max(0, Math.min(100, ((f - vStart) / Math.max(1, span)) * 100));
   const bloque = document.getElementById("rangoActivo");
   bloque.style.left = `${pctStart}%`;
-  bloque.style.width = `${Math.max(0.5, pctWidth)}%`;
+  bloque.style.width = `${Math.max(0.5, pctEnd - pctStart)}%`;
+  renderVodTickLabels(vStart, vEnd);
 }
 
 function onSliderCambio(cual) {
@@ -960,8 +1441,10 @@ function onCambioEncuadre() {
 }
 
 function onInputCropManual() {
-  state.camBox = parseCropStr(document.getElementById("camCropInput").value, state.camBox);
-  state.gameBox = parseCropStr(document.getElementById("gameCropInput").value, state.gameBox);
+  state.camBox = clampCropBox(parseCropStr(document.getElementById("camCropInput").value, state.camBox));
+  state.gameBox = clampCropBox(parseCropStr(document.getElementById("gameCropInput").value, state.gameBox));
+  document.getElementById("camCropInput").value = boxToCropStr(state.camBox);
+  document.getElementById("gameCropInput").value = boxToCropStr(state.gameBox);
   const clip = activeClip();
   if (clip) {
     clip.settings.cam_crop = boxToCropStr(state.camBox);
@@ -974,6 +1457,126 @@ function onCambioSubtitulos() {
   const clip = activeClip();
   if (!clip) return;
   clip.settings.subtitulos = document.getElementById("checkSubtitulos").checked;
+  programarGuardadoProyecto();
+}
+
+function ensureSpeakerStyles(settings) {
+  if (!settings.speaker_styles || typeof settings.speaker_styles !== "object") {
+    settings.speaker_styles = defaultSpeakerStyles();
+  }
+  for (let i = 0; i < 4; i++) {
+    if (!settings.speaker_styles[i]) {
+      settings.speaker_styles[i] = { color: DEFAULT_VOICE_COLORS[i], font: "" };
+    }
+  }
+  return settings.speaker_styles;
+}
+
+function onToggleMultiVoice() {
+  const clip = activeClip();
+  if (!clip) return;
+  clip.settings.multi_voice = Boolean(document.getElementById("checkMultiVoice")?.checked);
+  ensureSpeakerStyles(clip.settings);
+  renderMultiVoiceControls();
+  programarGuardadoProyecto();
+}
+
+function onEditarSpeakerStyle(spkIdx, campo, val) {
+  const clip = activeClip();
+  if (!clip) return;
+  const st = ensureSpeakerStyles(clip.settings);
+  st[spkIdx] = st[spkIdx] || { color: DEFAULT_VOICE_COLORS[spkIdx], font: "" };
+  st[spkIdx][campo] = val;
+  programarGuardadoProyecto();
+}
+
+function renderMultiVoiceControls() {
+  const grid = document.getElementById("multiVoiceGrid");
+  const badge = document.getElementById("badgeVocesDetectadas");
+  if (!grid) return;
+  const clip = activeClip();
+  if (!clip || !clip.settings || !clip.settings.multi_voice) {
+    grid.innerHTML = "";
+    if (badge) badge.textContent = "";
+    return;
+  }
+  const st = ensureSpeakerStyles(clip.settings);
+  const segs = obtenerSegmentosDelClip();
+  const distinct = new Set(segs.map((sg) => Number(sg.speaker || 0)));
+  if (badge) {
+    badge.textContent = segs.length
+      ? `${Math.max(1, distinct.size)} voz(ces) asignadas en este clip (editable en Guion)`
+      : "Pulsa 'Detectar voces (IA)' para identificar hablantes.";
+  }
+
+  grid.innerHTML = "";
+  const fontOpts = [`<option value="">Misma del estilo</option>`]
+    .concat(FUENTES_CATALOGO.map((f) => `<option value="${escapeAttr(f)}">${escapeHtml(f)}</option>`))
+    .join("");
+  for (let i = 0; i < 4; i++) {
+    const cfg = st[i] || { color: DEFAULT_VOICE_COLORS[i], font: "" };
+    const row = document.createElement("div");
+    row.className = "flex items-center gap-1.5 text-[11px]";
+    row.innerHTML = `
+      <span class="font-bold w-11 shrink-0" style="color:${escapeAttr(cfg.color)};">Voz ${i + 1}</span>
+      <input type="color" value="${escapeAttr(cfg.color || DEFAULT_VOICE_COLORS[i])}" style="width:28px; height:24px; padding:0;" oninput="onEditarSpeakerStyle(${i}, 'color', this.value)" />
+      <select class="flex-1 text-[11px]" onchange="onEditarSpeakerStyle(${i}, 'font', this.value)">${fontOpts}</select>
+    `;
+    const sel = row.querySelector("select");
+    if (sel) sel.value = cfg.font || "";
+    grid.appendChild(row);
+  }
+}
+
+async function detectarVocesClip() {
+  const clip = activeClip();
+  if (!state.project || !clip) return;
+  const btn = document.getElementById("btnDetectarVoces");
+  const badge = document.getElementById("badgeVocesDetectadas");
+  if (btn) btn.disabled = true;
+  if (badge) badge.textContent = "Analizando huellas vocales...";
+  try {
+    const res = await fetch("/api/clip/detectar-voces", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        project_id: state.project.id,
+        clip_id: clip.id,
+        video_path: state.project.video_path,
+        start: clip.start,
+        end: clip.end,
+        pista: Number(document.getElementById("pistaAudio")?.value) || 0,
+        idioma: document.getElementById("idiomaClip")?.value || "es",
+        transcript: state.project.transcript || [],
+      }),
+    });
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.error || "No se pudieron detectar voces");
+    if (Array.isArray(data.transcript)) {
+      state.project.transcript = data.transcript;
+    }
+    clip.settings.multi_voice = true;
+    const chkMV = document.getElementById("checkMultiVoice");
+    if (chkMV) chkMV.checked = true;
+    ensureSpeakerStyles(clip.settings);
+    renderMultiVoiceControls();
+    renderListaTranscripcion();
+    if (badge) badge.textContent = `✓ ${data.num_speakers || 1} voz(ces) distintas detectadas.`;
+    programarGuardadoProyecto();
+  } catch (e) {
+    alert(e.message);
+  } finally {
+    if (btn) btn.disabled = false;
+    if (btnRemix) btnRemix.disabled = false;
+  }
+}
+
+function cambiarSpeakerSeg(segId, spkVal) {
+  const seg = (state.project && state.project.transcript || []).find((s) => s.id === segId);
+  if (!seg) return;
+  seg.speaker = Math.max(0, Math.min(3, Number(spkVal) || 0));
+  renderMultiVoiceControls();
+  renderListaTranscripcion();
   programarGuardadoProyecto();
 }
 
@@ -996,14 +1599,17 @@ function onCambioAreaSub() {
 function renderCatalogoEstilos() {
   const cont = document.getElementById("catalogoEstilos");
   const activo = currentStyleId();
+  const isFree = Boolean(state.user?.plan?.id === "free");
+  const freeStyles = state.user?.plan?.allowed_sub_styles || ["dinamico", "limpio", "caja"];
   cont.innerHTML = "";
   ESTILOS_CATALOGO.forEach((st) => {
     const props = getEffectiveStyleProps(st.id);
+    const locked = isFree && !freeStyles.includes(st.id);
     const btn = document.createElement("button");
-    btn.className = "style-pill" + (st.id === activo ? " active" : "");
+    btn.className = "style-pill" + (st.id === activo ? " active" : "") + (locked ? " opacity-55" : "");
     btn.onclick = () => seleccionarEstiloSub(st.id);
     btn.innerHTML = `
-      <div class="style-pill-name" style="color:${props.color};">${escapeHtml(st.nombre)}</div>
+      <div class="style-pill-name" style="color:${props.color};">${escapeHtml(st.nombre)}${locked ? ' <span class="text-[9px] text-primary">🔒 Pro</span>' : ""}</div>
       <div class="style-pill-desc">${escapeHtml(st.desc)}</div>
     `;
     cont.appendChild(btn);
@@ -1011,6 +1617,13 @@ function renderCatalogoEstilos() {
 }
 
 function seleccionarEstiloSub(styleId) {
+  const isFree = Boolean(state.user?.plan?.id === "free");
+  const freeStyles = state.user?.plan?.allowed_sub_styles || ["dinamico", "limpio", "caja"];
+  if (isFree && !freeStyles.includes(styleId)) {
+    abrirModalCuenta();
+    _showStatusBox("cuentaLinkMsg", `El estilo "${styleId}" está disponible en Plan Plus o Pro.`, true);
+    return;
+  }
   const clip = activeClip();
   if (clip) {
     clip.settings.estilo = styleId;
@@ -1189,9 +1802,17 @@ function renderListaTranscripcion() {
       </span>
     `).join("");
 
+    const spk = Math.max(0, Math.min(3, Number(seg.speaker || 0)));
+    const spkCol = DEFAULT_VOICE_COLORS[spk] || "#ffffff";
     item.innerHTML = `
       <div class="seg-head">
         <span class="seg-time-badge" onclick="saltarATiempoExacto(${seg.start})">${fmtSegDec(seg.start)} → ${fmtSegDec(seg.end)}</span>
+        <select onchange="cambiarSpeakerSeg(${seg.id}, this.value)" style="width:auto; padding:1px 4px; font-size:10px; color:${spkCol}; font-weight:700;" title="Hablante asignado">
+          <option value="0" ${spk === 0 ? "selected" : ""}>Voz 1</option>
+          <option value="1" ${spk === 1 ? "selected" : ""}>Voz 2</option>
+          <option value="2" ${spk === 2 ? "selected" : ""}>Voz 3</option>
+          <option value="3" ${spk === 3 ? "selected" : ""}>Voz 4</option>
+        </select>
         <div style="display:flex; gap:4px; align-items:center;">
           <input type="number" step="0.1" value="${Number(seg.start).toFixed(2)}" style="width:62px; padding:2px 4px;" onchange="editarTiempoSeg(${seg.id}, 'start', this.value)" />
           <input type="number" step="0.1" value="${Number(seg.end).toFixed(2)}" style="width:62px; padding:2px 4px;" onchange="editarTiempoSeg(${seg.id}, 'end', this.value)" />
@@ -1307,6 +1928,8 @@ async function iniciarAnalisisViral() {
       max_dur: MAX_CLIP_SEG,
       whisper_model: document.getElementById("anaWhisperModel").value,
       idioma: document.getElementById("anaIdioma").value,
+      pista_audio: Number(document.getElementById("anaPistaAudio")?.value) || 0,
+      pista_juego: document.getElementById("anaPistaJuego")?.value || "auto",
       game_profile_id: document.getElementById("anaGameProfile")?.value || "auto",
     }),
   });
@@ -1316,14 +1939,16 @@ async function iniciarAnalisisViral() {
     document.getElementById("msgProgresoAnalisis").textContent = data.error || "No se pudo iniciar.";
     return;
   }
-  monitorearAnalisis();
+  monitorearAnalisis(data.job_id || "");
 }
 
-function monitorearAnalisis() {
+function monitorearAnalisis(jobId = "") {
   if (state.analysisPoller) clearInterval(state.analysisPoller);
   state.analysisPoller = setInterval(async () => {
-    const res = await fetch("/api/analisis-estado");
-    const st = await res.json();
+    const endpoint = jobId ? `/api/jobs/${encodeURIComponent(jobId)}` : "/api/analisis-estado";
+    const res = await fetch(endpoint);
+    const raw = await res.json();
+    const st = raw.job ? { ...raw.job, project: raw.project } : raw;
     document.getElementById("wrapProgresoAnalisis").style.display = "block";
     document.getElementById("fillProgresoAnalisis").style.width = `${st.progress || 0}%`;
     document.getElementById("msgProgresoAnalisis").textContent = st.message || "";
@@ -1342,13 +1967,15 @@ function monitorearAnalisis() {
 }
 
 /* Generación del clip seleccionado (1 clip a la vez) */
-async function generarClipActual() {
+async function generarClipActual(dlOpts = null) {
   const clip = activeClip();
-  if (!state.project || !clip) return;
+  if (!state.project || !clip) return { ok: false, error: "Sin clip seleccionado" };
   const s = clip.settings;
   const btn = document.getElementById("btnGenerar");
   btn.disabled = true;
-  document.getElementById("logRender").textContent = "Iniciando renderizado 1080×1920...\n";
+  const resTarget = (dlOpts && dlOpts.resolution) || "1080p";
+  const fpsTarget = (dlOpts && dlOpts.fps) ? Number(dlOpts.fps) : null;
+  document.getElementById("logRender").textContent = `Iniciando renderizado ${resTarget}...\n`;
 
   const transClip = obtenerSegmentosDelClip();
   const payload = {
@@ -1369,7 +1996,11 @@ async function generarClipActual() {
     cam_crop: boxToCropStr(state.camBox),
     game_crop: boxToCropStr(state.gameBox),
     estilo: s.estilo,
-    estilo_custom: getEffectiveStyleProps(s.estilo),
+    estilo_custom: {
+      ...getEffectiveStyleProps(s.estilo),
+      multi_voice: Boolean(s.multi_voice),
+      speaker_styles: s.speaker_styles || defaultSpeakerStyles(),
+    },
     subtitulos: s.subtitulos !== false,
     sub_margin_v: s.sub_margin_v,
     sub_margin_l: s.sub_margin_l,
@@ -1377,6 +2008,8 @@ async function generarClipActual() {
     transcripcion: transClip,
     multimedia: clip.multimedia || null,
     solo_multimedia: Boolean(state.project && state.project.solo_multimedia),
+    resolution: resTarget,
+    fps: fpsTarget,
   };
 
   const res = await fetch("/api/generar", {
@@ -1388,27 +2021,40 @@ async function generarClipActual() {
   if (!data.ok) {
     btn.disabled = false;
     document.getElementById("logRender").textContent = data.error || "Error lanzando render.";
-    return;
+    if (data.upgrade_required) alert(data.error);
+    return { ok: false, error: data.error || "Error lanzando render." };
   }
 
-  if (state.renderPoller) clearInterval(state.renderPoller);
-  state.renderPoller = setInterval(async () => {
-    const r = await fetch("/api/estado");
-    const st = await r.json();
-    const logEl = document.getElementById("logRender");
-    logEl.textContent = st.log || "";
-    logEl.scrollTop = logEl.scrollHeight;
-    if (!st.running) {
-      clearInterval(state.renderPoller);
-      state.renderPoller = null;
-      btn.disabled = false;
-      if (!st.error && st.ultima_salida) {
-        clip.exported_path = st.ultima_salida;
-        document.getElementById("salidaLinkBox").textContent = `Clip guardado: ${st.ultima_salida}`;
-        renderListaClips();
+  return await new Promise((resolve) => {
+    if (state.renderPoller) clearInterval(state.renderPoller);
+    const jobId = data.job_id || "";
+    state.renderPoller = setInterval(async () => {
+      const r = await fetch(jobId ? `/api/jobs/${encodeURIComponent(jobId)}` : "/api/estado");
+      const raw = await r.json();
+      const st = raw.job ? {
+        running: raw.job.running,
+        log: `${raw.job.message || "Procesando..."} (${raw.job.progress || 0}%)`,
+        error: raw.job.error,
+        ultima_salida: (raw.job.result && raw.job.result.ultima_salida) || "",
+      } : raw;
+      const logEl = document.getElementById("logRender");
+      logEl.textContent = st.log || "";
+      logEl.scrollTop = logEl.scrollHeight;
+      if (!st.running) {
+        clearInterval(state.renderPoller);
+        state.renderPoller = null;
+        btn.disabled = false;
+        if (!st.error && st.ultima_salida) {
+          clip.exported_path = st.ultima_salida;
+          document.getElementById("salidaLinkBox").textContent = `Clip guardado: ${st.ultima_salida}`;
+          renderListaClips();
+          resolve({ ok: true, path: st.ultima_salida });
+        } else {
+          resolve({ ok: false, error: st.error || "Falló la exportación." });
+        }
       }
-    }
-  }, 1000);
+    }, 1000);
+  });
 }
 
 async function abrirCarpetaSalida() {
@@ -1466,8 +2112,12 @@ function actualizarPlayhead() {
   }
 
   const cur = (state.browserPlayable && videoEl.readyState >= 1) ? videoEl.currentTime : clip.start;
-  const maxS = Math.max(1, state.videoDuration);
-  document.getElementById("playheadLine").style.left = `${Math.min(100, (cur / maxS) * 100)}%`;
+  const { vStart, span } = getVodViewportBounds();
+  const phEl = document.getElementById("playheadLine");
+  if (phEl) {
+    const pctPh = Math.max(0, Math.min(100, ((cur - vStart) / Math.max(1, span)) * 100));
+    phEl.style.left = `${pctPh}%`;
+  }
 
   const relCur = Math.max(0, cur - clip.start);
   const clipDur = Math.max(1, clip.end - clip.start);
@@ -1507,10 +2157,12 @@ function obtenerFuenteVisual() {
 }
 
 function drawCover(ctx, src, box, dx, dy, dw, dh) {
-  const sx = Math.max(0, Math.min(src.w - 1, box.x));
-  const sy = Math.max(0, Math.min(src.h - 1, box.y));
-  const sw = Math.max(10, Math.min(src.w - sx, box.w));
-  const sh = Math.max(10, Math.min(src.h - sy, box.h));
+  const scaleX = src.w / Math.max(1, state.videoW || src.w);
+  const scaleY = src.h / Math.max(1, state.videoH || src.h);
+  const sx = Math.max(0, Math.min(src.w - 1, box.x * scaleX));
+  const sy = Math.max(0, Math.min(src.h - 1, box.y * scaleY));
+  const sw = Math.max(10, Math.min(src.w - sx, box.w * scaleX));
+  const sh = Math.max(10, Math.min(src.h - sy, box.h * scaleY));
 
   const targetRatio = dw / dh;
   const srcRatio = sw / sh;
@@ -1563,7 +2215,7 @@ function obtenerBloqueSubActual(tAbs) {
       const cs = chunk[0].start;
       const ce = chunk[chunk.length - 1].end;
       if (tAbs >= cs && tAbs <= ce + 0.08) {
-        return { chunk, cs, ce };
+        return { chunk, cs, ce, speaker: Math.max(0, Math.min(3, Number(seg.speaker || 0))) };
       }
     }
   }
@@ -1930,11 +2582,16 @@ function dibujarPreview916() {
     const activeBlk = obtenerBloqueSubActual(tAbs);
     const props = getEffectiveStyleProps(currentStyleId());
     const styleId = currentStyleId();
+    const spkId = activeBlk ? (activeBlk.speaker || 0) : 0;
+    const useMultiVoice = Boolean(s.multi_voice);
+    const spkCfg = useMultiVoice ? ((s.speaker_styles && s.speaker_styles[spkId]) || { color: DEFAULT_VOICE_COLORS[spkId], font: "" }) : null;
+    const effFont = (spkCfg && spkCfg.font) ? spkCfg.font : props.fuente;
+    const effBaseColor = (spkCfg && spkCfg.color) ? spkCfg.color : props.color;
 
     const fontSize = Math.max(11, Math.round((props.tamano * cw) / 1080));
     const weight = props.negrita !== false ? "900" : "400";
     const italicPref = (styleId === "storytelling" || props.italica) ? "italic " : "";
-    ctx.font = `${italicPref}${weight} ${fontSize}px "${props.fuente}", Arial, sans-serif`;
+    ctx.font = `${italicPref}${weight} ${fontSize}px "${effFont}", Arial, sans-serif`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
 
@@ -1956,8 +2613,8 @@ function dibujarPreview916() {
     const cy = box.y + box.h / 2;
     const cx = box.x + box.w / 2;
 
-    if (styleId === "caja" || (props.fondo_opacidad || 0) > 0) {
-      const op = styleId === "caja" && !props.fondo_opacidad ? 0.8 : (props.fondo_opacidad || 0) / 100;
+    if (styleId === "caja" || styleId === "podcast_pro" || (props.fondo_opacidad || 0) > 0) {
+      const op = (styleId === "caja" || styleId === "podcast_pro") && !props.fondo_opacidad ? 0.8 : (props.fondo_opacidad || 0) / 100;
       const metrics = ctx.measureText(lineStr);
       const pw = Math.min(box.w, metrics.width + 20);
       const ph = fontSize + 14;
@@ -1970,7 +2627,7 @@ function dibujarPreview916() {
       ctx.restore();
     }
 
-    // Dibujar palabra por palabra para soportar Hormozi / Karaoke en tiempo real
+    // Dibujar palabra por palabra con soporte para estilos dinámicos y múltiples voces
     const totalW = ctx.measureText(lineStr).width;
     let cursorX = cx - Math.min(box.w - 12, totalW) / 2;
     const scaleDown = totalW > box.w - 12 ? (box.w - 12) / totalW : 1;
@@ -1978,30 +2635,54 @@ function dibujarPreview916() {
     ctx.save();
     ctx.translate(cx, cy);
     ctx.scale(scaleDown, scaleDown);
+    if (styleId === "mrbeast_bold") {
+      ctx.rotate(-0.045);
+    } else if (styleId === "comic_slam") {
+      ctx.rotate(-0.03);
+    }
     ctx.translate(-cx, -cy);
 
     const spaceW = ctx.measureText(" ").width;
     cursorX = cx - totalW / 2;
+    const waveCols = ["#38bdf8", "#f472b6", "#4edea3", "#facc15"];
+    const dynWordStyles = new Set([
+      "hormozi", "storytelling", "editorial", "marca", "bounce_pop", "zoom_punch",
+      "glitch_cyber", "wave_rgb", "highlight_pill", "mrbeast_bold", "arcade_pixel",
+      "comic_slam", "podcast_pro",
+    ]);
 
-    textWords.forEach((w) => {
+    textWords.forEach((w, wIdx) => {
       const ww = ctx.measureText(w.txt).width;
       const wx = cursorX + ww / 2;
       const isActive = activeBlk ? (tAbs >= w.start && tAbs <= w.end) : (w.txt === "PREVIA");
       const isPassed = activeBlk ? (tAbs >= w.start) : true;
 
-      let fill = props.color;
-      if ((styleId === "hormozi" || styleId === "storytelling" || styleId === "editorial" || styleId === "marca") && isActive) {
-        fill = props.color_activo || "#22d3ee";
+      let fill = effBaseColor;
+      if (dynWordStyles.has(styleId) && isActive) {
+        fill = styleId === "wave_rgb" ? waveCols[wIdx % waveCols.length] : (props.color_activo || "#22d3ee");
       }
       if (styleId === "karaoke" && isPassed) fill = props.color_activo || "#ffffff";
 
+      ctx.save();
+      if (isActive && dynWordStyles.has(styleId)) {
+        const wScale = styleId === "zoom_punch" ? 1.18 : (styleId === "bounce_pop" ? 1.15 : 1.10);
+        ctx.translate(wx, cy);
+        ctx.scale(wScale, wScale);
+        if (styleId === "glitch_cyber") ctx.rotate(wIdx % 2 === 0 ? 0.05 : -0.05);
+        ctx.translate(-wx, -cy);
+      } else if (styleId === "horror_shake") {
+        const shake = Math.sin(performance.now() * 0.03 + wIdx) * 1.6;
+        ctx.translate(shake, 0);
+      }
+
       ctx.lineWidth = Math.max(1, (props.contorno * cw) / 540);
-      ctx.strokeStyle = (styleId === "storytelling" && isActive) ? "#450a0a" : "#000000";
-      ctx.shadowColor = (styleId === "storytelling" && isActive) ? "#ef4444" : "rgba(0,0,0,0.8)";
-      ctx.shadowBlur = (styleId === "storytelling" && isActive) ? 14 : (props.sombra || 0);
+      ctx.strokeStyle = (styleId === "storytelling" && isActive) ? "#450a0a" : (styleId === "highlight_pill" && isActive ? "#059669" : "#000000");
+      ctx.shadowColor = (styleId === "storytelling" && isActive) ? "#ef4444" : ((styleId === "highlight_pill" && isActive) ? "#4edea3" : "rgba(0,0,0,0.8)");
+      ctx.shadowBlur = (styleId === "storytelling" || styleId === "glitch_cyber" || styleId === "highlight_pill") && isActive ? 14 : (props.sombra || 0);
       if (props.contorno > 0) ctx.strokeText(w.txt, wx, cy);
       ctx.fillStyle = fill;
       ctx.fillText(w.txt, wx, cy);
+      ctx.restore();
       cursorX += ww + spaceW;
     });
     ctx.restore();
@@ -2094,6 +2775,7 @@ function dibujarPreview916() {
     const inside = p.x >= box.x && p.x <= box.x + box.w && p.y >= box.y && p.y <= box.y + box.h;
 
     if (nearLeft || nearRight || inside) {
+      enfocarElementoInspector("_sub", 0);
       state.dragSubBox = {
         mode: nearLeft ? "left" : nearRight ? "right" : "move",
         startX: p.x,
@@ -2178,7 +2860,7 @@ function dibujarPreview916() {
   });
 })();
 
-/* Lienzo 16:9 de recorte (Cámara + Juego) */
+/* Lienzo de recorte (Cámara + Juego) */
 function dibujarLienzo169() {
   const card = document.getElementById("cardCrop169");
   if (!card.classList.contains("visible")) return;
@@ -2193,25 +2875,43 @@ function dibujarLienzo169() {
   if (src) {
     ctx.drawImage(src.el, 0, 0, cw, ch);
   }
+  state.gameBox = clampCropBox(state.gameBox);
+  state.camBox = clampCropBox(state.camBox);
   const sx = cw / Math.max(1, state.videoW);
   const sy = ch / Math.max(1, state.videoH);
 
   const drawBox = (box, color, label) => {
-    const x = box.x * sx;
-    const y = box.y * sy;
-    const w = box.w * sx;
-    const h = box.h * sy;
+    const rawX = box.x * sx;
+    const rawY = box.y * sy;
+    const rawW = box.w * sx;
+    const rawH = box.h * sy;
+    // Mantener trazo y asas siempre dentro del área visible aunque el recuadro esté en los bordes 0..videoW
+    const x = Math.max(2, Math.min(cw - 6, rawX));
+    const y = Math.max(2, Math.min(ch - 6, rawY));
+    const w = Math.max(14, Math.min(cw - x - 2, rawW - Math.max(0, x - rawX)));
+    const h = Math.max(14, Math.min(ch - y - 2, rawH - Math.max(0, y - rawY)));
+
     ctx.save();
     ctx.strokeStyle = color;
     ctx.lineWidth = 3;
     ctx.strokeRect(x, y, w, h);
+
+    const lblY = y >= 24 ? y - 22 : y + 2;
     ctx.fillStyle = color;
-    ctx.fillRect(x, Math.max(0, y - 22), 92, 22);
+    ctx.fillRect(x, lblY, Math.min(92, w), 22);
     ctx.fillStyle = "#fff";
     ctx.font = "bold 12px sans-serif";
-    ctx.fillText(label, x + 6, Math.max(15, y - 7));
+    ctx.fillText(label, x + 6, lblY + 15);
+
+    // 4 asas de esquina bien visibles dentro del marco
+    const hs = 12;
     ctx.fillStyle = color;
-    ctx.fillRect(x + w - 12, y + h - 12, 12, 12);
+    ctx.strokeStyle = "#fff";
+    ctx.lineWidth = 1.5;
+    [[x, y], [x + w - hs, y], [x, y + h - hs], [x + w - hs, y + h - hs]].forEach(([hx, hy]) => {
+      ctx.fillRect(hx, hy, hs, hs);
+      ctx.strokeRect(hx, hy, hs, hs);
+    });
     ctx.restore();
   };
 
@@ -2226,24 +2926,34 @@ function dibujarLienzo169() {
   const toVid = (e) => {
     const r = canvas.getBoundingClientRect();
     return {
-      x: ((e.clientX - r.left) * state.videoW) / r.width,
-      y: ((e.clientY - r.top) * state.videoH) / r.height,
+      x: ((e.clientX - r.left) * state.videoW) / Math.max(1, r.width),
+      y: ((e.clientY - r.top) * state.videoH) / Math.max(1, r.height),
     };
   };
 
   canvas.addEventListener("mousedown", (e) => {
     const p = toVid(e);
+    const tol = Math.max(44, Math.round(Math.max(state.videoW, state.videoH) * 0.04));
     const targets = document.getElementById("modoEncuadre").value === "split"
       ? [["cam", state.camBox], ["game", state.gameBox]]
       : [["game", state.gameBox]];
 
     for (const [name, box] of targets) {
-      const onHandle = Math.abs(p.x - (box.x + box.w)) <= 36 && Math.abs(p.y - (box.y + box.h)) <= 36;
+      const nearL = Math.abs(p.x - box.x) <= tol;
+      const nearR = Math.abs(p.x - (box.x + box.w)) <= tol;
+      const nearT = Math.abs(p.y - box.y) <= tol;
+      const nearB = Math.abs(p.y - (box.y + box.h)) <= tol;
+      let corner = null;
+      if (nearR && nearB) corner = "br";
+      else if (nearL && nearB) corner = "bl";
+      else if (nearR && nearT) corner = "tr";
+      else if (nearL && nearT) corner = "tl";
+
       const inside = p.x >= box.x && p.x <= box.x + box.w && p.y >= box.y && p.y <= box.y + box.h;
-      if (onHandle || inside) {
+      if (corner || inside) {
         state.dragCrop = {
           name,
-          mode: onHandle ? "resize" : "move",
+          mode: corner ? `resize_${corner}` : "move",
           sx: p.x,
           sy: p.y,
           orig: { ...box },
@@ -2260,13 +2970,34 @@ function dibujarLienzo169() {
     const dy = p.y - state.dragCrop.sy;
     const box = state.dragCrop.name === "cam" ? state.camBox : state.gameBox;
     const orig = state.dragCrop.orig;
+    const vw = Math.max(160, Number(state.videoW) || 1920);
+    const vh = Math.max(160, Number(state.videoH) || 1080);
+    const minSz = Math.min(80, vw, vh);
+    const m = state.dragCrop.mode;
 
-    if (state.dragCrop.mode === "move") {
-      box.x = Math.max(0, Math.min(state.videoW - box.w, Math.round(orig.x + dx)));
-      box.y = Math.max(0, Math.min(state.videoH - box.h, Math.round(orig.y + dy)));
-    } else {
-      box.w = Math.max(80, Math.min(state.videoW - box.x, Math.round(orig.w + dx)));
-      box.h = Math.max(80, Math.min(state.videoH - box.y, Math.round(orig.h + dy)));
+    if (m === "move") {
+      box.x = Math.max(0, Math.min(vw - box.w, Math.round(orig.x + dx)));
+      box.y = Math.max(0, Math.min(vh - box.h, Math.round(orig.y + dy)));
+    } else if (m === "resize_br") {
+      box.w = Math.max(minSz, Math.min(vw - orig.x, Math.round(orig.w + dx)));
+      box.h = Math.max(minSz, Math.min(vh - orig.y, Math.round(orig.h + dy)));
+    } else if (m === "resize_bl") {
+      const nx = Math.max(0, Math.min(orig.x + orig.w - minSz, Math.round(orig.x + dx)));
+      box.w = orig.x + orig.w - nx;
+      box.x = nx;
+      box.h = Math.max(minSz, Math.min(vh - orig.y, Math.round(orig.h + dy)));
+    } else if (m === "resize_tr") {
+      box.w = Math.max(minSz, Math.min(vw - orig.x, Math.round(orig.w + dx)));
+      const ny = Math.max(0, Math.min(orig.y + orig.h - minSz, Math.round(orig.y + dy)));
+      box.h = orig.y + orig.h - ny;
+      box.y = ny;
+    } else if (m === "resize_tl") {
+      const nx = Math.max(0, Math.min(orig.x + orig.w - minSz, Math.round(orig.x + dx)));
+      const ny = Math.max(0, Math.min(orig.y + orig.h - minSz, Math.round(orig.y + dy)));
+      box.w = orig.x + orig.w - nx;
+      box.h = orig.y + orig.h - ny;
+      box.x = nx;
+      box.y = ny;
     }
     document.getElementById("camCropInput").value = boxToCropStr(state.camBox);
     document.getElementById("gameCropInput").value = boxToCropStr(state.gameBox);
@@ -2363,7 +3094,7 @@ function renderStoryboardBox(mm) {
     return;
   }
   box.style.display = "flex";
-  box.innerHTML = `<div class="text-[10px] font-bold text-primary uppercase">Storyboard guiado por voz y perfil</div>`;
+  box.innerHTML = `<div class="text-[10px] font-bold text-primary uppercase">Storyboard de Edición Dinámica</div>`;
   sb.forEach((step) => {
     const row = document.createElement("button");
     row.type = "button";
@@ -2386,17 +3117,26 @@ function renderStoryboardBox(mm) {
   });
 }
 
-async function aplicarAutoEdicionViro() {
+async function aplicarAutoEdicionViro(remix = false) {
   const clip = activeClip();
   if (!clip) {
     alert("Selecciona o carga un clip primero.");
     return;
   }
   const btn = document.getElementById("btnAutoEditarViro");
+  const btnRemix = document.getElementById("btnRemezclarViro");
   const msgEl = document.getElementById("viroStatusMsg");
   if (btn) btn.disabled = true;
+  if (btnRemix) btnRemix.disabled = true;
+  if (remix) {
+    state.viroVariantSeed = (Number(state.viroVariantSeed) || 0) + 1;
+  } else {
+    state.viroVariantSeed = 0;
+  }
   if (msgEl) {
-    msgEl.textContent = "Analizando voz, subtítulos y clímax de audio...";
+    msgEl.textContent = remix
+      ? `Generando variación #${state.viroVariantSeed + 1} (LORE/META, hook y zooms)...`
+      : "Analizando voz, subtítulos, LORE/META y clímax de audio...";
     msgEl.style.display = "block";
   }
   try {
@@ -2415,6 +3155,8 @@ async function aplicarAutoEdicionViro() {
       sfx: document.getElementById("viroChkSfx")?.checked !== false,
       apply_storytelling: document.getElementById("viroChkStorytelling")?.checked !== false,
       text_behind: Boolean(document.getElementById("viroChkTextBehind")?.checked),
+      intensity: document.getElementById("viroSelIntensity")?.value || "dinamico",
+      variant_seed: Number(state.viroVariantSeed) || 0,
     };
     const res = await fetch("/api/clip/auto-editar", {
       method: "POST",
@@ -2428,7 +3170,7 @@ async function aplicarAutoEdicionViro() {
       }),
     });
     const data = await res.json();
-    if (!data.ok) throw new Error(data.error || "Error aplicando Auto-Edición Viro");
+    if (!data.ok) throw new Error(data.error || "Error aplicando Edición Dinámica");
     clip.multimedia = data.multimedia;
     if (Array.isArray(data.transcript) && data.transcript.length && state.project) {
       state.project.transcript = data.transcript;
@@ -2459,6 +3201,7 @@ async function aplicarAutoEdicionViro() {
     alert(e.message);
   } finally {
     if (btn) btn.disabled = false;
+    if (btnRemix) btnRemix.disabled = false;
   }
 }
 
@@ -2476,6 +3219,50 @@ function cambiarModoTimeline(mode) {
   }
 }
 
+function enfocarElementoInspector(key, idx = 0) {
+  document.querySelectorAll(".inspector-focus-highlight").forEach((el) => el.classList.remove("inspector-focus-highlight"));
+  if (!key) return;
+
+  if (key === "_sub") {
+    cambiarTabInspector("subtitulos");
+    const card = document.getElementById("cardSubsEstilo");
+    if (card) {
+      card.classList.add("inspector-focus-highlight");
+      card.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+    return;
+  }
+
+  cambiarTabInspector("multimedia");
+  renderPanelMultimedia();
+
+  const cardMap = {
+    hook_clip: "cardCapasDinamicas",
+    hooks_mixtos: "cardCapasDinamicas",
+    smart_overlays: "cardCapasDinamicas",
+    motion_graphics: "cardCapasDinamicas",
+    zooms: "cardCapasDinamicas",
+    images: "cardImagenesMM",
+    titles: "cardTitulosMM",
+    _mus: "cardMusicaMM",
+    sfx: "cardSfxMM",
+  };
+  const cardEl = document.getElementById(cardMap[key] || "cardCapasDinamicas");
+  if (cardEl) cardEl.classList.add("inspector-focus-highlight");
+
+  requestAnimationFrame(() => {
+    const rowEl = key === "_mus"
+      ? document.getElementById("cardMusicaMM")
+      : document.querySelector(`#paneMultimedia [data-layer-key="${key}"][data-layer-idx="${idx}"]`);
+    if (rowEl) {
+      rowEl.classList.add("inspector-focus-highlight");
+      rowEl.scrollIntoView({ behavior: "smooth", block: "center" });
+    } else if (cardEl) {
+      cardEl.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  });
+}
+
 function seleccionarCapaTimeline(key, idx, seekToStart = true) {
   state.selectedLayer = key ? { key, idx } : null;
   const clip = activeClip();
@@ -2490,6 +3277,7 @@ function seleccionarCapaTimeline(key, idx, seekToStart = true) {
     }
   }
   renderViroTimeline();
+  if (key) enfocarElementoInspector(key, idx);
 }
 
 function renderSelectedLayerBar() {
@@ -2734,6 +3522,7 @@ function renderViroTimeline() {
         if (blk.key === "_sub" || blk.key === "_mus") {
           const videoEl = document.getElementById("videoSource");
           if (state.browserPlayable) videoEl.currentTime = clip.start + s;
+          enfocarElementoInspector(blk.key, blk.idx);
           return;
         }
         seleccionarCapaTimeline(blk.key, blk.idx, blk.key === "hook_clip" || ev.detail >= 2);
@@ -2855,48 +3644,168 @@ function sincronizarAudioMultimedia(playing) {
   state.mmMusicAudio.play().catch(() => {});
 }
 
+function editarSmartOverlayTags(idx, rawVal) {
+  const clip = activeClip();
+  if (!clip) return;
+  const mm = ensureMultimedia(clip);
+  if (!mm.smart_overlays || !mm.smart_overlays[idx]) return;
+  mm.smart_overlays[idx].tags = String(rawVal || "").split(",").map((s) => s.trim()).filter(Boolean).slice(0, 4);
+  renderViroTimeline();
+  programarGuardadoProyecto();
+}
+
 function renderPanelMultimedia() {
   const clip = activeClip();
   const mm = ensureMultimedia(clip);
   const dur = clip ? Math.max(1, clip.end - clip.start) : 60;
 
-  // Sincronizar checkbox de Texto detrás de cámara y capas Viro
+  // Sincronizar checkbox de Texto detrás de cámara y capas de Edición Dinámica
   const chkBehind = document.getElementById("viroChkTextBehind");
   if (chkBehind) chkBehind.checked = Boolean(mm.text_behind);
 
   const viroCont = document.getElementById("listaViroElementosMM");
   if (viroCont) {
     const items = [];
-    (mm.hooks_mixtos || []).forEach((h, i) => items.push({ tipo: "hooks_mixtos", label: "Hook 3L", i, item: h }));
-    (mm.smart_overlays || []).forEach((o, i) => items.push({ tipo: "smart_overlays", label: `Card (${o.theme || "glass"})`, i, item: o }));
-    (mm.motion_graphics || []).forEach((m, i) => items.push({ tipo: "motion_graphics", label: `MG (${m.style || "bn"})`, i, item: m }));
-    (mm.zooms || []).forEach((z, i) => items.push({ tipo: "zooms", label: `Zoom ${z.zoom || 1.24}×`, i, item: z }));
+    if (mm.hook_clip) items.push({ tipo: "hook_clip", label: "Hook Clímax (Cold Open)", i: 0, item: mm.hook_clip });
+    (mm.hooks_mixtos || []).forEach((h, i) => items.push({ tipo: "hooks_mixtos", label: "Hook 3 líneas", i, item: h }));
+    (mm.smart_overlays || []).forEach((o, i) => items.push({ tipo: "smart_overlays", label: "Smart Overlay", i, item: o }));
+    (mm.motion_graphics || []).forEach((m, i) => items.push({ tipo: "motion_graphics", label: "Motion Graphic", i, item: m }));
+    (mm.zooms || []).forEach((z, i) => items.push({ tipo: "zooms", label: `Auto-Zoom ${i + 1}`, i, item: z }));
 
-    viroCont.innerHTML = items.length ? "" : `<span class="meta-line">Sin capas Viro activas</span>`;
+    viroCont.innerHTML = items.length ? "" : `<span class="meta-line">Sin capas de Edición Dinámica activas</span>`;
     items.forEach(({ tipo, label, i, item }) => {
       const row = document.createElement("div");
       row.className = "seg-item";
-      let txtField = "";
-      if (tipo === "hooks_mixtos") {
-        txtField = `<input type="text" value="${escapeAttr(item.mid || "")}" placeholder="Frase central" style="flex:1;" onchange="editarItemMM('hooks_mixtos', ${i}, 'mid', this.value)" />`;
+      row.dataset.layerKey = tipo;
+      row.dataset.layerIdx = String(i);
+      const isSel = state.selectedLayer && state.selectedLayer.key === tipo && state.selectedLayer.idx === i;
+      if (isSel) row.classList.add("inspector-focus-highlight");
+
+      if (tipo === "hook_clip") {
+        row.innerHTML = `
+          <div class="seg-head">
+            <span class="text-[10px] font-bold text-secondary shrink-0">🎣 ${escapeHtml(label)}</span>
+            <label class="flex items-center gap-1 text-[11px] m-0"><input type="checkbox" ${item.enabled ? "checked" : ""} onchange="editarHookClipCampo('enabled', this.checked)" /> Activo</label>
+          </div>
+          <div class="field-row">
+            <div class="field-col"><label>Origen Inicio (s)</label><input type="number" step="0.1" min="0" max="${dur}" value="${Number(item.src_start ?? 0).toFixed(1)}" onchange="editarHookClipCampo('src_start', Number(this.value))" /></div>
+            <div class="field-col"><label>Origen Fin (s)</label><input type="number" step="0.1" min="0.5" max="${dur}" value="${Number(item.src_end ?? 1.6).toFixed(1)}" onchange="editarHookClipCampo('src_end', Number(this.value))" /></div>
+            <div class="field-col"><label>Zoom</label>
+              <select onchange="editarHookClipCampo('zoom', this.value)">
+                <option value="zoom_in" ${(item.zoom || "zoom_in") === "zoom_in" ? "selected" : ""}>Zoom In</option>
+                <option value="zoom_out" ${item.zoom === "zoom_out" ? "selected" : ""}>Zoom Out</option>
+                <option value="none" ${item.zoom === "none" ? "selected" : ""}>Corte limpio</option>
+              </select>
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field-col"><label>Transición</label>
+              <select onchange="editarHookClipCampo('transition', this.value)">
+                <option value="fadewhite" ${(item.transition || "fadewhite") === "fadewhite" ? "selected" : ""}>Flash blanco</option>
+                <option value="fade" ${item.transition === "fade" ? "selected" : ""}>Fade suave</option>
+                <option value="cut" ${item.transition === "cut" ? "selected" : ""}>Corte directo</option>
+              </select>
+            </div>
+            <div class="field-col"><label>Referencia voz</label><input type="text" value="${escapeAttr(item.cue_text || "")}" onchange="editarHookClipCampo('cue_text', this.value)" /></div>
+          </div>
+        `;
+      } else if (tipo === "hooks_mixtos") {
+        row.innerHTML = `
+          <div class="seg-head">
+            <span class="text-[10px] font-bold text-primary shrink-0">🎯 ${escapeHtml(label)}</span>
+            <input type="color" value="${item.accent_color || "#ef4444"}" title="Color acento" style="width:28px; height:22px; padding:0;" oninput="editarItemMM('hooks_mixtos', ${i}, 'accent_color', this.value)" />
+            <button class="btn-mini" onclick="eliminarItemMM('hooks_mixtos', ${i})">✕</button>
+          </div>
+          <div class="field-row">
+            <div class="field-col"><label>Línea superior</label><input type="text" value="${escapeAttr(item.top || "")}" onchange="editarItemMM('hooks_mixtos', ${i}, 'top', this.value)" /></div>
+            <div class="field-col"><label>Línea inferior</label><input type="text" value="${escapeAttr(item.bot || "")}" onchange="editarItemMM('hooks_mixtos', ${i}, 'bot', this.value)" /></div>
+          </div>
+          <div class="field-row">
+            <div class="field-col"><label>Frase central (impacto)</label><input type="text" value="${escapeAttr(item.mid || "")}" onchange="editarItemMM('hooks_mixtos', ${i}, 'mid', this.value)" /></div>
+          </div>
+          <div class="field-row">
+            <div class="field-col"><label>Inicio (s)</label><input type="number" step="0.1" min="0" max="${dur}" value="${item.start ?? 0}" onchange="editarItemMM('hooks_mixtos', ${i}, 'start', Number(this.value))" /></div>
+            <div class="field-col"><label>Fin (s)</label><input type="number" step="0.1" min="0.2" max="${dur}" value="${item.end ?? 2}" onchange="editarItemMM('hooks_mixtos', ${i}, 'end', Number(this.value))" /></div>
+            <div class="field-col"><label>Tamaño</label><input type="number" step="2" min="28" max="110" value="${item.size ?? 68}" onchange="editarItemMM('hooks_mixtos', ${i}, 'size', Number(this.value))" /></div>
+          </div>
+          <div class="field-row">
+            <div class="field-col"><label>Pos X %</label><input type="range" min="10" max="90" value="${item.x_pct ?? 50}" oninput="editarItemMM('hooks_mixtos', ${i}, 'x_pct', Number(this.value))" /></div>
+            <div class="field-col"><label>Pos Y %</label><input type="range" min="10" max="88" value="${item.y_pct ?? 30}" oninput="editarItemMM('hooks_mixtos', ${i}, 'y_pct', Number(this.value))" /></div>
+          </div>
+        `;
       } else if (tipo === "smart_overlays") {
-        txtField = `<input type="text" value="${escapeAttr(item.title || "")}" placeholder="Título tarjeta" style="flex:1;" onchange="editarItemMM('smart_overlays', ${i}, 'title', this.value)" />`;
+        row.innerHTML = `
+          <div class="seg-head">
+            <span class="text-[10px] font-bold text-primary shrink-0">🧊 ${escapeHtml(label)}</span>
+            <select onchange="editarItemMM('smart_overlays', ${i}, 'theme', this.value)" style="width:auto;">
+              <option value="apple_glass" ${(item.theme || "apple_glass") === "apple_glass" ? "selected" : ""}>Apple Glass</option>
+              <option value="neon_glow" ${item.theme === "neon_glow" ? "selected" : ""}>Neon Glow</option>
+              <option value="editorial_mono" ${item.theme === "editorial_mono" ? "selected" : ""}>Editorial Mono</option>
+              <option value="apple_light" ${item.theme === "apple_light" ? "selected" : ""}>Apple Claro</option>
+            </select>
+            <button class="btn-mini" onclick="eliminarItemMM('smart_overlays', ${i})">✕</button>
+          </div>
+          <div class="field-row">
+            <div class="field-col"><label>Etiqueta</label><input type="text" value="${escapeAttr(item.kicker || "")}" onchange="editarItemMM('smart_overlays', ${i}, 'kicker', this.value)" /></div>
+            <div class="field-col"><label>Dato / %</label><input type="text" value="${escapeAttr(item.stat || "")}" onchange="editarItemMM('smart_overlays', ${i}, 'stat', this.value)" /></div>
+          </div>
+          <div class="field-row">
+            <div class="field-col"><label>Título</label><input type="text" value="${escapeAttr(item.title || "")}" onchange="editarItemMM('smart_overlays', ${i}, 'title', this.value)" /></div>
+            <div class="field-col"><label>Tags (coma)</label><input type="text" value="${escapeAttr((item.tags || []).join(", "))}" onchange="editarSmartOverlayTags(${i}, this.value)" /></div>
+          </div>
+          <div class="field-row">
+            <div class="field-col"><label>Inicio (s)</label><input type="number" step="0.1" min="0" max="${dur}" value="${item.start ?? 0}" onchange="editarItemMM('smart_overlays', ${i}, 'start', Number(this.value))" /></div>
+            <div class="field-col"><label>Fin (s)</label><input type="number" step="0.1" min="0.2" max="${dur}" value="${item.end ?? 2}" onchange="editarItemMM('smart_overlays', ${i}, 'end', Number(this.value))" /></div>
+            <div class="field-col"><label>Ancho px</label><input type="number" step="20" min="500" max="1000" value="${item.width ?? 780}" onchange="editarItemMM('smart_overlays', ${i}, 'width', Number(this.value))" /></div>
+          </div>
+          <div class="field-row">
+            <div class="field-col"><label>Pos X %</label><input type="range" min="15" max="85" value="${item.x_pct ?? 50}" oninput="editarItemMM('smart_overlays', ${i}, 'x_pct', Number(this.value))" /></div>
+            <div class="field-col"><label>Pos Y %</label><input type="range" min="12" max="88" value="${item.y_pct ?? 36}" oninput="editarItemMM('smart_overlays', ${i}, 'y_pct', Number(this.value))" /></div>
+          </div>
+        `;
       } else if (tipo === "motion_graphics") {
-        txtField = `<input type="text" value="${escapeAttr(item.headline || "")}" placeholder="Titular" style="flex:1;" onchange="editarItemMM('motion_graphics', ${i}, 'headline', this.value)" />`;
+        row.innerHTML = `
+          <div class="seg-head">
+            <span class="text-[10px] font-bold text-primary shrink-0">⚡ ${escapeHtml(label)}</span>
+            <select onchange="editarItemMM('motion_graphics', ${i}, 'style', this.value)" style="width:auto;">
+              <option value="editorial_bn" ${(item.style || "editorial_bn") === "editorial_bn" ? "selected" : ""}>Editorial B/N</option>
+              <option value="cinematic_dark" ${item.style === "cinematic_dark" ? "selected" : ""}>Cinemático Oscuro</option>
+            </select>
+            <button class="btn-mini" onclick="eliminarItemMM('motion_graphics', ${i})">✕</button>
+          </div>
+          <div class="field-row">
+            <div class="field-col"><label>Subtítulo</label><input type="text" value="${escapeAttr(item.subtext || "")}" onchange="editarItemMM('motion_graphics', ${i}, 'subtext', this.value)" /></div>
+            <div class="field-col"><label>Pastilla / Badge</label><input type="text" value="${escapeAttr(item.badge || "")}" onchange="editarItemMM('motion_graphics', ${i}, 'badge', this.value)" /></div>
+          </div>
+          <div class="field-row">
+            <div class="field-col"><label>Titular principal</label><input type="text" value="${escapeAttr(item.headline || "")}" onchange="editarItemMM('motion_graphics', ${i}, 'headline', this.value)" /></div>
+          </div>
+          <div class="field-row">
+            <div class="field-col"><label>Inicio (s)</label><input type="number" step="0.1" min="0" max="${dur}" value="${item.start ?? 0}" onchange="editarItemMM('motion_graphics', ${i}, 'start', Number(this.value))" /></div>
+            <div class="field-col"><label>Fin (s)</label><input type="number" step="0.1" min="0.2" max="${dur}" value="${item.end ?? 2}" onchange="editarItemMM('motion_graphics', ${i}, 'end', Number(this.value))" /></div>
+          </div>
+        `;
       } else {
-        txtField = `<input type="number" step="0.05" min="1.05" max="1.8" value="${item.zoom || 1.24}" style="width:70px;" onchange="editarItemMM('zooms', ${i}, 'zoom', Number(this.value))" />`;
+        row.innerHTML = `
+          <div class="seg-head">
+            <span class="text-[10px] font-bold text-primary shrink-0">🔍 ${escapeHtml(label)}</span>
+            <select onchange="editarItemMM('zooms', ${i}, 'direction', this.value)" style="width:auto;">
+              <option value="in" ${(item.direction || "in") === "in" ? "selected" : ""}>Zoom In</option>
+              <option value="out" ${item.direction === "out" ? "selected" : ""}>Zoom Out</option>
+            </select>
+            <button class="btn-mini" onclick="eliminarItemMM('zooms', ${i})">✕</button>
+          </div>
+          <div class="field-row">
+            <div class="field-col"><label>Inicio (s)</label><input type="number" step="0.1" min="0" max="${dur}" value="${item.start ?? 0}" onchange="editarItemMM('zooms', ${i}, 'start', Number(this.value))" /></div>
+            <div class="field-col"><label>Fin (s)</label><input type="number" step="0.1" min="0.2" max="${dur}" value="${item.end ?? 2}" onchange="editarItemMM('zooms', ${i}, 'end', Number(this.value))" /></div>
+            <div class="field-col"><label>Factor</label><input type="number" step="0.04" min="1.05" max="1.85" value="${item.zoom || 1.24}" onchange="editarItemMM('zooms', ${i}, 'zoom', Number(this.value))" /></div>
+          </div>
+          <div class="field-row">
+            <div class="field-col"><label>Foco X %</label><input type="range" min="15" max="85" value="${item.focus_x_pct ?? 50}" oninput="editarItemMM('zooms', ${i}, 'focus_x_pct', Number(this.value))" /></div>
+            <div class="field-col"><label>Foco Y %</label><input type="range" min="15" max="85" value="${item.focus_y_pct ?? 35}" oninput="editarItemMM('zooms', ${i}, 'focus_y_pct', Number(this.value))" /></div>
+          </div>
+        `;
       }
-      row.innerHTML = `
-        <div class="seg-head">
-          <span class="text-[10px] font-bold text-primary shrink-0">${escapeHtml(label)}</span>
-          ${txtField}
-          <button class="btn-mini" onclick="eliminarItemMM('${tipo}', ${i})">✕</button>
-        </div>
-        <div class="field-row">
-          <div class="field-col"><label>Inicio (s)</label><input type="number" step="0.2" min="0" max="${dur}" value="${item.start ?? 0}" onchange="editarItemMM('${tipo}', ${i}, 'start', Number(this.value))" /></div>
-          <div class="field-col"><label>Fin (s)</label><input type="number" step="0.2" min="0.2" max="${dur}" value="${item.end ?? 2}" onchange="editarItemMM('${tipo}', ${i}, 'end', Number(this.value))" /></div>
-        </div>
-      `;
       viroCont.appendChild(row);
     });
   }
@@ -2907,6 +3816,11 @@ function renderPanelMultimedia() {
   (mm.images || []).forEach((im, idx) => {
     const row = document.createElement("div");
     row.className = "seg-item";
+    row.dataset.layerKey = "images";
+    row.dataset.layerIdx = String(idx);
+    if (state.selectedLayer && state.selectedLayer.key === "images" && state.selectedLayer.idx === idx) {
+      row.classList.add("inspector-focus-highlight");
+    }
     row.innerHTML = `
       <div class="seg-head">
         <strong style="font-size:11px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(im.name || "Imagen")}</strong>
@@ -2932,6 +3846,11 @@ function renderPanelMultimedia() {
   (mm.titles || []).forEach((t, idx) => {
     const row = document.createElement("div");
     row.className = "seg-item";
+    row.dataset.layerKey = "titles";
+    row.dataset.layerIdx = String(idx);
+    if (state.selectedLayer && state.selectedLayer.key === "titles" && state.selectedLayer.idx === idx) {
+      row.classList.add("inspector-focus-highlight");
+    }
     row.innerHTML = `
       <div class="seg-head">
         <input type="text" value="${escapeAttr(t.text)}" style="flex:1;" onchange="editarItemMM('titles', ${idx}, 'text', this.value)" />
@@ -2974,6 +3893,11 @@ function renderPanelMultimedia() {
   (mm.sfx || []).forEach((s, idx) => {
     const row = document.createElement("div");
     row.className = "seg-item";
+    row.dataset.layerKey = "sfx";
+    row.dataset.layerIdx = String(idx);
+    if (state.selectedLayer && state.selectedLayer.key === "sfx" && state.selectedLayer.idx === idx) {
+      row.classList.add("inspector-focus-highlight");
+    }
     row.innerHTML = `
       <div class="seg-head">
         <strong style="font-size:11px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">🔊 ${escapeHtml(s.name || "SFX")}</strong>
@@ -3170,11 +4094,7 @@ function cambiarAppMode(mode) {
 }
 
 function onHeaderExportClick() {
-  if (state.appMode === "recap") {
-    exportarResumen169();
-  } else {
-    generarClipActual();
-  }
+  abrirModalCompartir();
 }
 
 function ensureRecap() {
@@ -3311,10 +4231,12 @@ async function generarPlanResumen() {
     }
 
     if (state.recapPlanPoller) clearInterval(state.recapPlanPoller);
+    const rpJobId = data.job_id || "";
     state.recapPlanPoller = setInterval(async () => {
       try {
-        const r = await fetch("/api/resumen/plan-estado");
-        const st = await r.json();
+        const r = await fetch(rpJobId ? `/api/jobs/${encodeURIComponent(rpJobId)}` : "/api/resumen/plan-estado");
+        const raw = await r.json();
+        const st = raw.job ? { ...raw.job, project: raw.project, recap: raw.recap } : raw;
         if (fill) fill.style.width = `${st.progress || 0}%`;
         if (msgEl) msgEl.textContent = st.message || "";
         if (!st.running) {
@@ -3834,6 +4756,8 @@ function renderHooksYMediaRecap() {
   zooms.forEach(([h, idx]) => {
     const row = document.createElement("div");
     row.className = "seg-item";
+    row.dataset.recapKey = "zooms";
+    row.dataset.recapIdx = String(idx);
     row.innerHTML = `
       <div class="seg-head"><span>Zoom ${h.zoom}×</span><button class="btn-mini" onclick="eliminarHookRecap(${idx})">✕</button></div>
       <div class="grid grid-cols-3 gap-1">
@@ -3856,6 +4780,8 @@ function renderHooksYMediaRecap() {
   checks.forEach(([h, idx]) => {
     const row = document.createElement("div");
     row.className = "seg-item";
+    row.dataset.recapKey = "checklists";
+    row.dataset.recapIdx = String(idx);
     row.innerHTML = `
       <div class="seg-head"><input type="text" value="${escapeAttr(h.title || "PASOS")}" style="flex:1;" onchange="editarHookRecap(${idx}, 'title', this.value)" /><button class="btn-mini" onclick="eliminarHookRecap(${idx})">✕</button></div>
       <textarea rows="3" class="w-full" onchange="editarHookRecap(${idx}, 'items', this.value.split('\\n').filter(Boolean))">${escapeHtml((h.items || []).join("\n"))}</textarea>
@@ -3874,6 +4800,8 @@ function renderHooksYMediaRecap() {
   tits.forEach((t, idx) => {
     const row = document.createElement("div");
     row.className = "seg-item";
+    row.dataset.recapKey = "titles";
+    row.dataset.recapIdx = String(idx);
     row.innerHTML = `
       <div class="seg-head"><input type="text" value="${escapeAttr(t.text)}" style="flex:1;" onchange="editarMediaRecap('titles', ${idx}, 'text', this.value)" /><button class="btn-mini" onclick="eliminarMediaRecap('titles', ${idx})">✕</button></div>
       <div class="grid grid-cols-2 gap-1">
@@ -3892,6 +4820,8 @@ function renderHooksYMediaRecap() {
   imgs.forEach((im, idx) => {
     const row = document.createElement("div");
     row.className = "seg-item";
+    row.dataset.recapKey = "images";
+    row.dataset.recapIdx = String(idx);
     row.innerHTML = `
       <div class="seg-head"><span>🖼️ ${escapeHtml(im.name || "Imagen")}</span><button class="btn-mini" onclick="eliminarMediaRecap('images', ${idx})">✕</button></div>
       <div class="grid grid-cols-3 gap-1">
@@ -4152,19 +5082,22 @@ function _renderScene169Contenido(ctx, cw, ch, sc, recap, tAbs, relT) {
   }
 
   if (!sc) return;
+  state.recapOverlayBoxes = [];
 
   // Checklists animados
-  (sc.hooks || []).forEach((h) => {
+  (sc.hooks || []).forEach((h, hIdx) => {
     if (h.type !== "checklist" || relT < Number(h.start) || relT > Number(h.end)) return;
     const xPx = (Number(h.x_pct ?? 6) / 100) * cw;
     const yPx = (Number(h.y_pct ?? 18) / 100) * ch;
     const items = h.items || [];
     const delay = Math.max(0.25, Number(h.step_delay ?? 0.65));
+    const boxH = 38 + items.length * 26;
+    state.recapOverlayBoxes.push({ key: "checklists", idx: hIdx, x: xPx - 10, y: yPx - 12, w: 320, h: boxH });
 
     ctx.save();
     ctx.fillStyle = "rgba(5, 20, 36, 0.84)";
     ctx.beginPath();
-    ctx.roundRect(xPx - 10, yPx - 12, 320, 38 + items.length * 26, 10);
+    ctx.roundRect(xPx - 10, yPx - 12, 320, boxH, 10);
     ctx.fill();
     ctx.fillStyle = "#4edea3";
     ctx.font = "bold 16px 'Plus Jakarta Sans', Arial, sans-serif";
@@ -4185,7 +5118,7 @@ function _renderScene169Contenido(ctx, cw, ch, sc, recap, tAbs, relT) {
   });
 
   // Stickers & Títulos
-  (sc.images || []).forEach((im) => {
+  (sc.images || []).forEach((im, imIdx) => {
     if (relT < Number(im.start ?? 0) || relT > Number(im.end ?? 9999) || !im.path) return;
     let imgObj = state.mmImageCache[im.path];
     if (!imgObj) {
@@ -4198,6 +5131,7 @@ function _renderScene169Contenido(ctx, cw, ch, sc, recap, tAbs, relT) {
       const hPx = (wPx * imgObj.naturalHeight) / Math.max(1, imgObj.naturalWidth);
       const cx = (Number(im.x_pct ?? 80) / 100) * cw;
       const cy = (Number(im.y_pct ?? 25) / 100) * ch;
+      state.recapOverlayBoxes.push({ key: "images", idx: imIdx, x: cx - wPx / 2, y: cy - hPx / 2, w: wPx, h: hPx });
       ctx.save();
       ctx.globalAlpha = Math.max(0.05, Math.min(1, Number(im.opacity ?? 1)));
       ctx.drawImage(imgObj, cx - wPx / 2, cy - hPx / 2, wPx, hPx);
@@ -4205,7 +5139,7 @@ function _renderScene169Contenido(ctx, cw, ch, sc, recap, tAbs, relT) {
     }
   });
 
-  (sc.titles || []).forEach((t) => {
+  (sc.titles || []).forEach((t, tIdx) => {
     if (relT < Number(t.start ?? 0) || relT > Number(t.end ?? 9999)) return;
     const txt = String(t.text || "").trim();
     if (!txt) return;
@@ -4217,6 +5151,7 @@ function _renderScene169Contenido(ctx, cw, ch, sc, recap, tAbs, relT) {
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     const mw = Math.min(cw - 24, ctx.measureText(txt).width + 20);
+    state.recapOverlayBoxes.push({ key: "titles", idx: tIdx, x: cx - mw / 2, y: cy - fz * 0.7, w: mw, h: fz * 1.4 });
     ctx.fillStyle = "rgba(5, 20, 36, 0.8)";
     ctx.beginPath();
     ctx.roundRect(cx - mw / 2, cy - fz * 0.7, mw, fz * 1.4, 8);
@@ -4235,6 +5170,7 @@ function _renderScene169Contenido(ctx, cw, ch, sc, recap, tAbs, relT) {
       if (show) {
         const props = getEffectiveStyleProps(recap.sub_style || "dinamico");
         const fz = Math.max(14, Math.round((props.tamano * 0.85 * cw) / 1920));
+        state.recapOverlayBoxes.push({ key: "_recap_subs", idx: 0, x: cw * 0.15, y: ch - 72, w: cw * 0.70, h: 48 });
         ctx.save();
         ctx.font = `900 ${fz}px "${props.fuente}", Arial, sans-serif`;
         ctx.textAlign = "center";
@@ -4247,6 +5183,57 @@ function _renderScene169Contenido(ctx, cw, ch, sc, recap, tAbs, relT) {
       }
     }
   }
+}
+
+function enfocarElementoRecapInspector(key, idx = 0) {
+  document.querySelectorAll(".inspector-focus-highlight").forEach((el) => el.classList.remove("inspector-focus-highlight"));
+  if (key === "_recap_subs") {
+    cambiarTabRecap("subs");
+    const pane = document.getElementById("recapPaneSubs");
+    const card = pane ? pane.querySelector(".stitch-card") : null;
+    if (card) {
+      card.classList.add("inspector-focus-highlight");
+      card.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+    return;
+  }
+  cambiarTabRecap("hooks");
+  renderHooksYMediaRecap();
+  const cardMap = {
+    zooms: "recapCardZooms",
+    checklists: "recapCardChecklists",
+    titles: "recapCardTitulos",
+    images: "recapCardMedia",
+  };
+  const cardEl = document.getElementById(cardMap[key] || "recapCardMedia");
+  if (cardEl) cardEl.classList.add("inspector-focus-highlight");
+  requestAnimationFrame(() => {
+    const row = document.querySelector(`#recapPaneHooks [data-recap-key="${key}"][data-recap-idx="${idx}"]`);
+    if (row) {
+      row.classList.add("inspector-focus-highlight");
+      row.scrollIntoView({ behavior: "smooth", block: "center" });
+    } else if (cardEl) {
+      cardEl.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  });
+}
+
+function setupRecapCanvasFocus() {
+  const canvas = document.getElementById("preview169");
+  if (!canvas || canvas.dataset.focusInit) return;
+  canvas.dataset.focusInit = "1";
+  canvas.addEventListener("mousedown", (e) => {
+    const r = canvas.getBoundingClientRect();
+    const x = ((e.clientX - r.left) * canvas.width) / Math.max(1, r.width);
+    const y = ((e.clientY - r.top) * canvas.height) / Math.max(1, r.height);
+    const boxes = [...(state.recapOverlayBoxes || [])].reverse();
+    for (const b of boxes) {
+      if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) {
+        enfocarElementoRecapInspector(b.key, b.idx);
+        return;
+      }
+    }
+  });
 }
 
 function dibujarPreview169() {
@@ -4344,12 +5331,12 @@ function dibujarPreview169() {
   }
 }
 
-async function exportarResumen169() {
-  if (!state.project) return;
+async function exportarResumen169(dlOpts = null) {
+  if (!state.project) return { ok: false, error: "Sin proyecto activo" };
   const recap = ensureRecap();
   if (!recap || !recap.scenes || !recap.scenes.length) {
     alert("Agrega o genera al menos una escena en el resumen.");
-    return;
+    return { ok: false, error: "Sin escenas en el resumen" };
   }
   const btn = document.getElementById("btnExportarResumen");
   btn.disabled = true;
@@ -4366,31 +5353,1090 @@ async function exportarResumen169() {
       pista: Number(document.getElementById("pistaAudio").value) || 0,
       recap,
       transcript: state.project.transcript || [],
+      resolution: (dlOpts && dlOpts.resolution) || "1080p",
+      fps: (dlOpts && dlOpts.fps) ? Number(dlOpts.fps) : null,
     }),
   });
   const data = await res.json();
   if (!data.ok) {
     btn.disabled = false;
     document.getElementById("msgProgresoResumen").textContent = data.error || "Error lanzando exportación.";
-    return;
+    return { ok: false, error: data.error || "Error lanzando exportación." };
   }
 
-  if (state.recapPoller) clearInterval(state.recapPoller);
-  state.recapPoller = setInterval(async () => {
-    const r = await fetch("/api/resumen/estado");
-    const st = await r.json();
-    document.getElementById("fillProgresoResumen").style.width = `${st.progress || 0}%`;
-    document.getElementById("msgProgresoResumen").textContent = st.message || "";
-    if (!st.running) {
-      clearInterval(state.recapPoller);
-      state.recapPoller = null;
-      btn.disabled = false;
-      if (st.ultima_salida) {
-        recap.exported_path = st.ultima_salida;
-        document.getElementById("recapSalidaBox").textContent = `Resumen guardado: ${st.ultima_salida}`;
+  return await new Promise((resolve) => {
+    if (state.recapPoller) clearInterval(state.recapPoller);
+    const recJobId = data.job_id || "";
+    state.recapPoller = setInterval(async () => {
+      const r = await fetch(recJobId ? `/api/jobs/${encodeURIComponent(recJobId)}` : "/api/resumen/estado");
+      const raw = await r.json();
+      const st = raw.job ? { ...raw.job, ultima_salida: (raw.job.result && raw.job.result.ultima_salida) || "" } : raw;
+      document.getElementById("fillProgresoResumen").style.width = `${st.progress || 0}%`;
+      document.getElementById("msgProgresoResumen").textContent = st.message || "";
+      if (!st.running) {
+        clearInterval(state.recapPoller);
+        state.recapPoller = null;
+        btn.disabled = false;
+        if (st.ultima_salida) {
+          recap.exported_path = st.ultima_salida;
+          document.getElementById("recapSalidaBox").textContent = `Resumen guardado: ${st.ultima_salida}`;
+          resolve({ ok: true, path: st.ultima_salida });
+        } else {
+          resolve({ ok: false, error: st.error || "Error exportando resumen" });
+        }
       }
-    }
-  }, 1100);
+    }, 1100);
+  });
 }
 
 initApp();
+
+/* ==================== SAAS AUTH, LANDING, PLANES, PROYECTOS DROPDOWN, TWITCH VODS & COMPARTIR ==================== */
+
+function _showStatusBox(id, msg, isErr = false) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  if (!msg) {
+    el.style.display = "none";
+    el.textContent = "";
+    return;
+  }
+  el.style.display = "block";
+  el.style.borderColor = isErr ? "rgba(255,180,171,0.5)" : "rgba(78,222,163,0.45)";
+  el.style.color = isErr ? "#ffb4ab" : "#d4e4fa";
+  el.textContent = msg;
+}
+
+async function cargarEstadoAuth() {
+  try {
+    const res = await fetch("/api/auth/me");
+    const data = await res.json();
+    state.plans = data.plans || {};
+    state.socialProviders = data.social_providers || {};
+    state.oauthConfigured = data.oauth_configured || {};
+    state.headless = Boolean(data.headless);
+    state.billingEnforced = Boolean(data.billing_enforced);
+    if (data.upload_chunk_size) state.uploadChunkSize = Number(data.upload_chunk_size);
+    state.user = data.authenticated ? data.user : null;
+
+    const manWrap = document.getElementById("localManualPathWrap");
+    if (manWrap) manWrap.classList.toggle("hidden", state.headless);
+    const stPortal = document.getElementById("btnStripePortal");
+    if (stPortal) stPortal.classList.toggle("hidden", !Boolean(state.user?.stripe_customer_id));
+
+    const landing = document.getElementById("landingAuthScreen");
+    if (landing) {
+      landing.classList.toggle("hidden", Boolean(state.user));
+    }
+    actualizarHeaderCuenta();
+    applyPlanFeatureGatesUI();
+  } catch (e) {
+    console.error("Error cargando sesión SaaS:", e);
+  }
+}
+
+function actualizarHeaderCuenta() {
+  const lbl = document.getElementById("headerAccountLabel");
+  const railTag = document.getElementById("railPlanTag");
+  if (!state.user) {
+    if (lbl) lbl.textContent = "Entrar / Planes";
+    if (railTag) railTag.textContent = "Cuenta";
+    return;
+  }
+  const u = state.user;
+  const pName = u.plan_id === "pro" ? "Pro" : (u.plan_id === "plus" ? "Plus" : "Gratis");
+  if (lbl) lbl.textContent = `${u.name} · ${pName} (${Math.round(u.minutes_used_month)}/${u.minutes_limit}m)`;
+  if (railTag) railTag.textContent = pName;
+  const twInp = document.getElementById("twitchChannelInput");
+  if (twInp && !twInp.value && u.twitch_login) {
+    twInp.value = u.twitch_login;
+  }
+}
+
+function switchAuthMode(mode) {
+  state.authMode = mode === "register" ? "register" : "login";
+  document.getElementById("authTabLogin").classList.toggle("active", state.authMode === "login");
+  document.getElementById("authTabRegister").classList.toggle("active", state.authMode === "register");
+  const nameW = document.getElementById("authNameWrap");
+  const planW = document.getElementById("authPlanSelectWrap");
+  if (nameW) nameW.classList.toggle("hidden", state.authMode !== "register");
+  if (nameW) nameW.classList.toggle("flex", state.authMode === "register");
+  if (planW) planW.classList.toggle("hidden", state.authMode !== "register");
+  if (planW) planW.classList.toggle("flex", state.authMode === "register");
+  document.getElementById("authSubmitBtn").textContent =
+    state.authMode === "register" ? "Crear cuenta en ClipsBot" : "Entrar a ClipsBot Studio";
+  _showStatusBox("authErrorBox", "");
+}
+
+function elegirPlanDesdeLanding(planId) {
+  if (state.user) {
+    cambiarPlanUsuario(planId);
+    return;
+  }
+  switchAuthMode("register");
+  const sel = document.getElementById("authPlanInput");
+  if (sel) sel.value = planId;
+  document.getElementById("authEmailInput")?.focus();
+}
+
+async function submitAuthForm() {
+  const email = (document.getElementById("authEmailInput")?.value || "").trim();
+  const password = document.getElementById("authPassInput")?.value || "";
+  const name = (document.getElementById("authNameInput")?.value || "").trim();
+  const plan_id = document.getElementById("authPlanInput")?.value || "free";
+  _showStatusBox("authErrorBox", "");
+
+  const endpoint = state.authMode === "register" ? "/api/auth/register" : "/api/auth/login";
+  const res = await fetch(endpoint, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email, password, name, plan_id }),
+  });
+  const data = await res.json();
+  if (!data.ok) {
+    _showStatusBox("authErrorBox", data.error || "No se pudo autenticar.", true);
+    return;
+  }
+  state.user = data.user;
+  document.getElementById("landingAuthScreen").classList.add("hidden");
+  actualizarHeaderCuenta();
+  applyPlanFeatureGatesUI();
+}
+
+async function iniciarLoginSocial(provider) {
+  const plan_id = document.getElementById("authPlanInput")?.value || "free";
+  try {
+    const startRes = await fetch(`/api/oauth/start?provider=${encodeURIComponent(provider)}&purpose=login`);
+    const startData = await startRes.json();
+    if (startData.real_oauth && startData.auth_url) {
+      window.open(startData.auth_url, "clipsbot_oauth", "width=540,height=680");
+      return;
+    }
+  } catch (e) {}
+
+  let handle = provider === "twitch" ? "StreamerDemo" : "CreadorGoogle";
+  if (provider === "twitch") {
+    const p = window.prompt("Modo Sandbox Twitch OAuth: ingresa tu canal de Twitch para vincular tus VODs:", "alexgamer_tv");
+    if (p === null) return;
+    handle = p.trim() || "alexgamer_tv";
+  }
+  const res = await fetch("/api/auth/oauth-demo", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ provider, handle, name: handle, plan_id }),
+  });
+  const data = await res.json();
+  if (data.ok) {
+    state.user = data.user;
+    document.getElementById("landingAuthScreen").classList.add("hidden");
+    actualizarHeaderCuenta();
+    applyPlanFeatureGatesUI();
+  }
+}
+
+async function demoQuickLogin() {
+  const res = await fetch("/api/auth/oauth-demo", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ provider: "twitch", handle: "DemoStreamer", name: "Demo Streamer", plan_id: "plus" }),
+  });
+  const data = await res.json();
+  if (data.ok) {
+    state.user = data.user;
+    document.getElementById("landingAuthScreen").classList.add("hidden");
+    actualizarHeaderCuenta();
+    applyPlanFeatureGatesUI();
+  }
+}
+
+async function cerrarSesionUsuario() {
+  await fetch("/api/auth/logout", { method: "POST" });
+  state.user = null;
+  cerrarModal("modalCuenta");
+  document.getElementById("landingAuthScreen").classList.remove("hidden");
+  actualizarHeaderCuenta();
+}
+
+function abrirModalCuenta() {
+  if (!state.user) {
+    document.getElementById("landingAuthScreen").classList.remove("hidden");
+    return;
+  }
+  renderModalCuenta();
+  abrirModal("modalCuenta");
+}
+
+function renderModalCuenta() {
+  const u = state.user;
+  if (!u) return;
+  document.getElementById("cuentaUserTitle").textContent = u.name || u.email;
+  document.getElementById("cuentaUserSub").textContent = `${u.email} · Acceso: ${u.auth_provider}`;
+  document.getElementById("cuentaPlanBadge").textContent = u.plan?.name || u.plan_id;
+  document.getElementById("cuentaQuotaText").textContent = `${Math.round(u.minutes_used_month)} / ${u.minutes_limit} min`;
+  const pct = Math.min(100, Math.round((Number(u.minutes_used_month) / Math.max(1, Number(u.minutes_limit))) * 100));
+  document.getElementById("cuentaQuotaBar").style.width = `${pct}%`;
+  document.getElementById("cuentaPlanSummary").textContent = u.plan?.summary || "";
+  document.getElementById("cuentaSocialQuota").textContent = `Redes: ${u.social_accounts_used} / ${u.social_accounts_limit}`;
+
+  const wrap = document.getElementById("listaCuentasVinculadas");
+  const accs = u.linked_accounts || [];
+  if (!accs.length) {
+    wrap.innerHTML = `<p class="hint col-span-2">Aún no tienes cuentas vinculadas. Agrega Twitch para VODs o tus redes según tu plan.</p>`;
+    return;
+  }
+  wrap.innerHTML = accs.map((a) => `
+    <div class="bg-surface-container-low border border-outline-variant/30 rounded-xl p-2 flex items-center justify-between gap-2">
+      <div class="min-w-0">
+        <div class="text-xs font-bold text-on-surface truncate">${escapeHtml(a.provider.toUpperCase())} · ${escapeHtml(a.account_handle)}</div>
+        <div class="text-[10px] ${a.is_demo ? "text-error" : "text-secondary"}">${a.is_social ? "Red social" : "Fuente VOD"} · ${a.is_demo ? "Sandbox (NO publica en vivo)" : "OAuth Real conectado ✓"}</div>
+      </div>
+      <button class="btn-mini text-error" onclick="desvincularCuentaPerfil('${a.id}')">Quitar</button>
+    </div>
+  `).join("");
+}
+
+async function vincularCuentaOAuthReal() {
+  const provider = document.getElementById("linkProviderSelect").value;
+  const provMap = { twitch_vod: "twitch" };
+  const target = provMap[provider] || provider;
+  _showStatusBox("cuentaLinkMsg", "");
+  try {
+    const res = await fetch(`/api/oauth/start?provider=${encodeURIComponent(target)}&purpose=link`);
+    const data = await res.json();
+    if (!data.real_oauth || !data.auth_url) {
+      _showStatusBox(
+        "cuentaLinkMsg",
+        data.message || `Faltan credenciales OAuth de ${target}. Configúralas en IA/OAuth (engranaje superior) -> Credenciales OAuth 2.0.`,
+        true
+      );
+      return;
+    }
+    window.open(data.auth_url, "clipsbot_oauth", "width=560,height=700");
+    _showStatusBox("cuentaLinkMsg", `Completa la autorización de ${target} en la ventana emergente...`);
+  } catch (e) {
+    _showStatusBox("cuentaLinkMsg", `Error iniciando OAuth: ${e.message}`, true);
+  }
+}
+
+window.addEventListener("message", async (ev) => {
+  if (!ev || !ev.data || ev.data.type !== "clipsbot_oauth_done") return;
+  await cargarEstadoAuth();
+  if (state.user) renderModalCuenta();
+  if (ev.data.ok) {
+    _showStatusBox("cuentaLinkMsg", `✓ Cuenta ${ev.data.provider || ""} conectada vía OAuth Real.`);
+  } else if (ev.data.error) {
+    _showStatusBox("cuentaLinkMsg", `Error OAuth: ${ev.data.error}`, true);
+  }
+});
+
+async function cambiarPlanUsuario(planId) {
+  if (planId !== "free" && state.billingEnforced) {
+    const chk = await fetch("/api/billing/checkout", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ plan_id: planId }),
+    });
+    const chkData = await chk.json();
+    if (!chkData.ok) {
+      _showStatusBox("cuentaLinkMsg", chkData.error || "Error iniciando Stripe Checkout.", true);
+      return;
+    }
+    if (chkData.checkout_url) {
+      window.location.href = chkData.checkout_url;
+      return;
+    }
+    if (chkData.user) {
+      state.user = chkData.user;
+      actualizarHeaderCuenta();
+      renderModalCuenta();
+      applyPlanFeatureGatesUI();
+      _showStatusBox("cuentaLinkMsg", chkData.message || `Plan actualizado.`);
+      return;
+    }
+  }
+  const res = await fetch("/api/plans/select", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ plan_id: planId }),
+  });
+  const data = await res.json();
+  if (data.use_checkout) {
+    return cambiarPlanUsuario(planId);
+  }
+  if (data.ok && data.user) {
+    state.user = data.user;
+    actualizarHeaderCuenta();
+    renderModalCuenta();
+    applyPlanFeatureGatesUI();
+    _showStatusBox("cuentaLinkMsg", `Plan actualizado a ${data.user.plan.name}.`);
+  } else {
+    _showStatusBox("cuentaLinkMsg", data.error || "No se pudo cambiar el plan.", true);
+  }
+}
+
+async function abrirPortalStripe() {
+  const res = await fetch("/api/billing/portal", { method: "POST" });
+  const data = await res.json();
+  if (data.ok && data.portal_url) {
+    window.open(data.portal_url, "_blank");
+  } else {
+    _showStatusBox("cuentaLinkMsg", data.error || "No se pudo abrir el portal Stripe.", true);
+  }
+}
+
+async function vincularCuentaPerfil() {
+  const provider = document.getElementById("linkProviderSelect").value;
+  const account_handle = (document.getElementById("linkHandleInput").value || "").trim();
+  _showStatusBox("cuentaLinkMsg", "");
+  const res = await fetch("/api/accounts/link", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ provider, account_handle, account_name: account_handle, is_demo: true }),
+  });
+  const data = await res.json();
+  if (!data.ok) {
+    _showStatusBox("cuentaLinkMsg", data.error || "No se pudo vincular.", true);
+    return;
+  }
+  state.user = data.user;
+  document.getElementById("linkHandleInput").value = "";
+  actualizarHeaderCuenta();
+  renderModalCuenta();
+  _showStatusBox("cuentaLinkMsg", `Cuenta ${provider} (${account_handle}) vinculada al perfil.`);
+}
+
+async function desvincularCuentaPerfil(accountId) {
+  const res = await fetch("/api/accounts/unlink", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ account_id: accountId }),
+  });
+  const data = await res.json();
+  if (data.ok && data.user) {
+    state.user = data.user;
+    actualizarHeaderCuenta();
+    renderModalCuenta();
+  }
+}
+
+function applyPlanFeatureGatesUI() {
+  const plan = state.user?.plan || null;
+  const isFree = Boolean(plan && plan.id === "free");
+
+  // Ajustar selector de calidad y FPS según plan
+  const selRes = document.getElementById("shareDlResolution");
+  const selFps = document.getElementById("shareDlFps");
+  if (selRes) {
+    const maxR = plan?.max_resolution || "2160p";
+    const rOrder = { "720p": 1, "1080p": 2, "1440p": 3, "2160p": 4 };
+    Array.from(selRes.options).forEach((opt) => {
+      opt.disabled = isFree ? opt.value !== "720p" : (rOrder[opt.value] || 2) > (rOrder[maxR] || 2);
+    });
+    if (isFree) selRes.value = "720p";
+  }
+  if (selFps) {
+    Array.from(selFps.options).forEach((opt) => {
+      opt.disabled = isFree && Number(opt.value) > 30;
+    });
+    if (isFree) selFps.value = "30";
+  }
+
+  // Bloqueo visual en controles Pro dentro del editor 9:16 para Plan Gratuito
+  const modoSel = document.getElementById("modoEncuadre");
+  if (modoSel) {
+    Array.from(modoSel.options).forEach((opt) => {
+      opt.disabled = isFree && opt.value === "gameplay_blur";
+    });
+    if (isFree && modoSel.value === "gameplay_blur") modoSel.value = "split";
+  }
+  const tbCheck = document.getElementById("viroChkTextBehind");
+  if (tbCheck) {
+    tbCheck.disabled = isFree;
+    if (isFree) tbCheck.checked = false;
+  }
+  const btnAutoViro = document.getElementById("btnAutoEditarViro");
+  if (btnAutoViro) {
+    btnAutoViro.disabled = isFree;
+    btnAutoViro.title = isFree ? "Edición Dinámica reservada para Plan Plus / Pro" : "Aplicar Edición Dinámica IA";
+  }
+  renderCatalogoEstilos();
+}
+
+/* ==================== DESPLEGABLE DE PROYECTOS (RAIL IZQUIERDO) ==================== */
+function toggleProyectosDropdown() {
+  const dd = document.getElementById("proyectosDropdown");
+  if (!dd) return;
+  const willOpen = dd.classList.contains("hidden");
+  if (willOpen) {
+    dd.classList.remove("hidden");
+    dd.classList.add("flex");
+    document.getElementById("railBtnProyectos")?.classList.add("active");
+    cargarDropdownProyectos();
+  } else {
+    cerrarProyectosDropdown();
+  }
+}
+
+function cerrarProyectosDropdown() {
+  const dd = document.getElementById("proyectosDropdown");
+  if (dd) {
+    dd.classList.add("hidden");
+    dd.classList.remove("flex");
+  }
+  document.getElementById("railBtnProyectos")?.classList.remove("active");
+}
+
+function filtrarProyectosDropdown(filter, btn) {
+  state.proyectosDropdownFilter = filter || "all";
+  if (btn && btn.parentElement) {
+    Array.from(btn.parentElement.querySelectorAll(".filter-chip")).forEach((b) => b.classList.remove("active"));
+    btn.classList.add("active");
+  }
+  renderDropdownProyectos();
+}
+
+async function cargarDropdownProyectos() {
+  try {
+    const res = await fetch("/api/proyectos");
+    const data = await res.json();
+    state.proyectosCache = data.proyectos || [];
+    renderDropdownProyectos();
+  } catch (e) {
+    const el = document.getElementById("proyectosDropdownList");
+    if (el) el.innerHTML = `<p class="hint">Error cargando historial de proyectos.</p>`;
+  }
+}
+
+function renderDropdownProyectos() {
+  const wrap = document.getElementById("proyectosDropdownList");
+  if (!wrap) return;
+  const f = state.proyectosDropdownFilter || "all";
+  const list = (state.proyectosCache || []).filter((p) => {
+    if (f === "shorts") return p.clips_count > 0 || p.project_type === "shorts" || p.project_type === "both";
+    if (f === "recap") return p.has_recap || p.project_type === "recap" || p.project_type === "both";
+    return true;
+  });
+  if (!list.length) {
+    wrap.innerHTML = `<p class="hint">No hay proyectos recientes en esta categoría.</p>`;
+    return;
+  }
+  wrap.innerHTML = list.map((p) => {
+    const isRecapDef = p.project_type === "recap";
+    const badges = [];
+    if (p.clips_count > 0) badges.push(`<span class="bg-primary/15 text-primary px-1.5 py-0.5 rounded text-[9px] font-bold">${p.clips_count} Clips</span>`);
+    if (p.has_recap) badges.push(`<span class="bg-secondary/15 text-secondary px-1.5 py-0.5 rounded text-[9px] font-bold">YouTube ${p.recap_scenes_count || ""}</span>`);
+    if (p.source_origin === "twitch_vod") badges.push(`<span class="bg-[#9146FF]/20 text-primary px-1.5 py-0.5 rounded text-[9px] font-bold">Twitch VOD</span>`);
+    const targetMode = f === "recap" ? "recap" : (f === "shorts" ? "shorts" : (isRecapDef ? "recap" : "shorts"));
+    return `
+      <div class="bg-surface-container hover:bg-surface-container-high border border-outline-variant/25 rounded-xl p-2 flex flex-col gap-1.5 transition-all">
+        <div class="flex items-center justify-between gap-2">
+          <strong class="text-xs text-on-surface truncate flex-1" title="${escapeHtml(p.video_name)}">${escapeHtml(p.video_name)}</strong>
+          <span class="text-[10px] font-mono text-on-surface-variant shrink-0">${fmtMMSS(p.duration)}</span>
+        </div>
+        <div class="flex items-center justify-between gap-1.5">
+          <div class="flex flex-wrap gap-1">${badges.join("") || '<span class="text-[9px] text-outline">Nuevo VOD</span>'}</div>
+          <div class="flex gap-1 shrink-0">
+            ${p.project_type === "both" ? `
+              <button class="btn-mini" ${p.video_exists ? "" : "disabled"} onclick="abrirProyectoDesdeDropdown('${p.id}', 'shorts')">Clips</button>
+              <button class="btn-mini text-secondary" ${p.video_exists ? "" : "disabled"} onclick="abrirProyectoDesdeDropdown('${p.id}', 'recap')">YouTube</button>
+            ` : `
+              <button class="btn-mini text-primary" ${p.video_exists ? "" : "disabled"} onclick="abrirProyectoDesdeDropdown('${p.id}', '${targetMode}')">Continuar</button>
+            `}
+          </div>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+async function abrirProyectoDesdeDropdown(id, targetMode) {
+  const res = await fetch("/api/proyecto/cargar", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ id }),
+  });
+  const data = await res.json();
+  if (data.ok && data.project) {
+    aplicarProyectoCargado(data.project);
+    cerrarProyectosDropdown();
+    cambiarAppMode(targetMode === "recap" ? "recap" : "shorts");
+  }
+}
+
+/* ==================== FUENTES DE VIDEO: TWITCH VODS + DRIVE / ONEDRIVE ==================== */
+function cambiarFuenteVideoTab(tab, btn) {
+  ["local", "twitch", "cloud"].forEach((t) => {
+    const pane = document.getElementById(`srcPane${t.charAt(0).toUpperCase() + t.slice(1)}`);
+    if (pane) {
+      pane.classList.toggle("hidden", t !== tab);
+      if (t !== "local") pane.classList.toggle("flex", t === tab);
+    }
+  });
+  if (btn && btn.parentElement) {
+    Array.from(btn.parentElement.querySelectorAll(".tab-btn")).forEach((b) => b.classList.remove("active"));
+    btn.classList.add("active");
+  }
+  const recWrap = document.getElementById("modalRecientesSection");
+  if (recWrap) recWrap.classList.toggle("hidden", tab !== "local");
+
+  if (tab === "twitch") {
+    renderTwitchRecentChips();
+    const inp = document.getElementById("twitchChannelInput");
+    if (inp && !inp.value.trim()) {
+      const twAcc = (state.user?.linked_accounts || []).find((a) => a.provider === "twitch" || a.provider === "twitch_vod");
+      if (twAcc && twAcc.account_handle) inp.value = String(twAcc.account_handle).replace(/^@/, "");
+    }
+    if (inp && inp.value.trim()) cargarTwitchVods();
+  }
+}
+
+function _getTwitchRecents() {
+  try {
+    return JSON.parse(localStorage.getItem("clipsbot_twitch_recents") || "[]") || [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function _saveTwitchRecent(login) {
+  const clean = String(login || "").trim().replace(/^@/, "").toLowerCase();
+  if (!clean) return;
+  const list = [clean, ..._getTwitchRecents().filter((x) => x !== clean)].slice(0, 6);
+  localStorage.setItem("clipsbot_twitch_recents", JSON.stringify(list));
+  renderTwitchRecentChips();
+}
+
+function renderTwitchRecentChips() {
+  const wrap = document.getElementById("twitchRecentWrap");
+  const chipsEl = document.getElementById("twitchRecentChips");
+  if (!wrap || !chipsEl) return;
+  const list = _getTwitchRecents();
+  if (!list.length) {
+    wrap.classList.add("hidden");
+    wrap.classList.remove("flex");
+    chipsEl.innerHTML = "";
+    return;
+  }
+  wrap.classList.remove("hidden");
+  wrap.classList.add("flex");
+  chipsEl.innerHTML = list.map((ch) => `
+    <span class="inline-flex items-center gap-1 bg-surface-container border border-outline-variant/40 rounded-full px-2.5 py-0.5 text-[11px] text-on-surface">
+      <button type="button" class="hover:text-primary" onclick="seleccionarChipTwitch('${escapeHtml(ch)}')">${escapeHtml(ch)}</button>
+      <button type="button" class="text-on-surface-variant hover:text-error text-[12px]" onclick="eliminarChipTwitch('${escapeHtml(ch)}')">×</button>
+    </span>
+  `).join("");
+}
+
+function seleccionarChipTwitch(ch) {
+  const inp = document.getElementById("twitchChannelInput");
+  if (inp) inp.value = ch;
+  cargarTwitchVods();
+}
+
+function eliminarChipTwitch(ch) {
+  const list = _getTwitchRecents().filter((x) => x !== ch);
+  localStorage.setItem("clipsbot_twitch_recents", JSON.stringify(list));
+  renderTwitchRecentChips();
+}
+
+function limpiarBusquedaTwitch() {
+  const inp = document.getElementById("twitchChannelInput");
+  if (inp) {
+    inp.value = "";
+    inp.focus();
+  }
+}
+
+function cambiarTipoTwitchVod(videoType) {
+  state.twitchVideoType = videoType === "clips" ? "clips" : "videos";
+  const bVid = document.getElementById("btnTwTypeVideos");
+  const bCli = document.getElementById("btnTwTypeClips");
+  if (bVid && bCli) {
+    const isVid = state.twitchVideoType === "videos";
+    bVid.className = `px-3 py-1 rounded-md text-xs font-bold transition-all ${isVid ? "bg-on-surface text-surface" : "text-on-surface-variant hover:text-on-surface"}`;
+    bCli.className = `px-3 py-1 rounded-md text-xs font-bold transition-all ${!isVid ? "bg-on-surface text-surface" : "text-on-surface-variant hover:text-on-surface"}`;
+  }
+  if (document.getElementById("twitchChannelInput")?.value?.trim()) {
+    cargarTwitchVods(state.twitchVideoType);
+  }
+}
+
+async function cargarTwitchVods(forcedType = null) {
+  if (forcedType) state.twitchVideoType = forcedType === "clips" ? "clips" : "videos";
+  const vtype = state.twitchVideoType || "videos";
+  const login = (document.getElementById("twitchChannelInput")?.value || "").trim().replace(/^@/, "");
+  const wrap = document.getElementById("listaTwitchVods");
+  const stTxt = document.getElementById("twitchVodStatusTxt");
+  const hdrTxt = document.getElementById("twitchHeaderCanalTxt");
+  const loadEl = document.getElementById("twitchLoadingAnim");
+  const loadTxt = document.getElementById("twitchLoadingText");
+  if (!login) {
+    if (wrap) wrap.innerHTML = `<p class="hint col-span-full">Escribe tu usuario de Twitch (ej. osalrara) y pulsa Buscar.</p>`;
+    return;
+  }
+  _saveTwitchRecent(login);
+  if (hdrTxt) hdrTxt.textContent = vtype === "clips" ? `Clips de ${login}` : `Vídeos de ${login}`;
+  if (state.user) {
+    fetch("/api/accounts/link", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ provider: "twitch_vod", account_handle: login, is_demo: true }),
+    }).then((r) => r.json()).then((d) => { if (d.ok && d.user) state.user = d.user; }).catch(() => {});
+  }
+
+  if (loadEl) {
+    loadEl.classList.remove("hidden");
+    loadEl.classList.add("flex");
+  }
+  if (loadTxt) loadTxt.textContent = `Buscando ${vtype === "clips" ? "clips" : "directos publicados"} de @${login} en Twitch...`;
+  if (wrap) wrap.innerHTML = "";
+
+  try {
+    const res = await fetch(`/api/twitch/vods?login=${encodeURIComponent(login)}&type=${encodeURIComponent(vtype)}`);
+    const data = await res.json();
+    if (!data.ok) {
+      if (wrap) wrap.innerHTML = `<p class="hint col-span-full text-error">${escapeHtml(data.error || "No se pudieron obtener los VODs.")}</p>`;
+      return;
+    }
+    if (stTxt && data.note) stTxt.textContent = data.note;
+    const vods = data.vods || [];
+    state.twitchVodsCache = vods;
+    if (!vods.length) {
+      if (wrap) wrap.innerHTML = `<p class="hint col-span-full">No se encontraron ${vtype === "clips" ? "clips" : "VODs públicos"} para @${escapeHtml(login)}.</p>`;
+      return;
+    }
+    if (wrap) {
+      wrap.innerHTML = vods.map((v, idx) => {
+        const dur = v.duration_str || fmtMMSS(v.duration_sec);
+        const thumbHtml = v.thumbnail_url
+          ? `<img src="${escapeHtml(v.thumbnail_url)}" alt="${escapeHtml(v.title)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" loading="lazy" />`
+          : `<div class="w-full h-full flex items-center justify-center bg-surface-container-highest text-[#9146FF]"><span class="material-symbols-outlined text-[32px]">live_tv</span></div>`;
+        return `
+          <div class="group relative rounded-xl overflow-hidden border border-outline-variant/30 bg-surface-container aspect-video flex flex-col justify-end shadow-sm hover:border-primary/70 transition-all">
+            <div class="absolute inset-0 bg-black">${thumbHtml}</div>
+            <div class="absolute inset-0 bg-gradient-to-t from-black/95 via-black/45 to-black/15"></div>
+            <div class="absolute top-1.5 left-1.5 right-1.5 flex items-center justify-between gap-1 z-10">
+              <span class="bg-black/75 backdrop-blur-sm text-white font-mono text-[10px] px-1.5 py-0.5 rounded font-bold">${escapeHtml(dur)}</span>
+              <button type="button" class="bg-black/75 hover:bg-primary text-white text-[10px] px-2 py-0.5 rounded font-semibold flex items-center gap-0.5" title="Previsualizar vídeo" onclick="previsualizarTwitchVod(${idx})">
+                <span class="material-symbols-outlined text-[12px]">play_circle</span> Ver
+              </button>
+            </div>
+            <div class="relative z-10 px-2 pb-1.5 pt-2 flex flex-col gap-1">
+              <div class="flex items-center justify-center gap-1 opacity-95">
+                <button type="button" class="px-2 py-1 rounded-lg bg-gradient-to-r from-[#d946ef]/85 to-[#f472b6]/85 hover:brightness-110 text-white text-[10px] font-bold shadow-md flex items-center gap-1" onclick="importarTwitchVod(${idx}, 'shorts')">
+                  <span class="material-symbols-outlined text-[12px]">auto_awesome</span> Sacar clips
+                </button>
+                <button type="button" class="px-2 py-1 rounded-lg bg-surface-container/90 hover:bg-secondary hover:text-surface text-on-surface text-[10px] font-bold border border-white/15" onclick="importarTwitchVod(${idx}, 'recap')">
+                  YT 16:9
+                </button>
+              </div>
+              <div class="text-[11px] font-bold text-white truncate leading-tight" title="${escapeHtml(v.title)}">${escapeHtml(v.title)}</div>
+              <div class="text-[10px] text-white/75 truncate">${escapeHtml(login)}${v.created_at ? ` · ${escapeHtml(v.created_at)}` : ""}${v.view_count ? ` · ${Number(v.view_count).toLocaleString()} vistas` : ""}</div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+  } catch (e) {
+    if (wrap) wrap.innerHTML = `<p class="hint col-span-full text-error">Error consultando Twitch: ${escapeHtml(e.message)}</p>`;
+  } finally {
+    if (loadEl) {
+      loadEl.classList.add("hidden");
+      loadEl.classList.remove("flex");
+    }
+  }
+}
+
+function previsualizarTwitchVod(idx) {
+  const v = (state.twitchVodsCache || [])[idx];
+  if (!v) return;
+  const box = document.getElementById("twitchVodPreviewBox");
+  const titleEl = document.getElementById("twitchPreviewTitle");
+  const mediaEl = document.getElementById("twitchPreviewMedia");
+  box.classList.remove("hidden");
+  box.classList.add("flex");
+  titleEl.textContent = `${v.title} (${v.duration_str || fmtMMSS(v.duration_sec)})`;
+  const parentHost = window.location.hostname || "127.0.0.1";
+  if (!v.is_demo && v.kind === "clip" && v.embed_id) {
+    mediaEl.innerHTML = `<iframe src="https://clips.twitch.tv/embed?clip=${encodeURIComponent(v.embed_id)}&parent=${encodeURIComponent(parentHost)}&autoplay=false" class="w-full h-full border-0" allowfullscreen></iframe>`;
+  } else if (!v.is_demo && /^\d+$/.test(String(v.embed_id || v.id))) {
+    const vid = String(v.embed_id || v.id);
+    mediaEl.innerHTML = `<iframe src="https://player.twitch.tv/?video=${encodeURIComponent(vid)}&parent=${encodeURIComponent(parentHost)}&autoplay=false" class="w-full h-full border-0" allowfullscreen></iframe>`;
+  } else {
+    mediaEl.innerHTML = `
+      <div class="p-4 text-center flex flex-col items-center gap-1.5">
+        <span class="material-symbols-outlined text-primary text-[32px]">smart_display</span>
+        <div class="font-bold text-xs text-on-surface">${escapeHtml(v.title)}</div>
+        <div class="text-[11px] text-secondary">Publicado · Duración ${escapeHtml(v.duration_str)} · Listo para importar a Clips o YouTube 16:9</div>
+      </div>
+    `;
+  }
+}
+
+async function importarTwitchVod(idx, targetMode) {
+  const v = (state.twitchVodsCache || [])[idx];
+  if (!v) return;
+  mostrarErrorModal("Importando VOD de Twitch...");
+  const res = await fetch("/api/twitch/import-vod", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ vod_id: v.id, url: v.url, title: v.title, is_demo: Boolean(v.is_demo), target_mode: targetMode }),
+  });
+  const data = await res.json();
+  if (!data.ok) {
+    mostrarErrorModal(data.error || "Error importando VOD.");
+    return;
+  }
+  mostrarErrorModal("");
+  aplicarProyectoCargado(data.project);
+  cerrarModal("modalVideo");
+  cambiarAppMode(targetMode === "recap" ? "recap" : "shorts");
+}
+
+function abrirPickerNube(provider) {
+  const isGd = provider === "google_drive";
+  _showStatusBox(
+    "modalError",
+    isGd
+      ? "Google Drive Picker: pega un enlace compartido de Drive abajo (o usa 'Probar con video Demo en la nube'). Configura Google Client ID + API Key en IA/OAuth para selector nativo."
+      : "Microsoft OneDrive Picker v8: pega el enlace de descarga/compartido de OneDrive abajo (o usa 'Probar con video Demo en la nube'). Configura Microsoft Client ID en IA/OAuth."
+  );
+}
+
+async function importarDesdeUrlNube(forcedUrl = "", forcedName = "") {
+  const url = forcedUrl || (document.getElementById("cloudFileUrlInput")?.value || "").trim();
+  if (!url) {
+    mostrarErrorModal("Ingresa un enlace de Google Drive / OneDrive o usa el botón de video Demo.");
+    return;
+  }
+  const prov = url.includes("onedrive") || url.includes("1drv.ms") ? "onedrive" : "google_drive";
+  mostrarErrorModal("Descargando video desde la nube...");
+  const res = await fetch("/api/cloud/import", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ provider: prov, url, file_name: forcedName || "video_nube.mp4" }),
+  });
+  const data = await res.json();
+  if (!data.ok) {
+    mostrarErrorModal(data.error || "No se pudo importar desde la nube.");
+    return;
+  }
+  mostrarErrorModal("");
+  aplicarProyectoCargado(data.project);
+  cerrarModal("modalVideo");
+}
+
+async function cargarOAuthClients() {
+  try {
+    const res = await fetch("/api/oauth/clients");
+    const data = await res.json();
+    const c = data.clients || {};
+    const map = {
+      oauthGoogleClientId: "google_client_id",
+      oauthGoogleClientSecret: "google_client_secret",
+      oauthGoogleApiKey: "google_api_key",
+      oauthTwitchClientId: "twitch_client_id",
+      oauthTwitchClientSecret: "twitch_client_secret",
+      oauthMicrosoftClientId: "microsoft_client_id",
+      oauthTiktokClientKey: "tiktok_client_key",
+      oauthTiktokClientSecret: "tiktok_client_secret",
+      oauthMetaAppId: "meta_app_id",
+      oauthMetaAppSecret: "meta_app_secret",
+      oauthPublicBaseUrl: "public_base_url",
+    };
+    Object.entries(map).forEach(([elId, key]) => {
+      const el = document.getElementById(elId);
+      if (el && c[key] && c[key] !== "***") el.value = c[key];
+    });
+  } catch (e) {}
+}
+
+async function guardarOAuthClients() {
+  const payload = {
+    google_client_id: document.getElementById("oauthGoogleClientId")?.value || "",
+    google_client_secret: document.getElementById("oauthGoogleClientSecret")?.value || "",
+    google_api_key: document.getElementById("oauthGoogleApiKey")?.value || "",
+    twitch_client_id: document.getElementById("oauthTwitchClientId")?.value || "",
+    twitch_client_secret: document.getElementById("oauthTwitchClientSecret")?.value || "",
+    microsoft_client_id: document.getElementById("oauthMicrosoftClientId")?.value || "",
+    tiktok_client_key: document.getElementById("oauthTiktokClientKey")?.value || "",
+    tiktok_client_secret: document.getElementById("oauthTiktokClientSecret")?.value || "",
+    meta_app_id: document.getElementById("oauthMetaAppId")?.value || "",
+    meta_app_secret: document.getElementById("oauthMetaAppSecret")?.value || "",
+    public_base_url: document.getElementById("oauthPublicBaseUrl")?.value || "http://127.0.0.1:8765",
+  };
+  const res = await fetch("/api/oauth/clients", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  const data = await res.json();
+  _showStatusBox("cfgLlmTestOut", data.ok ? "Credenciales OAuth guardadas correctamente." : "Error guardando credenciales.", !data.ok);
+}
+
+/* ==================== COMPARTIR EN REDES Y DESCARGA (CALIDAD/FPS) ==================== */
+function _getShareMediaContext() {
+  if (state.appMode === "recap") {
+    const recap = ensureRecap();
+    const netSec = (recap?.scenes || []).reduce((acc, s) => acc + Number(s.net_duration || (s.end - s.start) || 0), 0);
+    return {
+      mode: "16:9",
+      title: `${state.project?.story_context?.game || "Gameplay"}: Resumen Completo`,
+      duration_sec: Math.max(10, netSec || 60),
+      exported_path: recap?.exported_path || "",
+      game: state.project?.story_context?.game || "Gaming",
+    };
+  }
+  const clip = activeClip();
+  return {
+    mode: "9:16",
+    title: clip?.title || "Clip Viral",
+    duration_sec: clip ? Math.max(5, Number(clip.end) - Number(clip.start)) : 60,
+    exported_path: clip?.exported_path || "",
+    game: state.project?.story_context?.game || "Gaming",
+  };
+}
+
+function abrirModalCompartir() {
+  if (!state.project) {
+    abrirModal("modalVideo");
+    return;
+  }
+  const ctx = _getShareMediaContext();
+  const isOver3m = ctx.duration_sec > 180;
+  document.getElementById("shareTargetInfo").textContent =
+    `${ctx.mode === "16:9" ? "Video YouTube 16:9" : "Clip 9:16"} · ${ctx.title} (${fmtMMSS(ctx.duration_sec)})${isOver3m ? " · +3 min" : ""}`;
+
+  // Restaurar última preferencia de calidad/FPS
+  const prefs = state.user?.download_prefs || JSON.parse(localStorage.getItem("clipsbot_dl_prefs") || "{}");
+  if (prefs.resolution) document.getElementById("shareDlResolution").value = prefs.resolution;
+  if (prefs.fps) document.getElementById("shareDlFps").value = String(prefs.fps);
+  document.getElementById("shareRememberPrefs").checked = Boolean(prefs.remember);
+  applyPlanFeatureGatesUI();
+
+  const plan = state.user?.plan;
+  document.getElementById("sharePlanDlNotice").textContent = plan
+    ? (plan.watermark ? `${plan.name}: máx ${plan.max_resolution} ${plan.max_fps}fps (con marca de agua)` : `${plan.name}: hasta ${plan.max_resolution} ${plan.max_fps}fps sin marca`)
+    : "Exportación local 1080p";
+
+  // Poblar ÚNICAMENTE redes vinculadas en el perfil
+  const netWrap = document.getElementById("shareLinkedNetworksList");
+  const formWrap = document.getElementById("shareNetworkFormWrap");
+  formWrap.classList.add("hidden");
+  _showStatusBox("shareDlStatus", "");
+  _showStatusBox("sharePublishStatus", "");
+
+  const socialLinked = (state.user?.linked_accounts || []).filter((a) => a.is_social);
+  if (!state.user) {
+    netWrap.innerHTML = `<p class="hint">Inicia sesión para publicar en tus cuentas vinculadas de YouTube, TikTok, Instagram, Facebook, Twitch o X.</p>`;
+  } else if (Number(state.user.social_accounts_limit || 0) <= 0) {
+    netWrap.innerHTML = `<p class="hint">Tu Plan Gratuito solo permite descarga local. Actualiza a <strong>Plus</strong> (3 redes) o <strong>Pro</strong> (6 redes) para publicar directamente.</p>`;
+  } else if (!socialLinked.length) {
+    netWrap.innerHTML = `<p class="hint">No tienes redes sociales vinculadas en tu perfil aún. Pulsa <strong>Gestionar cuentas</strong> para conectar YouTube, TikTok, Instagram, etc.</p>`;
+  } else {
+    netWrap.innerHTML = socialLinked.map((acc) => `
+      <button class="flex items-center gap-2 px-3 py-2 rounded-xl bg-surface-container-low hover:bg-surface-container-high border border-outline-variant/40 text-xs font-bold text-on-surface" onclick="seleccionarRedCompartir('${acc.provider}')">
+        <span>${escapeHtml((state.socialProviders[acc.provider]?.name || acc.provider))}</span>
+        <span class="text-[10px] text-secondary font-normal">@${escapeHtml(acc.account_handle)}</span>
+        <span class="text-[9px] px-1.5 py-0.5 rounded ${acc.is_demo ? "bg-error/15 text-error" : "bg-secondary/15 text-secondary"}">${acc.is_demo ? "Sandbox" : "OAuth ✓"}</span>
+      </button>
+    `).join("");
+  }
+
+  abrirModal("modalCompartir");
+}
+
+async function descargarVideoConOpciones() {
+  const resolution = document.getElementById("shareDlResolution").value;
+  const fps = Number(document.getElementById("shareDlFps").value) || 30;
+  const remember = Boolean(document.getElementById("shareRememberPrefs").checked);
+
+  if (remember) {
+    localStorage.setItem("clipsbot_dl_prefs", JSON.stringify({ resolution, fps, remember: true }));
+  } else {
+    localStorage.removeItem("clipsbot_dl_prefs");
+  }
+  await fetch("/api/download-prefs", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ resolution, fps, remember }),
+  }).then((r) => r.json()).then((d) => { if (d.ok && d.user) state.user = d.user; }).catch(() => {});
+
+  const btn = document.getElementById("btnShareDownload");
+  btn.disabled = true;
+  _showStatusBox("shareDlStatus", `Renderizando video en ${resolution} @ ${fps} FPS...`);
+
+  const resRender = state.appMode === "recap"
+    ? await exportarResumen169({ resolution, fps })
+    : await generarClipActual({ resolution, fps });
+
+  btn.disabled = false;
+  if (!resRender || !resRender.ok || !resRender.path) {
+    _showStatusBox("shareDlStatus", resRender?.error || "Error al renderizar descarga.", true);
+    return;
+  }
+  _showStatusBox("shareDlStatus", `Listo (${resolution} ${fps}fps). Iniciando descarga...`);
+  const dlLink = document.createElement("a");
+  dlLink.href = `/api/descargar-export?path=${encodeURIComponent(resRender.path)}`;
+  dlLink.download = "";
+  document.body.appendChild(dlLink);
+  dlLink.click();
+  dlLink.remove();
+}
+
+function seleccionarRedCompartir(provider) {
+  state.shareSelectedProvider = provider;
+  const ctx = _getShareMediaContext();
+  const isOver3m = ctx.duration_sec > 180;
+  const isLongYT = provider === "youtube" && (isOver3m || ctx.mode === "16:9");
+  const isLongTT = provider === "tiktok" && isOver3m;
+
+  const formWrap = document.getElementById("shareNetworkFormWrap");
+  formWrap.classList.remove("hidden");
+  formWrap.classList.add("flex");
+
+  const spec = state.socialProviders[provider] || { name: provider };
+  document.getElementById("shareFormNetworkTitle").textContent = `Publicar en ${spec.name}`;
+  document.getElementById("shareFormRuleNote").textContent = spec.notes || "";
+
+  let badgeTxt = "Clip / Reel";
+  if (provider === "youtube") badgeTxt = isLongYT ? "YouTube Video Largo (>3 min / 16:9)" : "YouTube Short (<=3 min)";
+  else if (provider === "tiktok") badgeTxt = isLongTT ? "TikTok Video Largo (3-10 min)" : "TikTok Clip (<=3 min)";
+  else if (provider === "instagram") badgeTxt = "Instagram Reel (9:16)";
+  else if (provider === "facebook") badgeTxt = (isOver3m || ctx.mode === "16:9") ? "Facebook Video" : "Facebook Reel";
+  else if (provider === "twitch") badgeTxt = "Twitch Clip / Highlight";
+  else if (provider === "x") badgeTxt = "X Video Post";
+  document.getElementById("shareFormFormatBadge").textContent = badgeTxt;
+
+  const fieldsEl = document.getElementById("shareFormDynamicFields");
+  const defDesc = `${ctx.title} · Jugando ${ctx.game} #gaming #${String(ctx.game).toLowerCase().replace(/\s+/g, "")}`;
+  if (provider === "youtube") {
+    fieldsEl.innerHTML = `
+      <input id="pubTitle" type="text" maxlength="100" value="${escapeHtml(ctx.title)}" placeholder="Título YouTube (máx 100 chars)" />
+      <textarea id="pubDesc" rows="3" placeholder="Descripción para YouTube...">${escapeHtml(isLongYT ? defDesc : `${defDesc} #Shorts`)}</textarea>
+      <div class="grid grid-cols-3 gap-2">
+        <select id="pubPrivacy">
+          <option value="public">Público</option>
+          <option value="unlisted">No listado</option>
+          <option value="private">Privado</option>
+        </select>
+        <select id="pubCategory">
+          <option value="20">Categoría: Gaming</option>
+          <option value="24">Entretenimiento</option>
+        </select>
+        <select id="pubMadeForKids">
+          <option value="false">No creado para niños</option>
+          <option value="true">Sí, para niños</option>
+        </select>
+      </div>
+      <input id="pubTags" type="text" value="${escapeHtml(ctx.game)}, gameplay, highlights" placeholder="Etiquetas separadas por coma" />
+    `;
+  } else if (provider === "tiktok") {
+    fieldsEl.innerHTML = `
+      ${ctx.duration_sec > 600 ? '<p class="hint text-error">Aviso: supera 10 min (tope de TikTok Content Posting API). Descárgalo para subirlo en TikTok Web.</p>' : ""}
+      <textarea id="pubDesc" rows="3" maxlength="2200" placeholder="Caption de TikTok (hashtags + gancho)...">${escapeHtml(defDesc + (isLongTT ? " #storytime #gameplay" : " #fyp #clips"))}</textarea>
+      <div class="grid grid-cols-2 gap-2">
+        <select id="pubPrivacy">
+          <option value="PUBLIC_TO_EVERYONE">Público (Todos)</option>
+          <option value="MUTUAL_FOLLOW_FRIENDS">Amigos</option>
+          <option value="SELF_ONLY">Solo yo (Sandbox / Sin auditoría)</option>
+        </select>
+        <div class="flex items-center gap-3 text-xs">
+          <label><input id="pubAllowComment" type="checkbox" checked /> Comentarios</label>
+          <label><input id="pubAllowDuet" type="checkbox" checked /> Dúo</label>
+          <label><input id="pubAllowStitch" type="checkbox" checked /> Pegar</label>
+        </div>
+      </div>
+    `;
+  } else if (provider === "instagram") {
+    fieldsEl.innerHTML = `
+      <textarea id="pubDesc" rows="3" maxlength="2200" placeholder="Caption para Instagram Reels...">${escapeHtml(defDesc + " #reels #gaming")}</textarea>
+      <div class="flex items-center gap-4 text-xs">
+        <label><input id="pubShareFeed" type="checkbox" checked /> Compartir también en Feed</label>
+        <label class="flex items-center gap-1">Portada (seg): <input id="pubCoverTs" type="number" value="1" min="0" class="w-16" /></label>
+      </div>
+    `;
+  } else if (provider === "facebook") {
+    fieldsEl.innerHTML = `
+      <input id="pubTitle" type="text" value="${escapeHtml(ctx.title)}" placeholder="Título del Reel / Video de Página" />
+      <textarea id="pubDesc" rows="2" placeholder="Descripción...">${escapeHtml(defDesc)}</textarea>
+      <select id="pubPrivacy"><option value="EVERYONE">Público en Página</option><option value="SELF">Solo yo</option></select>
+    `;
+  } else if (provider === "twitch") {
+    fieldsEl.innerHTML = `
+      <input id="pubTitle" type="text" maxlength="140" value="${escapeHtml(ctx.title)}" placeholder="Título del Highlight / Clip" />
+      <div class="grid grid-cols-2 gap-2">
+        <input id="pubGame" type="text" value="${escapeHtml(ctx.game)}" placeholder="Categoría / Juego" />
+        <input id="pubTags" type="text" value="Español, Gaming" placeholder="Etiquetas" />
+      </div>
+    `;
+  } else {
+    fieldsEl.innerHTML = `
+      <textarea id="pubDesc" rows="3" maxlength="280" placeholder="Texto del post en X (máx 280 chars)...">${escapeHtml(ctx.title + " 🎮 " + defDesc).slice(0, 275)}</textarea>
+      <select id="pubReply"><option value="everyone">Cualquiera puede responder</option><option value="following">Seguidos</option></select>
+    `;
+  }
+}
+
+async function publicarEnRedSeleccionada() {
+  const provider = state.shareSelectedProvider;
+  if (!provider) return;
+  const ctx = _getShareMediaContext();
+  let mediaPath = ctx.exported_path;
+  const btn = document.getElementById("btnPublishNetwork");
+  btn.disabled = true;
+
+  if (!mediaPath) {
+    _showStatusBox("sharePublishStatus", "Renderizando video antes de publicar...");
+    const resolution = document.getElementById("shareDlResolution").value;
+    const fps = Number(document.getElementById("shareDlFps").value) || 30;
+    const r = state.appMode === "recap"
+      ? await exportarResumen169({ resolution, fps })
+      : await generarClipActual({ resolution, fps });
+    if (!r || !r.ok || !r.path) {
+      btn.disabled = false;
+      _showStatusBox("sharePublishStatus", r?.error || "No se pudo generar el MP4 para publicar.", true);
+      return;
+    }
+    mediaPath = r.path;
+  }
+
+  const fieldsEl = document.getElementById("shareFormDynamicFields");
+  const qPub = (id) => (fieldsEl ? fieldsEl.querySelector(`#${id}`) : null);
+  const payload = {
+    title: qPub("pubTitle")?.value || ctx.title,
+    description: qPub("pubDesc")?.value || "",
+    privacy: qPub("pubPrivacy")?.value || "public",
+    category_id: qPub("pubCategory")?.value || "20",
+    made_for_kids: qPub("pubMadeForKids")?.value === "true",
+    tags: qPub("pubTags")?.value || "",
+    allow_comment: qPub("pubAllowComment")?.checked ?? true,
+    allow_duet: qPub("pubAllowDuet")?.checked ?? true,
+    allow_stitch: qPub("pubAllowStitch")?.checked ?? true,
+    share_to_feed: qPub("pubShareFeed")?.checked ?? true,
+    cover_sec: Number(qPub("pubCoverTs")?.value || 1),
+    game: qPub("pubGame")?.value || ctx.game,
+    reply_settings: qPub("pubReply")?.value || "everyone",
+  };
+
+  const res = await fetch("/api/share/publish", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      provider,
+      media_path: mediaPath,
+      duration_sec: ctx.duration_sec,
+      aspect_mode: ctx.mode,
+      payload,
+    }),
+  });
+  const data = await res.json();
+  btn.disabled = false;
+  if (!data.ok) {
+    _showStatusBox("sharePublishStatus", data.error || "Error al publicar.", true);
+    return;
+  }
+  const isLive = Boolean(data.published_live);
+  const urlHint = data.public_url ? ` · Enlace: ${data.public_url}` : "";
+  _showStatusBox("sharePublishStatus", `${data.message}${urlHint}`, !isLive);
+}

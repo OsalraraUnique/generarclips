@@ -20,6 +20,22 @@ CLIP_TRIGGER_PHRASES: tuple[str, ...] = (
     "cómo me salvé", "como me salve", "ni yo me la creo", "de milagro", "por un pelo",
 )
 
+# Frases típicas mientras el creador charla en pantalla inicial, menú, lobby o carga (sin gameplay activo)
+NON_GAMEPLAY_PHRASES: tuple[str, ...] = (
+    "pantalla de carga", "cargando", "está cargando", "esta cargando", "en lo que carga",
+    "mientras carga", "generando mundo", "cargando terreno", "loading screen",
+    "compilando shaders", "actualizando shaders", "conectando al servidor",
+    "entrando al servidor", "entrando al server", "en el lobby", "estamos en lobby",
+    "buscando partida", "buscando match", "searching for match", "emparejando",
+    "en cola", "cola de espera", "matchmaking", "esperando jugadores",
+    "pantalla inicial", "menú principal", "menu principal", "ajustando opciones",
+    "configurando el juego", "dale listo", "ponle listo", "pónganse listo", "píquenle listo",
+    "piquenle listo", "hola chat", "qué tal chat", "que tal chat", "buenas chat",
+    "saludos al chat", "gracias por el sub", "gracias por la suscripción", "gracias por suscribirte",
+    "gracias por el follow", "gracias por seguirme", "dejen su like", "selección de agente",
+    "elige agente", "fijen agente", "lock in",
+)
+
 BUILTIN_GAME_PROFILES: dict[str, dict[str, Any]] = {
     "minecraft_hardcore": {
         "id": "minecraft_hardcore",
@@ -34,6 +50,17 @@ BUILTIN_GAME_PROFILES: dict[str, dict[str, Any]] = {
             "quedar a medio corazón, MLG water bucket, Nether/Bastión, Wither, Warden, Stronghold y Ender Dragon."
         ),
         "title_hints": ["Hardcore", "1 Vida", "Tótem", "End", "Dragona"],
+        "loading_lobby_screens": (
+            "Minecraft (Java 1.21+ / Bedrock): pantalla inicial con panorama difuminado rotativo y botones centrados "
+            "(Unjugador/Multijugador/Realms/Opciones); pantalla de carga con fondo de tierra (dirt) o panorama oscuro, "
+            "cuadrícula animada de chunks ('Cargando terreno / Generando mundo') o barra de progreso. Sin hotbar de 9 slots, corazones ni mano."
+        ),
+        "hud_danger_spec": {
+            "type": "minecraft_hearts",
+            "roi": [0.27, 0.80, 0.50, 0.94],
+            "low_hearts_max": 2,
+            "desc": "Barra de 10 corazones rojos sobre la hotbar (centro-inferior izquierda); <= 2 corazones rojos indica peligro crítico.",
+        },
         "detect_keywords": (
             "hardcore", "una sola vida", "1 sola vida", "1 vida", "vida compartida",
             "compartimos vida", "compartiendo vida", "muere el mundo", "sin respawn",
@@ -67,6 +94,16 @@ BUILTIN_GAME_PROFILES: dict[str, dict[str, Any]] = {
             "tradeos con aldeanos, construcciones, troleos en servidor y batallas contra Wither, Warden o Dragona."
         ),
         "title_hints": ["Survival", "SMP", "Loot", "Granja", "End"],
+        "loading_lobby_screens": (
+            "Minecraft (Java 1.21+ / Bedrock): menú principal sobre panorama borroso con botones centrales, "
+            "lista de servidores o carga 'Cargando terreno / Conectando al servidor' con cuadrícula de chunks; ausentes corazones, comida y hotbar."
+        ),
+        "hud_danger_spec": {
+            "type": "minecraft_hearts",
+            "roi": [0.27, 0.80, 0.50, 0.94],
+            "low_hearts_max": 2,
+            "desc": "Barra de 10 corazones rojos sobre la hotbar (centro-inferior izquierda); <= 2 corazones rojos indica peligro crítico.",
+        },
         "detect_keywords": (
             "minecraft", "survival", "servidor", "smp", "multiplayer", "respawn", "cama",
             "aldeano", "villager", "redstone", "granja", "crafteo", "netherite",
@@ -85,37 +122,65 @@ BUILTIN_GAME_PROFILES: dict[str, dict[str, Any]] = {
     },
     "shooter_battle_royale": {
         "id": "shooter_battle_royale",
-        "label": "Battle Royale (Fortnite / Warzone / Apex)",
+        "label": "Battle Royale (Fortnite / Warzone / PUBG / Apex)",
         "game": "Battle Royale",
         "genre": "Shooter Battle Royale",
         "mode": "Battle Royale (Solo / Dúos / Tríos / Squads)",
         "rules_summary": (
-            "Shooter Battle Royale (Fortnite, Call of Duty: Warzone, Apex Legends): partidas de hasta ~25-30 minutos "
+            "Shooter Battle Royale (Fortnite, Call of Duty: Warzone, PUBG: Battlegrounds, Apex Legends): partidas de ~25-35 minutos "
             "en mapa cerrado hasta quedar el último jugador o escuadrón (hasta 4). Se cae sin equipamiento (drop), "
-            "se lootea armas/escudos/placas y se rota constantemente hacia la zona segura porque la tormenta/gas/anillo "
-            "inflige daño continuo. Segundas oportunidades: Gulag y Buy Station (Warzone), Tarjeta/Furgoneta de Reinicio "
-            "(Fortnite) o Banner/Respawn Beacon (Apex). Clímax: últimos círculos, 1vSquad y victoria."
+            "se lootea armas/escudos/placas/chaleco y se rota hacia la zona segura porque la tormenta/gas/zona azul/anillo "
+            "inflige daño continuo. Segundas oportunidades: Gulag y Buy Station (Warzone), Furgoneta de Reinicio (Fortnite), "
+            "Blue Chip/Comeback Arena (PUBG) o Respawn Beacon (Apex). Clímax: últimos círculos, 1vSquad y victoria / Chicken Dinner."
         ),
         "title_hints": ["Battle Royale", "Último Círculo", "Gulag", "Victoria"],
+        "loading_lobby_screens": (
+            "Fortnite (Cap. 5/6 Rift UI): personaje parado en plataforma de lobby con barra superior (Jugar/Pases/Taquilla/Tienda/Misiones), "
+            "filas Descubrir y botón 'Jugar/Listo/Emparejando'; pantalla de carga con ilustración fullscreen y tips sin minimapa ni vida/escudo. "
+            "Warzone (CoD HQ 2025/2026): menú tipo tarjetas de streaming, operador caminando en bucle sobre fondo oscuro, banner 'Buscando partida / "
+            "Searching for match', tarjeta de carga de mapa (Urzikstan/Verdansk/Rebirth/Area 99) sin placas ni minimapa. "
+            "PUBG: lobby gris minimalista con escuadrón posando ante escena estacional, carruseles de tienda/Survivor Pass, botón 'Jugar/Emparejando' "
+            "o arte táctico de carga con barra inferior y tips sin minimapa ni silueta de chaleco/casco. "
+            "Apex Legends: trío de leyendas posando en lobby o banner de escuadrón cargando sin HUD de armas."
+        ),
+        "banner_ocr_spec": {
+            "victory_phrases": (
+                "victory royale", "victoria magistral", "victoria campal", "crowned victory royale",
+                "victoria magistral con corona", "infinite victory", "infinite royale", "victoria infinita",
+                "infinito campal", "reload victory", "warzone victory", "victoria en warzone",
+                "winner winner chicken dinner", "chicken dinner", "pollo para cenar", "ganador ganador",
+                "winner", "apex champions", "victoria", "campeon",
+            ),
+            "elimination_phrases": (
+                "equipo eliminado", "equipo enemigo eliminado", "squad wiped", "team wiped",
+                "equipo abatido", "patrulla eliminada", "escuadron eliminado", "squad eliminated",
+                "derribo a", "downed", "elimino a", "eliminated", "knocked out", "abatio a",
+                "corona de la victoria", "victory crown", "racha", "infinite run",
+            ),
+            "banner_roi": [0.18, 0.08, 0.82, 0.52],
+            "feed_rois": [[0.00, 0.54, 0.52, 0.92], [0.50, 0.02, 0.99, 0.34]],
+        },
         "detect_keywords": (
-            "fortnite", "warzone", "apex", "apex legends", "battle royale", "tormenta",
-            "anillo", "gulag", "furgoneta", "reboot", "resurgimiento", "victoria magistral",
-            "victory royale", "zona segura", "placas", "armamento", "loadout",
+            "fortnite", "warzone", "pubg", "battlegrounds", "apex", "apex legends", "battle royale",
+            "tormenta", "zona azul", "anillo", "gulag", "furgoneta", "reboot", "resurgimiento",
+            "victoria magistral", "victory royale", "chicken dinner", "zona segura", "placas",
+            "armamento", "loadout", "erangel", "miramar", "pochinki",
         ),
         "jargon_keywords": (
-            "fortnite", "warzone", "apex", "apex legends", "battle royale", "drop",
-            "caída", "caemos", "loot", "cofre", "tormenta", "storm", "anillo", "ring",
+            "fortnite", "warzone", "pubg", "battlegrounds", "apex", "apex legends", "battle royale", "drop",
+            "caída", "caemos", "loot", "cofre", "tormenta", "storm", "zona azul", "anillo", "ring",
             "gas", "zona segura", "círculo", "circulo", "rotación", "rotar", "gulag",
             "buy station", "tienda", "buyback", "redeploy", "loadout", "armamento",
-            "placas", "armor", "escudo", "minis", "botiquín", "reboot", "tarjeta",
-            "furgoneta", "banner", "death box", "respawn beacon", "self revive",
+            "placas", "armor", "chaleco", "casco nivel 3", "escudo", "minis", "botiquín", "reboot", "tarjeta",
+            "furgoneta", "banner", "death box", "respawn beacon", "self revive", "blue chip",
             "uav", "contrato", "medallón", "corona", "victoria magistral", "victory royale",
+            "chicken dinner", "erangel", "miramar", "sanhok", "vikendi", "pochinki",
             "zero build", "cero construcción", "construir", "edit", "high ground",
             "third party", "knock", "abatido", "rematar", "a una bala", "squad",
         ),
         "high_stakes_terms": (
-            "último círculo", "ultimo circulo", "victoria magistral", "victory royale",
-            "campeón", "corona", "gulag", "reboot", "furgoneta", "respawn", "tormenta",
+            "último círculo", "ultimo circulo", "victoria magistral", "victory royale", "chicken dinner",
+            "campeón", "corona", "gulag", "reboot", "furgoneta", "respawn", "tormenta", "zona azul",
             "gas", "anillo", "third party", "a una bala", "1v", "clutch",
         ),
     },
@@ -133,6 +198,25 @@ BUILTIN_GAME_PROFILES: dict[str, dict[str, Any]] = {
             "Aces (5 kills), fake plant, ninja defuse, entry frag y one-taps."
         ),
         "title_hints": ["5v5", "Clutch", "Ace", "Spike / C4", "Defuse"],
+        "loading_lobby_screens": (
+            "Valorant (UI unificada): lobby con tarjeta de cola lateral (Competitivo/Sin clasificar/Swiftplay) y tiempo de espera arriba; "
+            "Selección de Agente con cuadrícula de retratos + botón 'Fijar / Lock In'; pantalla de carga de mapa con splash art y 10 tarjetas "
+            "enfrentadas sin minimapa ni HUD de habilidades/vida. CS2: menú con modelo de operador al centro, tarjetas de mapa 'Buscando partida' "
+            "o pantalla de carga de mapa con barra inferior."
+        ),
+        "banner_ocr_spec": {
+            "victory_phrases": (
+                "ace", "team ace", "ace de equipo", "clutch", "jugada clutch", "heroicidad",
+                "flawless", "impecable", "thrifty", "ronda economica", "match point",
+                "victory", "victoria", "mvp", "1v2", "1v3", "1v4", "1v5", "1 contra",
+            ),
+            "elimination_phrases": (
+                "6k", "penta", "spike desactivada", "spike defused", "bomb defused",
+                "bomba desactivada", "elimino a", "killed",
+            ),
+            "banner_roi": [0.20, 0.08, 0.80, 0.50],
+            "feed_rois": [[0.52, 0.02, 0.99, 0.34]],
+        },
         "detect_keywords": (
             "valorant", "csgo", "cs2", "counter strike", "counter-strike", "spike", "c4",
             "defuse", "desactivar", "site a", "site b", "plantar", "medio tiempo",
@@ -165,6 +249,16 @@ BUILTIN_GAME_PROFILES: dict[str, dict[str, Any]] = {
             "Momentos clave: infiltración de búnkers, ganzuado (lockpicking), PvP tenso, raideo de bases, airdrops y escapes."
         ),
         "title_hints": ["SCUM", "Búnker", "Raideo", "Mecha"],
+        "loading_lobby_screens": (
+            "SCUM: menú principal distópico industrial TEC1 metálico/oscuro, pantalla de creación de personaje con sliders anatómicos y metabolismo, "
+            "lista de servidores o pantalla oscura de carga con logs de conexión y tips TEC1, sin HUD metabólico BCU ni grid de inventario."
+        ),
+        "hud_danger_spec": {
+            "type": "scum_blue_circle",
+            "roi": [0.01, 0.75, 0.25, 0.99],
+            "low_hp_pct": 0.35,
+            "desc": "Círculo azul de vida BCU a la derecha del ícono de jugador en esquina inferior izquierda.",
+        },
         "detect_keywords": ("scum", "bunker", "búnker", "mecha", "marioneta", "ganzúa", "lockpick"),
         "jargon_keywords": (
             "scum", "bunker", "búnker", "mecha", "marioneta", "puppet", "lockpick",
@@ -172,6 +266,36 @@ BUILTIN_GAME_PROFILES: dict[str, dict[str, Any]] = {
             "metabolismo", "loot", "c4", "sniper", "emboscada",
         ),
         "high_stakes_terms": ("mecha", "búnker", "bunker", "lockpick", "raideo", "airdrop", "emboscada"),
+    },
+    "rust_survival": {
+        "id": "rust_survival",
+        "label": "Rust · Survival PvP & Raideos",
+        "game": "Rust",
+        "genre": "Survival",
+        "mode": "Survival PvP / Raideos",
+        "rules_summary": (
+            "Rust: supervivencia multijugador de alto riesgo con pérdida total de inventario, armario de herramientas (TC), "
+            "raideos con C4/cohetes/satchels, counter-raids y monumentos (Oil Rig, Cargo, Launch Site, Dome). "
+            "La barra de vida verde (100 a 0) aparece en la esquina inferior derecha."
+        ),
+        "title_hints": ["Rust", "Raideo", "Counter-Raid", "Oil Rig"],
+        "loading_lobby_screens": (
+            "Rust: menú principal con noticias y lista de servidores o pantalla de carga 'Asset Warmup / Spawning World / Queue' "
+            "sin barra de vida verde abajo a la derecha ni cinturón de ítems."
+        ),
+        "hud_danger_spec": {
+            "type": "rust_green_bar",
+            "roi": [0.80, 0.78, 0.99, 0.98],
+            "low_hp_pct": 0.30,
+            "desc": "Barra de vida verde con indicador numérico (100 a 0) en esquina inferior derecha.",
+        },
+        "detect_keywords": ("rust", "armario", "tool cupboard", "oil rig", "chatarra", "scrap", "doorcamp", "counter raid", "wipe"),
+        "jargon_keywords": (
+            "rust", "wipe", "raid", "raideo", "counter", "counter raid", "c4", "cohete", "satchel",
+            "armario", "tc", "chatarra", "scrap", "azufre", "sulfur", "workbench", "oil rig", "cargo",
+            "bradley", "heli", "jeringa", "syringe", "venda", "bandage", "ak", "thompson", "sar", "doorcamp", "deep",
+        ),
+        "high_stakes_terms": ("raideo", "counter", "c4", "cohete", "deep", "oil rig", "cargo", "a un tiro", "low hp", "jeringa"),
     },
     "palworld_survival": {
         "id": "palworld_survival",
@@ -184,6 +308,10 @@ BUILTIN_GAME_PROFILES: dict[str, dict[str, Any]] = {
             "Momentos clave: captura al límite de Pals Alpha/Legendarios, Jefes de Torre, asaltos e incubación."
         ),
         "title_hints": ["Palworld", "Pal Legendario", "Jefe de Torre"],
+        "loading_lobby_screens": (
+            "Palworld: menú principal estilizado brillante con logo y Pals alrededor ('Iniciar juego/Unirse a multijugador/Ajustes del mundo') "
+            "o pantalla de carga Unreal Engine con tips e ilustraciones de Pals/construcción y verificación de conexión, sin brújula superior ni esfera Pal."
+        ),
         "detect_keywords": ("palworld", "pal sphere", "jefe de torre", "pals", "incubadora"),
         "jargon_keywords": (
             "palworld", "pal", "pals", "esfera", "pal sphere", "jefe de torre",
@@ -281,6 +409,8 @@ def _refine_specific_title(profile: dict[str, Any], low: str) -> tuple[str, str]
             game = "Fortnite"
         elif any(k in low for k in ("warzone", "gulag", "placas", "buy station", "resurgimiento", "rebirth")):
             game = "Warzone"
+        elif any(k in low for k in ("pubg", "battlegrounds", "chicken dinner", "erangel", "miramar", "pochinki")):
+            game = "PUBG"
         elif any(k in low for k in ("apex", "apex legends", "death box", "respawn beacon")):
             game = "Apex Legends"
     elif pid == "shooter_tactical_5v5":
@@ -353,7 +483,40 @@ def detect_game_profile(text_blob: str, preferred_profile_id: str = "auto") -> d
         "genre": chosen.get("genre", "Gameplay"),
         "mode": mode_name,
         "rules_summary": chosen.get("rules_summary", ""),
+        "lookback_sec": 60,
+        "lookback_rule": (
+            "Al detectar palabras clave ('clip', 'lo grabaste'), pantallas críticas (ACE, CLUTCH, Victoria, "
+            "Equipo eliminado, derribos) o HUD en peligro (<=2 corazones Minecraft, vida baja Rust/SCUM), "
+            "capturar ~60 segundos hacia atrás desde el momento detectado."
+        ),
+        "loading_lobby_screens": chosen.get("loading_lobby_screens", ""),
+        "hud_danger_spec": chosen.get("hud_danger_spec"),
+        "banner_ocr_spec": chosen.get("banner_ocr_spec"),
         "jargon_keywords": list(chosen.get("jargon_keywords") or []),
         "high_stakes_terms": list(chosen.get("high_stakes_terms") or []),
         "confidence": confidence,
     }
+
+
+def build_loading_screens_reference_text(profile_id: str = "auto") -> str:
+    """Construye una guía compacta de pantallas iniciales, menús y captura retroactiva de 60s."""
+    profiles = load_game_profiles()
+    ordered_keys = []
+    if profile_id and profile_id in profiles:
+        ordered_keys.append(profile_id)
+    for k in ("minecraft_hardcore", "shooter_battle_royale", "shooter_tactical_5v5", "rust_survival", "scum_survival", "palworld_survival"):
+        if k not in ordered_keys and k in profiles:
+            ordered_keys.append(k)
+    lines = [
+        "REGLA DE CAPTURA RETROACTIVA (60 SEGUNDOS HACIA ATRÁS):",
+        "- Una vez que identifiques una palabra clave ('clip', 'lo grabaste', 'estás grabando'), una jugada de alto riesgo, vida crítica en HUD (<=2 corazones en Minecraft, barra verde baja en Rust, círculo azul BCU bajo en SCUM) o un banner/mensaje clave en pantalla (ACE, CLUTCH, Victoria, Equipo eliminado, derribos), toma ~60 segundos hacia atrás desde ese instante [t-60s .. t+6..10s] para conservar toda la jugada y su contexto.",
+        "",
+        "REGLA ESTRICTA DE GAMEPLAY ACTIVO (EVITAR PANTALLAS DE CARGA / MENÚS / LOBBY):",
+        "- NO elijas ni dediques minutos largos a fragmentos donde el jugador solo conversa con el chat frente a una pantalla de carga, menú inicial, cola de emparejamiento, selección de personaje o lobby estático sin gameplay real.",
+        "- Identificadores visuales actuales por juego:",
+    ]
+    for k in ordered_keys:
+        desc = str(profiles[k].get("loading_lobby_screens") or "").strip()
+        if desc:
+            lines.append(f"  * {desc}")
+    return "\n".join(lines)

@@ -6,6 +6,7 @@
   <title>ClipsBot Local Studio</title>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet" />
+  <link href="/static/fonts.css" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script id="tailwind-config">
     tailwind.config = {
@@ -51,41 +52,142 @@
 </head>
 <body class="bg-surface font-sans text-on-surface antialiased select-none overflow-hidden">
 
-  <!-- ==================== MODAL 1: ABRIR VIDEO / PROYECTOS ==================== -->
+  <!-- ==================== MODAL 1: CARGAR VIDEO / FUENTES ==================== -->
   <div id="modalVideo" class="modal-backdrop">
-    <div class="modal-card bg-surface-container-low border border-outline-variant/40 rounded-2xl p-5 w-full max-w-[540px] shadow-2xl flex flex-col gap-3">
+    <div class="modal-card bg-surface-container-low border border-outline-variant/40 rounded-2xl p-5 w-full max-w-[840px] max-h-[92vh] overflow-y-auto shadow-2xl flex flex-col gap-3">
       <div class="flex items-center justify-between">
         <div class="flex items-center gap-2">
-          <span class="material-symbols-outlined text-primary text-[22px]">movie_edit</span>
-          <h3 class="text-base font-bold text-on-surface m-0">ClipsBot Local Studio</h3>
+          <span class="material-symbols-outlined text-primary text-[22px]">cloud_upload</span>
+          <h3 class="text-base font-bold text-on-surface m-0">Cargar Video o VOD</h3>
         </div>
         <button class="btn-mini" onclick="cerrarModal('modalVideo')">Cerrar</button>
       </div>
-      <p class="text-xs text-on-surface-variant m-0 leading-relaxed">
-        Carga un video (MP4, AVI, MKV, MOV, WebM) para detectar momentos virales o edita un clip ya recortado. Los proyectos se guardan localmente y caducan automáticamente tras <span id="modalRetentionDays" class="text-secondary font-semibold">45</span> días sin uso.
-      </p>
-      <div class="grid grid-cols-2 gap-2">
-        <button class="btn-primary flex items-center justify-center gap-1.5" onclick="elegirVideo()">
-          <span class="material-symbols-outlined text-[18px]">cloud_upload</span>
-          <span>Video largo / VOD...</span>
-        </button>
-        <button class="btn-accent flex items-center justify-center gap-1.5" onclick="elegirClipYaRecortado()">
-          <span class="material-symbols-outlined text-[18px]">content_cut</span>
-          <span>Clip ya recortado...</span>
-        </button>
+
+      <!-- Pestañas de Origen de Video -->
+      <div class="grid grid-cols-3 gap-1.5 bg-surface-container p-1 rounded-xl border border-outline-variant/25">
+        <button id="btnSrcTabLocal" class="tab-btn active" onclick="cambiarFuenteVideoTab('local', this)">💻 Dispositivo</button>
+        <button id="btnSrcTabTwitch" class="tab-btn" onclick="cambiarFuenteVideoTab('twitch', this)">🟣 Twitch VODs</button>
+        <button id="btnSrcTabCloud" class="tab-btn" onclick="cambiarFuenteVideoTab('cloud', this)">☁️ Drive / OneDrive</button>
       </div>
-      <div class="flex gap-2">
-        <input id="rutaManualInput" type="text" placeholder="O pega la ruta local del video (ej. D:\Videos\partida.mp4)" class="flex-1" />
-        <button onclick="abrirVideoPorRuta()">Abrir</button>
+
+      <!-- Origen 1: Local / Subida desde Navegador (Chunks) -->
+      <div id="srcPaneLocal" class="flex flex-col gap-2.5">
+        <p class="text-xs text-on-surface-variant m-0 leading-relaxed">
+          Sube un video desde tu equipo (MP4, AVI, MKV, MOV, WebM) para detectar momentos virales o edita un clip ya recortado. Caducidad: <span id="modalRetentionDays" class="text-secondary font-semibold">45</span> días.
+        </p>
+        <input id="videoUploadFileInput" type="file" accept="video/*,.mp4,.mov,.mkv,.webm,.avi,.m4v" class="hidden" onchange="onFileSelectedUpload(this.files)" />
+        <div id="uploadDropzone" class="border-2 border-dashed border-primary/40 hover:border-primary bg-surface-container/70 rounded-xl p-3 text-center cursor-pointer transition-all" onclick="abrirSelectorArchivoNavegador(false)" ondragover="event.preventDefault(); this.classList.add('border-secondary');" ondragleave="this.classList.remove('border-secondary');" ondrop="event.preventDefault(); this.classList.remove('border-secondary'); onFileSelectedUpload(event.dataTransfer?.files);">
+          <div class="flex items-center justify-center gap-2 text-xs font-bold text-primary">
+            <span class="material-symbols-outlined text-[20px]">upload_file</span>
+            <span>Arrastra un video aquí o haz clic para subir por fragmentos (chunks)</span>
+          </div>
+          <div class="text-[10px] text-on-surface-variant mt-0.5">Ideal para streams largos y web SaaS · Reintento automático si falla tu conexión</div>
+        </div>
+        <div id="uploadChunkWrap" class="hidden flex-col gap-1 bg-surface-container p-2 rounded-xl border border-primary/30">
+          <div class="flex justify-between text-[11px] font-semibold text-on-surface">
+            <span id="uploadChunkText">Subiendo archivo...</span>
+            <span id="uploadChunkPct" class="font-mono text-secondary">0%</span>
+          </div>
+          <div class="w-full h-2 bg-surface-container-high rounded-full overflow-hidden">
+            <div id="uploadChunkFill" class="h-full bg-gradient-to-r from-primary to-secondary w-0 transition-all"></div>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <button class="btn-primary flex items-center justify-center gap-1.5" onclick="elegirVideo()">
+            <span class="material-symbols-outlined text-[18px]">cloud_upload</span>
+            <span>Video largo / VOD...</span>
+          </button>
+          <button class="btn-accent flex items-center justify-center gap-1.5" onclick="elegirClipYaRecortado()">
+            <span class="material-symbols-outlined text-[18px]">content_cut</span>
+            <span>Clip ya recortado...</span>
+          </button>
+        </div>
+        <div id="localManualPathWrap" class="flex gap-2">
+          <input id="rutaManualInput" type="text" placeholder="O pega la ruta local del video (ej. D:\Videos\partida.mp4)" class="flex-1" />
+          <button onclick="abrirVideoPorRuta()">Abrir</button>
+        </div>
       </div>
+
+      <!-- Origen 2: Twitch VODs Públicos / Publicados & Clips -->
+      <div id="srcPaneTwitch" class="hidden flex-col gap-2.5">
+        <div class="flex items-center gap-2 bg-surface-container p-1.5 pl-3 rounded-xl border border-primary/40 focus-within:border-primary shadow-sm">
+          <span class="material-symbols-outlined text-[#9146FF] text-[20px]">search</span>
+          <input id="twitchChannelInput" type="text" placeholder="Buscar canal de Twitch (ej. osalrara)" class="flex-1 bg-transparent border-0 text-sm text-on-surface focus:outline-none" onkeydown="if(event.key==='Enter')cargarTwitchVods()" />
+          <button type="button" class="p-1 text-on-surface-variant hover:text-on-surface" title="Limpiar búsqueda" onclick="limpiarBusquedaTwitch()">
+            <span class="material-symbols-outlined text-[16px]">close</span>
+          </button>
+          <button type="button" class="btn-primary w-auto px-4 py-1.5 font-bold" onclick="cargarTwitchVods()">Buscar</button>
+        </div>
+
+        <div id="twitchRecentWrap" class="hidden flex-wrap items-center gap-1.5 text-[11px] text-on-surface-variant">
+          <span>Búsquedas recientes:</span>
+          <div id="twitchRecentChips" class="flex flex-wrap gap-1.5"></div>
+        </div>
+
+        <div class="flex items-center justify-between gap-2 pt-0.5">
+          <div class="min-w-0">
+            <strong id="twitchHeaderCanalTxt" class="text-xs text-on-surface block truncate">Vídeos y Directos de Twitch</strong>
+            <span id="twitchVodStatusTxt" class="text-[11px] text-on-surface-variant block truncate">Previsualiza tus Directos publicados o Clips del canal antes de importar.</span>
+          </div>
+          <div class="flex items-center bg-surface-container p-0.5 rounded-lg border border-outline-variant/30 shrink-0">
+            <button id="btnTwTypeVideos" type="button" class="px-3 py-1 rounded-md text-xs font-bold bg-on-surface text-surface transition-all" onclick="cambiarTipoTwitchVod('videos')">Directos</button>
+            <button id="btnTwTypeClips" type="button" class="px-3 py-1 rounded-md text-xs font-semibold text-on-surface-variant hover:text-on-surface transition-all" onclick="cambiarTipoTwitchVod('clips')">Clips</button>
+          </div>
+        </div>
+
+        <div id="twitchVodPreviewBox" class="hidden bg-black/75 border border-primary/40 rounded-xl p-2.5 flex-col gap-2">
+          <div class="flex justify-between items-center gap-2">
+            <strong id="twitchPreviewTitle" class="text-xs text-primary truncate">Previsualización VOD</strong>
+            <button type="button" class="btn-mini" onclick="document.getElementById('twitchVodPreviewBox').classList.add('hidden')">Ocultar</button>
+          </div>
+          <div id="twitchPreviewMedia" class="w-full aspect-video rounded-lg overflow-hidden bg-surface-container flex items-center justify-center text-xs text-on-surface-variant"></div>
+        </div>
+
+        <!-- Animación de carga al buscar canal/VODs -->
+        <div id="twitchLoadingAnim" class="hidden flex-col gap-2.5 py-2">
+          <div class="flex items-center justify-center gap-2 text-xs text-primary font-semibold py-1">
+            <span class="w-4 h-4 rounded-full border-2 border-primary border-t-transparent animate-spin"></span>
+            <span id="twitchLoadingText">Consultando vídeos publicados en Twitch...</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div class="h-32 rounded-xl bg-surface-container animate-pulse border border-outline-variant/20"></div>
+            <div class="h-32 rounded-xl bg-surface-container animate-pulse border border-outline-variant/20"></div>
+            <div class="h-32 rounded-xl bg-surface-container animate-pulse border border-outline-variant/20"></div>
+          </div>
+        </div>
+
+        <div id="listaTwitchVods" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 max-h-[340px] overflow-y-auto pr-1">
+          <p class="hint col-span-full">Escribe el nombre de tu canal de Twitch (ej. osalrara) para cargar miniaturas, duraciones y vista previa.</p>
+        </div>
+      </div>
+
+      <!-- Origen 3: Google Drive / OneDrive -->
+      <div id="srcPaneCloud" class="hidden flex-col gap-2.5">
+        <div class="grid grid-cols-2 gap-2">
+          <button class="bg-surface-container hover:bg-surface-container-high border border-outline-variant/30 rounded-xl p-2.5 text-left flex flex-col gap-1" onclick="abrirPickerNube('google_drive')">
+            <span class="text-xs font-bold text-primary">Google Drive</span>
+            <span class="text-[11px] text-on-surface-variant">Selector Google Picker / enlace compartido</span>
+          </button>
+          <button class="bg-surface-container hover:bg-surface-container-high border border-outline-variant/30 rounded-xl p-2.5 text-left flex flex-col gap-1" onclick="abrirPickerNube('onedrive')">
+            <span class="text-xs font-bold text-tertiary">Microsoft OneDrive</span>
+            <span class="text-[11px] text-on-surface-variant">OneDrive Picker v8 / enlace directo</span>
+          </button>
+        </div>
+        <div class="flex gap-2">
+          <input id="cloudFileUrlInput" type="text" placeholder="Pega URL pública/compartida de Google Drive o OneDrive (o usa Demo)" class="flex-1" />
+          <button class="btn-primary w-auto px-3" onclick="importarDesdeUrlNube()">Importar</button>
+        </div>
+        <button class="btn-mini self-start" onclick="importarDesdeUrlNube('demo://sample_cloud_vod.mp4', 'VOD_Nube_Demo.mp4')">Probar con video Demo en la nube</button>
+      </div>
+
       <div id="modalError" class="status-box" style="display:none;"></div>
 
-      <div class="pt-1 border-t border-outline-variant/25">
+      <div id="modalRecientesSection" class="pt-1 border-t border-outline-variant/25">
         <div class="flex justify-between items-center mb-2">
           <strong class="text-xs text-primary uppercase tracking-wider">Proyectos recientes guardados</strong>
           <button class="btn-mini" onclick="cargarListaProyectos()">Actualizar</button>
         </div>
-        <div id="listaProyectosRecientes" class="flex flex-col gap-1.5 max-h-[210px] overflow-y-auto"></div>
+        <div id="listaProyectosRecientes" class="flex flex-col gap-1.5 max-h-[160px] overflow-y-auto"></div>
       </div>
     </div>
   </div>
@@ -146,6 +248,23 @@
         <textarea id="cfgRecapPrompt" rows="4" class="w-full resize-y"></textarea>
       </div>
       <div id="cfgLlmTestOut" class="status-box" style="display:none;"></div>
+      <details class="bg-surface-container p-2.5 rounded-xl border border-outline-variant/25">
+        <summary class="text-xs font-bold text-tertiary cursor-pointer">Credenciales OAuth 2.0 (Google / Twitch / TikTok / Meta / OneDrive)</summary>
+        <div class="grid grid-cols-2 gap-2 mt-2">
+          <input id="oauthGoogleClientId" type="text" placeholder="Google Client ID (YouTube / Drive)" />
+          <input id="oauthGoogleClientSecret" type="password" placeholder="Google Client Secret" />
+          <input id="oauthGoogleApiKey" type="text" placeholder="Google Picker API Key" />
+          <input id="oauthTwitchClientId" type="text" placeholder="Twitch Client ID" />
+          <input id="oauthTwitchClientSecret" type="password" placeholder="Twitch Client Secret" />
+          <input id="oauthTiktokClientKey" type="text" placeholder="TikTok Client Key" />
+          <input id="oauthTiktokClientSecret" type="password" placeholder="TikTok Client Secret" />
+          <input id="oauthMetaAppId" type="text" placeholder="Meta App ID (IG/FB Reels)" />
+          <input id="oauthMetaAppSecret" type="password" placeholder="Meta App Secret" />
+          <input id="oauthMicrosoftClientId" type="text" placeholder="Microsoft OneDrive Client ID" />
+          <input id="oauthPublicBaseUrl" type="text" placeholder="Public Base URL (HTTPS o http://127.0.0.1:8765)" class="col-span-2" />
+        </div>
+        <button class="btn-mini mt-2" type="button" onclick="guardarOAuthClients()">Guardar credenciales OAuth</button>
+      </details>
       <div class="flex justify-end gap-2">
         <button onclick="cerrarModal('modalConfig')">Cancelar</button>
         <button class="btn-primary w-auto px-4" onclick="guardarConfigApp()">Guardar configuración</button>
@@ -190,13 +309,17 @@
     </div>
 
     <div class="flex items-center gap-2">
+      <button id="headerAccountBtn" onclick="abrirModalCuenta()" class="flex items-center gap-1.5 bg-surface-container hover:bg-surface-container-high text-on-surface px-2.5 py-1.5 rounded-lg text-xs border border-outline-variant/30 transition-all">
+        <span class="material-symbols-outlined text-primary text-[16px]">account_circle</span>
+        <span id="headerAccountLabel">Entrar / Planes</span>
+      </button>
       <button onclick="iniciarAnalisisViral()" class="flex items-center gap-1.5 bg-primary-container hover:bg-inverse-primary text-on-primary-container hover:text-white px-3 py-1.5 rounded-lg text-xs font-semibold transition-all border-0">
         <span class="material-symbols-outlined text-[16px]">auto_awesome</span>
         <span>Auto Clip IA</span>
       </button>
-      <button onclick="onHeaderExportClick()" class="flex items-center gap-1.5 bg-secondary-container hover:bg-secondary text-on-secondary-container hover:text-on-secondary px-3 py-1.5 rounded-lg text-xs font-bold transition-all border-0">
-        <span class="material-symbols-outlined text-[16px]">ios_share</span>
-        <span>Exportar</span>
+      <button id="btnHeaderShare" onclick="abrirModalCompartir()" class="flex items-center gap-1.5 bg-secondary-container hover:bg-secondary text-on-secondary-container hover:text-on-secondary px-3 py-1.5 rounded-lg text-xs font-bold transition-all border-0">
+        <span class="material-symbols-outlined text-[16px]">share</span>
+        <span>Compartir</span>
       </button>
     </div>
   </header>
@@ -204,30 +327,52 @@
   <!-- ==================== RAIL IZQUIERDO DE NAVEGACIÓN (64px) ==================== -->
   <aside class="fixed left-0 top-14 bottom-0 w-16 bg-surface-container-lowest border-r border-outline-variant/30 z-30 flex flex-col items-center py-3 justify-between">
     <nav class="flex flex-col items-center gap-2 w-full px-1">
-      <button id="railModeShorts" onclick="cambiarAppMode('shorts')" class="rail-btn active" title="Clips Verticales 9:16">
-        <span class="material-symbols-outlined text-[20px]">smartphone</span>
-        <span class="text-[9px] font-semibold">9:16</span>
+      <button id="railModeShorts" onclick="cambiarAppMode('shorts')" class="rail-btn active" title="Generador de Clips (9:16)">
+        <span class="material-symbols-outlined text-[20px]">movie_edit</span>
+        <span class="text-[9px] font-semibold leading-tight text-center">Clips</span>
       </button>
-      <button id="railModeRecap" onclick="cambiarAppMode('recap')" class="rail-btn" title="Resumen YouTube 16:9">
+      <button id="railModeRecap" onclick="cambiarAppMode('recap')" class="rail-btn" title="Generador de Video para YouTube (16:9)">
         <span class="material-symbols-outlined text-[20px]">smart_display</span>
-        <span class="text-[9px] font-semibold">16:9</span>
+        <span class="text-[9px] font-semibold leading-tight text-center">YouTube</span>
       </button>
-      <button onclick="abrirModal('modalVideo')" class="rail-btn" title="Cargar Video o Proyectos">
-        <span class="material-symbols-outlined text-[20px]">video_library</span>
-        <span class="text-[9px] font-semibold">Videos</span>
-      </button>
-      <button onclick="abrirResumenEditorial()" class="rail-btn" title="Tabla Resumen y Score">
-        <span class="material-symbols-outlined text-[20px]">insights</span>
-        <span class="text-[9px] font-semibold">Score</span>
+      <button id="railBtnProyectos" onclick="toggleProyectosDropdown()" class="rail-btn" title="Proyectos Recientes (Clips y Videos YouTube)">
+        <span class="material-symbols-outlined text-[20px]">folder_open</span>
+        <span class="text-[9px] font-semibold leading-tight text-center">Proyectos</span>
       </button>
     </nav>
-    <div class="flex flex-col items-center gap-1 w-full px-1">
-      <button onclick="abrirModal('modalConfig')" class="rail-btn" title="Ajustes de IA y Retención">
+    <div class="flex flex-col items-center gap-1.5 w-full px-1">
+      <button id="railBtnCuenta" onclick="abrirModalCuenta()" class="rail-btn" title="Mi Cuenta, Redes y Planes">
+        <span class="material-symbols-outlined text-[20px]">person</span>
+        <span id="railPlanTag" class="text-[9px] font-semibold">Cuenta</span>
+      </button>
+      <button onclick="abrirModal('modalConfig')" class="rail-btn" title="Ajustes de IA, OAuth y Retención">
         <span class="material-symbols-outlined text-[20px]">settings</span>
         <span class="text-[9px] font-semibold">IA</span>
       </button>
     </div>
   </aside>
+
+  <!-- ==================== DESPLEGABLE DE PROYECTOS RECIENTES ==================== -->
+  <div id="proyectosDropdown" class="fixed left-[68px] top-16 z-40 w-[340px] max-h-[78vh] bg-surface-container-low/95 backdrop-blur-xl border border-outline-variant/40 rounded-2xl p-3 shadow-2xl hidden flex-col gap-2">
+    <div class="flex items-center justify-between border-b border-outline-variant/25 pb-2">
+      <div class="flex items-center gap-1.5">
+        <span class="material-symbols-outlined text-primary text-[18px]">folder_open</span>
+        <strong class="text-xs font-bold text-on-surface">Proyectos recientes</strong>
+      </div>
+      <div class="flex items-center gap-1">
+        <button class="btn-mini" onclick="cargarDropdownProyectos()">↻</button>
+        <button class="btn-mini" onclick="cerrarProyectosDropdown()">✕</button>
+      </div>
+    </div>
+    <div class="flex gap-1">
+      <button class="filter-chip active" onclick="filtrarProyectosDropdown('all', this)">Todos</button>
+      <button class="filter-chip" onclick="filtrarProyectosDropdown('shorts', this)">Clips</button>
+      <button class="filter-chip" onclick="filtrarProyectosDropdown('recap', this)">YouTube</button>
+    </div>
+    <div id="proyectosDropdownList" class="flex flex-col gap-1.5 overflow-y-auto max-h-[56vh] pr-0.5">
+      <p class="hint">Cargando historial...</p>
+    </div>
+  </div>
 
   <!-- ==================== WORKSPACE 4 COLUMNAS ==================== -->
   <div class="pl-16 pt-14 h-screen w-screen overflow-hidden">
@@ -299,6 +444,22 @@
                 </select>
               </div>
             </div>
+            <div class="grid grid-cols-2 gap-1.5">
+              <div>
+                <label class="field-lbl">Pista Mic / Voz</label>
+                <input id="anaPistaAudio" type="number" min="0" max="6" value="0" class="w-full" title="Pista de audio principal para transcribir tu voz (OBS multi-pista)" />
+              </div>
+              <div>
+                <label class="field-lbl">Pista Juego</label>
+                <select id="anaPistaJuego" class="w-full" title="Pista separada de sonido del juego (opcional en OBS)">
+                  <option value="auto" selected>Misma</option>
+                  <option value="0">Pista 0</option>
+                  <option value="1">Pista 1</option>
+                  <option value="2">Pista 2</option>
+                  <option value="3">Pista 3</option>
+                </select>
+              </div>
+            </div>
             <div>
               <label class="field-lbl">Contexto juego / modo</label>
               <select id="anaGameProfile" class="w-full">
@@ -361,9 +522,9 @@
             <input id="clipTitleTop" type="text" placeholder="Título del clip..." oninput="onEditarTituloClip(this.value)" class="preview-title-input flex-1 min-w-0" />
           </div>
           <div class="view-switch flex items-center bg-surface-container p-0.5 rounded-lg border border-outline-variant/30 shrink-0">
-            <button id="btnView916" class="active" onclick="cambiarModoVistaCentral('916')">9:16 Vertical</button>
+            <button id="btnView916" onclick="cambiarModoVistaCentral('916')">9:16 Vertical</button>
             <button id="btnViewCrop" onclick="cambiarModoVistaCentral('crop')">Recorte 16:9</button>
-            <button id="btnViewBoth" onclick="cambiarModoVistaCentral('both')">Ambos</button>
+            <button id="btnViewBoth" class="active" onclick="cambiarModoVistaCentral('both')">Ambos</button>
           </div>
         </div>
 
@@ -371,32 +532,43 @@
 
         <!-- Escenario Central -->
         <div class="stage-container flex-1 flex items-center justify-center gap-3 min-h-0 overflow-hidden">
-          <div id="cardPreview916" class="preview916-card flex flex-col items-center justify-center h-full max-h-full">
-            <div class="relative h-full max-h-[500px] aspect-[9/16] rounded-2xl overflow-hidden bg-black border-2 border-outline-variant/50 shadow-[0_12px_36px_rgba(0,0,0,0.85),0_0_22px_rgba(77,142,255,0.18)] flex items-center justify-center">
-              <canvas id="preview916" width="360" height="640" class="w-full h-full block"></canvas>
+          <div id="cardPreview916" class="preview916-card bg-surface-container-low border border-outline-variant/30 rounded-xl p-2 flex flex-col items-center justify-between shrink-0 overflow-hidden">
+            <div class="stage-card-head w-full h-6 flex justify-between items-center mb-1.5 shrink-0 gap-1.5">
+              <strong class="text-xs text-primary truncate">Vista previa (9:16)</strong>
+              <span class="text-[10px] text-on-surface-variant font-mono shrink-0">9:16</span>
             </div>
-            <div class="player-controls mt-2 bg-surface-container px-3 py-1 rounded-full border border-outline-variant/30 flex items-center gap-2 shadow-lg shrink-0">
-              <button class="btn-mini" onclick="saltarSegundos(-5)">-5s</button>
-              <button class="btn-mini" onclick="saltarSegundos(-0.1)">-1f</button>
-              <button id="btnPlayPause" class="px-3 py-1 rounded-full bg-primary-container text-on-primary-container text-xs font-bold border-0" onclick="togglePlayClip()">▶ Reproducir</button>
-              <button class="btn-mini" onclick="saltarSegundos(0.1)">+1f</button>
-              <button class="btn-mini" onclick="saltarSegundos(5)">+5s</button>
-              <span id="playerTimeLabel" class="player-time font-mono text-[11px] text-tertiary">00:00 / 00:00</span>
-              <label class="inline-flex items-center gap-1 text-[11px] text-on-surface-variant m-0">
-                <span class="material-symbols-outlined text-[15px]">volume_up</span>
-                <input id="playerVolume" type="range" min="0" max="1" step="0.05" value="0.9" oninput="onCambioVolumen()" class="w-14 p-0" />
-              </label>
-              <button id="btnSafeZones916" type="button" class="btn-mini" onclick="toggleSafeZones916()" title="Mostrar/ocultar zonas seguras TikTok, Reels y Shorts">Safe Zones</button>
+            <div class="flex items-center justify-center overflow-hidden rounded-lg bg-black border border-outline-variant/40">
+              <canvas id="preview916" width="360" height="640" class="block"></canvas>
             </div>
+            <p class="stage-card-hint hint mt-1.5 shrink-0 text-center w-full truncate">Arrastra textos o elementos</p>
           </div>
 
-          <div id="cardCrop169" class="crop169-card flex-1 min-w-[280px] bg-surface-container-low border border-outline-variant/30 rounded-xl p-2.5 flex-col">
-            <div class="flex justify-between items-center mb-2">
-              <strong class="text-xs text-primary">Ajustar zona de cámara y juego (16:9)</strong>
-              <button class="btn-mini" onclick="cargarFrameActual()">Capturar frame aquí</button>
+          <div id="cardCrop169" class="crop169-card visible bg-surface-container-low border border-outline-variant/30 rounded-xl p-2 flex-col items-center justify-between shrink-0 overflow-hidden">
+            <div class="stage-card-head w-full h-6 flex justify-between items-center mb-1.5 shrink-0 gap-2">
+              <strong class="text-xs text-primary truncate">Ajustar zona de cámara y juego (16:9)</strong>
+              <button class="btn-mini shrink-0" onclick="cargarFrameActual()">Capturar frame aquí</button>
             </div>
-            <canvas id="lienzo" width="1280" height="720" class="w-full h-auto bg-black rounded-lg border border-outline-variant/40"></canvas>
-            <p class="hint mt-1.5">Verde = Cámara · Azul = Juego. Arrastra dentro o desde la esquina inferior derecha.</p>
+            <div class="flex items-center justify-center overflow-hidden rounded-lg bg-black border border-outline-variant/40">
+              <canvas id="lienzo" width="1280" height="720" class="block"></canvas>
+            </div>
+            <p class="stage-card-hint hint mt-1.5 shrink-0 w-full truncate">Verde = Cámara · Azul = Juego. Arrastra dentro o desde la esquina inferior derecha.</p>
+          </div>
+        </div>
+
+        <!-- Controles de reproducción centrados debajo de ambas vistas -->
+        <div class="flex justify-center shrink-0">
+          <div class="player-controls bg-surface-container px-2.5 py-1 rounded-full border border-outline-variant/30 flex items-center flex-wrap justify-center gap-1.5 shadow-lg max-w-full">
+            <button class="btn-mini" onclick="saltarSegundos(-5)">-5s</button>
+            <button class="btn-mini" onclick="saltarSegundos(-0.1)">-1f</button>
+            <button id="btnPlayPause" class="px-3 py-1 rounded-full bg-primary-container text-on-primary-container text-xs font-bold border-0" onclick="togglePlayClip()">▶ Reproducir</button>
+            <button class="btn-mini" onclick="saltarSegundos(0.1)">+1f</button>
+            <button class="btn-mini" onclick="saltarSegundos(5)">+5s</button>
+            <span id="playerTimeLabel" class="player-time font-mono text-[11px] text-tertiary">00:00 / 00:00</span>
+            <label class="inline-flex items-center gap-1 text-[11px] text-on-surface-variant m-0">
+              <span class="material-symbols-outlined text-[15px]">volume_up</span>
+              <input id="playerVolume" type="range" min="0" max="1" step="0.05" value="0.9" oninput="onCambioVolumen()" class="w-14 p-0" />
+            </label>
+            <button id="btnSafeZones916" type="button" class="btn-mini" onclick="toggleSafeZones916()" title="Mostrar/ocultar zonas seguras TikTok, Reels y Shorts">Safe Zones</button>
           </div>
         </div>
 
@@ -417,18 +589,35 @@
           </div>
 
           <div id="tlRangePanel">
-            <div class="twitch-track-wrap">
+            <div class="flex items-center justify-between gap-2 mb-1.5 text-[11px] flex-wrap">
+              <div class="flex items-center gap-1">
+                <span class="text-on-surface-variant">Escala VOD:</span>
+                <button id="btnVodZoomAll" type="button" class="btn-mini vod-zoom-chip active" onclick="setVodZoomSpan(0, this)">Todo</button>
+                <button id="btnVodZoom2h" type="button" class="btn-mini vod-zoom-chip" onclick="setVodZoomSpan(7200, this)">2h+</button>
+                <button id="btnVodZoom1h" type="button" class="btn-mini vod-zoom-chip" onclick="setVodZoomSpan(3600, this)">1h</button>
+                <button id="btnVodZoom15m" type="button" class="btn-mini vod-zoom-chip" onclick="setVodZoomSpan(900, this)">15m</button>
+                <button id="btnVodPanLeft" type="button" class="btn-mini" onclick="panVodWindow(-1)" title="Ventana anterior">◀</button>
+                <button id="btnVodPanRight" type="button" class="btn-mini" onclick="panVodWindow(1)" title="Ventana siguiente">▶</button>
+              </div>
+              <span id="vodWindowLabel" class="font-mono text-[10.5px] text-tertiary">Ventana: 00:00:00 – 01:00:00</span>
+            </div>
+
+            <div id="vodTrackWrap" class="twitch-track-wrap" title="Haz clic o arrastra la aguja roja para buscar; arrastra las barras azules para Inicio/Fin">
               <div class="twitch-ticks"></div>
               <div id="rangoActivo" class="twitch-selected-block"></div>
-              <div id="playheadLine" class="playhead-line"></div>
+              <div id="playheadLine" class="playhead-line" title="Arrastra la aguja roja para reproducir desde este punto"></div>
               <input id="sliderInicio" type="range" min="0" max="3600" step="1" value="0" oninput="onSliderCambio('inicio')" />
               <input id="sliderFin" type="range" min="0" max="3600" step="1" value="60" oninput="onSliderCambio('fin')" />
             </div>
+            <div id="vodTickLabels" class="vod-ticks-row">
+              <span>00:00:00</span><span>00:15:00</span><span>00:30:00</span><span>00:45:00</span><span>01:00:00</span>
+            </div>
 
-            <div class="pan-row mt-1.5 flex items-center gap-2 text-[11px] text-on-surface-variant">
-              <span>Mover bloque:</span>
+            <div class="pan-row mt-1.5 flex items-center gap-1.5 text-[11px] text-on-surface-variant flex-wrap">
+              <button id="btnSetStartHere" type="button" class="btn-mini text-secondary font-semibold" onclick="fijarBordeEnPlayhead('start')" title="Establecer Inicio del clip en la posición actual de la aguja">📍 Inicio aquí</button>
+              <button id="btnSetEndHere" type="button" class="btn-mini text-tertiary font-semibold" onclick="fijarBordeEnPlayhead('end')" title="Establecer Fin del clip en la posición actual de la aguja">📍 Fin aquí</button>
               <button class="btn-mini" onclick="desplazarBloqueSeg(-10)">-10s</button>
-              <input id="sliderDesplazar" type="range" min="0" max="3540" step="1" value="0" oninput="onSliderDesplazarCambio()" class="flex-1 p-0" />
+              <input id="sliderDesplazar" type="range" min="0" max="3540" step="1" value="0" oninput="onSliderDesplazarCambio()" class="flex-1 min-w-[100px] p-0" />
               <button class="btn-mini" onclick="desplazarBloqueSeg(10)">+10s</button>
               <button class="btn-mini" onclick="irInicioClip()">Ir al inicio</button>
             </div>
@@ -624,11 +813,24 @@
 
           <!-- TAB 3: SUBTÍTULOS -->
           <div id="paneSubtitulos" class="tab-pane">
-            <div class="stitch-card">
+            <div id="cardSubsEstilo" class="stitch-card">
               <label class="flex items-center gap-2 cursor-pointer text-xs font-semibold text-on-surface m-0">
                 <input id="checkSubtitulos" type="checkbox" checked onchange="onCambioSubtitulos()" />
                 Mostrar subtítulos dinámicos
               </label>
+            </div>
+
+            <div class="stitch-card border-tertiary/30">
+              <div class="flex justify-between items-center">
+                <h4 class="card-heading text-tertiary"><span class="material-symbols-outlined text-[16px]">record_voice_over</span> Múltiples voces</h4>
+                <button id="btnDetectarVoces" type="button" class="btn-mini" onclick="detectarVocesClip()">Detectar voces (IA)</button>
+              </div>
+              <label class="flex items-center gap-2 cursor-pointer text-[11px] text-on-surface m-0">
+                <input id="checkMultiVoice" type="checkbox" onchange="onToggleMultiVoice()" />
+                Distinguir color/fuente por hablante (hasta 4 voces)
+              </label>
+              <div id="badgeVocesDetectadas" class="text-[10px] text-secondary"></div>
+              <div id="multiVoiceGrid" class="flex flex-col gap-1.5"></div>
             </div>
 
             <div class="stitch-card">
@@ -731,13 +933,13 @@
             <div id="listaTranscripcion" class="flex flex-col gap-2"></div>
           </div>
 
-          <!-- TAB 5: MEDIA (AUTO-EDICIÓN VIRO, IMÁGENES, TÍTULOS, MÚSICA, SFX, INTRO/SALIDA) -->
+          <!-- TAB 5: MEDIA (EDICIÓN DINÁMICA, IMÁGENES, TÍTULOS, MÚSICA, SFX, INTRO/SALIDA) -->
           <div id="paneMultimedia" class="tab-pane">
-            <div class="stitch-card border-primary/40 bg-gradient-to-br from-surface-container via-surface-container to-primary/5">
+            <div id="cardAutoEdicionDinamica" class="stitch-card border-primary/40 bg-gradient-to-br from-surface-container via-surface-container to-primary/5">
               <div class="flex justify-between items-center">
-                <h4 class="card-heading text-primary"><span class="material-symbols-outlined text-[17px]">auto_fix_high</span> Auto-Edición Pro (Estilo Viro)</h4>
+                <h4 class="card-heading text-primary"><span class="material-symbols-outlined text-[17px]">auto_fix_high</span> Auto-Edición Dinámica (Pro)</h4>
               </div>
-              <p class="hint">Analiza la voz, subtítulos y energía del clip para armar un Storyboard según el perfil.</p>
+              <p class="hint">Analiza la voz, subtítulos y energía del clip para armar un Storyboard automático.</p>
               <div class="flex flex-col gap-1.5">
                 <label class="field-lbl">Perfil / Guía de contenido</label>
                 <select id="viroSelProfile" class="w-full">
@@ -772,23 +974,42 @@
                   <select id="viroSelMGStyle" class="w-full">
                     <option value="editorial_bn">Editorial B/N</option>
                     <option value="cinematic_dark">Cinemático Oscuro</option>
+                    <option value="cyber_neon">Cyber Neón (Gaming)</option>
+                    <option value="danger_red">Alerta Peligro / Clutch</option>
+                    <option value="gold_victory">Victoria Dorada</option>
+                    <option value="tactical_hud">HUD Táctico</option>
                   </select>
                 </div>
               </div>
-              <label class="flex items-center gap-1.5 text-[11px] cursor-pointer">
-                <input id="viroChkTextBehind" type="checkbox" onchange="onToggleTextBehindMM(this.checked)" />
-                Texto Detrás de Cámara (en modo Split)
-              </label>
-              <button id="btnAutoEditarViro" type="button" class="btn-primary w-full py-1.5 text-xs font-bold" onclick="aplicarAutoEdicionViro()">
-                Aplicar Auto-Edición estilo Viro (IA)
-              </button>
+              <div class="grid grid-cols-2 gap-2 items-center">
+                <div>
+                  <label class="field-lbl mb-0.5">Intensidad y Variación</label>
+                  <select id="viroSelIntensity" class="w-full">
+                    <option value="sutil">Sutil (limpio)</option>
+                    <option value="dinamico" selected>Dinámico (equilibrado)</option>
+                    <option value="hyper">Hyper Viral (máx ritmo)</option>
+                  </select>
+                </div>
+                <label class="flex items-center gap-1.5 text-[11px] cursor-pointer pt-3">
+                  <input id="viroChkTextBehind" type="checkbox" onchange="onToggleTextBehindMM(this.checked)" />
+                  Texto Detrás de Cámara
+                </label>
+              </div>
+              <div class="flex gap-1.5">
+                <button id="btnAutoEditarViro" type="button" class="btn-primary flex-1 py-1.5 text-xs font-bold" onclick="aplicarAutoEdicionViro(false)">
+                  Aplicar Edición Dinámica (IA)
+                </button>
+                <button id="btnRemezclarViro" type="button" class="btn-mini px-2.5 text-secondary font-bold" title="Generar una variación distinta de hook, zooms y estilo" onclick="aplicarAutoEdicionViro(true)">
+                  🎲 Variar
+                </button>
+              </div>
               <div id="viroStatusMsg" class="text-[11px] text-secondary" style="display:none;"></div>
               <div id="viroStoryboardBox" class="flex flex-col gap-1 pt-1" style="display:none;"></div>
             </div>
 
-            <div class="stitch-card">
+            <div id="cardCapasDinamicas" class="stitch-card">
               <div class="flex justify-between items-center flex-wrap gap-1">
-                <h4 class="card-heading"><span class="material-symbols-outlined text-tertiary text-[17px]">layers</span> Capas Viro (Hooks / Overlays / Zooms)</h4>
+                <h4 class="card-heading"><span class="material-symbols-outlined text-tertiary text-[17px]">layers</span> Capas de Edición Dinámica</h4>
                 <div class="flex gap-1">
                   <button class="btn-mini" type="button" onclick="agregarViroElementoManual('hooks_mixtos')">+ Hook</button>
                   <button class="btn-mini" type="button" onclick="agregarViroElementoManual('smart_overlays')">+ Card</button>
@@ -799,7 +1020,7 @@
               <div id="listaViroElementosMM" class="flex flex-col gap-1.5"></div>
             </div>
 
-            <div class="stitch-card">
+            <div id="cardImagenesMM" class="stitch-card">
               <div class="flex justify-between items-center">
                 <h4 class="card-heading"><span class="material-symbols-outlined text-primary text-[17px]">image</span> Imágenes / Stickers</h4>
                 <button class="btn-mini" onclick="agregarImagenDesdePC()">+ Imagen</button>
@@ -808,7 +1029,7 @@
               <div id="listaImagenesMM" class="flex flex-col gap-1.5"></div>
             </div>
 
-            <div class="stitch-card">
+            <div id="cardTitulosMM" class="stitch-card">
               <div class="flex justify-between items-center">
                 <h4 class="card-heading"><span class="material-symbols-outlined text-secondary text-[17px]">title</span> Títulos en pantalla</h4>
                 <button class="btn-mini" onclick="agregarTituloMM()">+ Título</button>
@@ -817,7 +1038,7 @@
               <div id="listaTitulosMM" class="flex flex-col gap-1.5"></div>
             </div>
 
-            <div class="stitch-card">
+            <div id="cardMusicaMM" class="stitch-card">
               <div class="flex justify-between items-center">
                 <h4 class="card-heading"><span class="material-symbols-outlined text-tertiary text-[17px]">music_note</span> Música de fondo</h4>
                 <button class="btn-mini" onclick="elegirMusicaDesdePC()">Elegir audio</button>
@@ -832,7 +1053,7 @@
               </div>
             </div>
 
-            <div class="stitch-card">
+            <div id="cardSfxMM" class="stitch-card">
               <div class="flex justify-between items-center">
                 <h4 class="card-heading"><span class="material-symbols-outlined text-secondary text-[17px]">graphic_eq</span> Efectos de sonido (SFX)</h4>
                 <button class="btn-mini" onclick="agregarSfxDesdePC()">+ Efecto</button>
@@ -1111,7 +1332,7 @@
 
           <!-- Recap Tab 2: Hooks Visuales & Media -->
           <div id="recapPaneHooks" class="tab-pane">
-            <div class="stitch-card">
+            <div id="recapCardZooms" class="stitch-card">
               <div class="flex justify-between items-center">
                 <h4 class="card-heading"><span class="material-symbols-outlined text-primary text-[16px]">zoom_in</span> Zoom-in rápido (Punch)</h4>
                 <button class="btn-mini" onclick="agregarHookZoomRecap()">+ Zoom</button>
@@ -1119,7 +1340,7 @@
               <div id="recapListaZooms" class="flex flex-col gap-1.5"></div>
             </div>
 
-            <div class="stitch-card">
+            <div id="recapCardChecklists" class="stitch-card">
               <div class="flex justify-between items-center">
                 <h4 class="card-heading"><span class="material-symbols-outlined text-secondary text-[16px]">checklist</span> Lista / Checkmarks animados</h4>
                 <button class="btn-mini" onclick="agregarHookChecklistRecap()">+ Checklist</button>
@@ -1128,7 +1349,7 @@
               <div id="recapListaChecklists" class="flex flex-col gap-1.5"></div>
             </div>
 
-            <div class="stitch-card">
+            <div id="recapCardTitulos" class="stitch-card">
               <div class="flex justify-between items-center">
                 <h4 class="card-heading"><span class="material-symbols-outlined text-tertiary text-[16px]">title</span> Títulos gancho</h4>
                 <button class="btn-mini" onclick="agregarTituloRecap()">+ Título</button>
@@ -1136,7 +1357,7 @@
               <div id="recapListaTitulos" class="flex flex-col gap-1.5"></div>
             </div>
 
-            <div class="stitch-card">
+            <div id="recapCardMedia" class="stitch-card">
               <div class="flex justify-between items-center">
                 <h4 class="card-heading"><span class="material-symbols-outlined text-primary text-[16px]">image</span> Stickers / Imágenes y SFX</h4>
                 <div class="flex gap-1">
@@ -1181,6 +1402,327 @@
           </div>
         </div>
       </aside>
+    </div>
+  </div>
+
+  <!-- ==================== LANDING PAGE + LOGIN / CREAR CUENTA ==================== -->
+  <div id="landingAuthScreen" class="fixed inset-0 z-50 bg-surface overflow-y-auto hidden">
+    <div class="max-w-[1160px] mx-auto px-6 py-6 flex flex-col gap-10">
+      <!-- Top Bar Landing -->
+      <div class="flex items-center justify-between border-b border-outline-variant/25 pb-4">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-primary-container to-secondary flex items-center justify-center shadow-[0_0_16px_rgba(77,142,255,0.45)]">
+            <span class="material-symbols-outlined text-surface-container-lowest text-[22px]">movie_filter</span>
+          </div>
+          <span class="text-xl font-extrabold tracking-tight text-primary">ClipsBot<span class="text-secondary">Studio</span></span>
+          <span class="text-[10px] font-bold uppercase tracking-wider bg-primary/15 text-primary px-2 py-0.5 rounded-full border border-primary/30">IA Gaming SaaS</span>
+        </div>
+        <div class="flex items-center gap-3 text-xs">
+          <a href="#landingPlanesSection" class="text-on-surface-variant hover:text-on-surface font-semibold">Planes y Precios</a>
+          <button class="btn-mini" onclick="demoQuickLogin()">Modo Demo Local</button>
+        </div>
+      </div>
+
+      <!-- Hero + Auth Card -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+        <div class="lg:col-span-7 flex flex-col gap-4">
+          <div class="inline-flex items-center gap-2 self-start bg-secondary/15 border border-secondary/35 text-secondary px-3 py-1 rounded-full text-xs font-bold">
+            <span class="material-symbols-outlined text-[15px]">bolt</span>
+            <span>Convierte tus VODs de Twitch y gameplays en Clips y Videos YouTube</span>
+          </div>
+          <h1 class="text-3xl lg:text-4xl font-extrabold text-on-surface leading-tight m-0">
+            Detecta jugadas críticas, genera títulos estilo <span class="text-primary">vidIQ</span> y publica en todas tus redes.
+          </h1>
+          <p class="text-sm text-on-surface-variant leading-relaxed m-0">
+            IA entrenada para videojuegos (Minecraft Hardcore, Rust, SCUM, Valorant, CS2, Fortnite, Warzone, PUBG): detecta corazones bajos, barras de vida, banners ACE/CLUTCH/Victoria, recorta silencios automáticamente para YouTube 16:9 y edita Shorts con subtítulos multi-voz y Edición Dinámica.
+          </p>
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 pt-2">
+            <div class="bg-surface-container p-3 rounded-xl border border-outline-variant/25">
+              <div class="text-xs font-bold text-primary">Importa Twitch VODs</div>
+              <div class="text-[11px] text-on-surface-variant">Públicos / publicados, Drive o OneDrive</div>
+            </div>
+            <div class="bg-surface-container p-3 rounded-xl border border-outline-variant/25">
+              <div class="text-xs font-bold text-secondary">Clips 9:16 + YouTube 16:9</div>
+              <div class="text-[11px] text-on-surface-variant">Captura 60s hacia atrás del clímax</div>
+            </div>
+            <div class="bg-surface-container p-3 rounded-xl border border-outline-variant/25">
+              <div class="text-xs font-bold text-tertiary">Multi-Plataforma</div>
+              <div class="text-[11px] text-on-surface-variant">YouTube, TikTok (&gt;3m), IG, FB, Twitch, X</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card de Login / Registro -->
+        <div class="lg:col-span-5 bg-surface-container-low border border-outline-variant/40 rounded-2xl p-5 shadow-2xl flex flex-col gap-3.5">
+          <div class="grid grid-cols-2 gap-1.5 bg-surface-container p-1 rounded-xl border border-outline-variant/25">
+            <button id="authTabLogin" class="tab-btn active" onclick="switchAuthMode('login')">Iniciar Sesión</button>
+            <button id="authTabRegister" class="tab-btn" onclick="switchAuthMode('register')">Crear Cuenta</button>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="iniciarLoginSocial('google')" class="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-surface-container hover:bg-surface-container-high border border-outline-variant/40 text-xs font-bold text-on-surface transition-all">
+              <span>🔵</span><span>Google</span>
+            </button>
+            <button type="button" onclick="iniciarLoginSocial('twitch')" class="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-[#9146FF]/20 hover:bg-[#9146FF]/35 border border-[#9146FF]/50 text-xs font-bold text-on-surface transition-all">
+              <span>🟣</span><span>Twitch</span>
+            </button>
+          </div>
+
+          <div class="flex items-center gap-2 text-[11px] text-outline">
+            <div class="h-px flex-1 bg-outline-variant/30"></div>
+            <span>o con tu correo</span>
+            <div class="h-px flex-1 bg-outline-variant/30"></div>
+          </div>
+
+          <div id="authNameWrap" class="hidden flex-col gap-1">
+            <label class="field-lbl">Nombre o Canal</label>
+            <input id="authNameInput" type="text" placeholder="Ej. AlexGamer" />
+          </div>
+          <div class="flex flex-col gap-1">
+            <label class="field-lbl">Correo electrónico</label>
+            <input id="authEmailInput" type="email" placeholder="creador@correo.com" />
+          </div>
+          <div class="flex flex-col gap-1">
+            <label class="field-lbl">Contraseña</label>
+            <input id="authPassInput" type="password" placeholder="Mínimo 6 caracteres" />
+          </div>
+          <div id="authPlanSelectWrap" class="hidden flex-col gap-1">
+            <label class="field-lbl">Plan seleccionado</label>
+            <select id="authPlanInput" class="w-full">
+              <option value="free">Plan Gratuito ($0/mes · 60 min/mes)</option>
+              <option value="plus">Plan Plus ($19/mes · 2,880 min/mes · 3 redes)</option>
+              <option value="pro">Plan Pro ($39/mes · 5,760 min/mes · 6 redes)</option>
+            </select>
+          </div>
+          <div id="authErrorBox" class="status-box" style="display:none;"></div>
+          <button id="authSubmitBtn" type="button" onclick="submitAuthForm()" class="btn-primary py-2.5 text-sm">Entrar a ClipsBot Studio</button>
+        </div>
+      </div>
+
+      <!-- Sección de Planes -->
+      <section id="landingPlanesSection" class="flex flex-col gap-4 pt-2 border-t border-outline-variant/25">
+        <div class="text-center">
+          <h2 class="text-2xl font-extrabold text-on-surface m-0">Planes diseñados para creadores y streamers</h2>
+          <p class="text-xs text-on-surface-variant mt-1">Empieza gratis o escala hasta 96 horas mensuales de procesamiento y publicación directa en 6 redes.</p>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <!-- Plan Free -->
+          <div class="bg-surface-container border border-outline-variant/35 rounded-2xl p-5 flex flex-col justify-between gap-4">
+            <div class="flex flex-col gap-2">
+              <div class="flex justify-between items-center">
+                <h3 class="text-base font-bold text-on-surface m-0">Plan Gratuito</h3>
+                <span class="text-xl font-extrabold text-on-surface">$0<span class="text-xs text-on-surface-variant font-normal">/mes</span></span>
+              </div>
+              <p class="text-xs text-on-surface-variant m-0">Para probar la detección de highlights y editar tus primeros clips.</p>
+              <ul class="text-xs text-on-surface-variant space-y-1.5 pl-4 m-0 pt-2">
+                <li><strong>60 minutos</strong> de video procesado al mes</li>
+                <li><strong>1 encuadre</strong> (Split o Original, sin Blur Pro)</li>
+                <li><strong>3 estilos</strong> básicos de subtítulos</li>
+                <li>Exportación máx <strong>720p · 30fps</strong> con marca de agua</li>
+                <li class="text-outline">Sin Edición Dinámica IA ni Text Behind</li>
+                <li class="text-outline">0 cuentas de redes vinculadas (solo descarga)</li>
+              </ul>
+            </div>
+            <button class="w-full py-2 rounded-xl bg-surface-container-high hover:bg-surface-bright text-xs font-bold text-on-surface border border-outline-variant/40" onclick="elegirPlanDesdeLanding('free')">Empezar Gratis</button>
+          </div>
+
+          <!-- Plan Plus -->
+          <div class="bg-surface-container border-2 border-primary rounded-2xl p-5 flex flex-col justify-between gap-4 shadow-[0_0_24px_rgba(77,142,255,0.22)]">
+            <div class="flex flex-col gap-2">
+              <div class="flex justify-between items-center">
+                <div class="flex items-center gap-2">
+                  <h3 class="text-base font-bold text-primary m-0">Plan Plus</h3>
+                  <span class="text-[10px] bg-primary text-on-primary px-2 py-0.5 rounded-full font-extrabold">POPULAR</span>
+                </div>
+                <span class="text-xl font-extrabold text-on-surface">$19<span class="text-xs text-on-surface-variant font-normal">/mes</span></span>
+              </div>
+              <p class="text-xs text-on-surface-variant m-0">Todo el poder de ClipsBot para streamers activos.</p>
+              <ul class="text-xs text-on-surface space-y-1.5 pl-4 m-0 pt-2">
+                <li><strong>2,880 minutos/mes</strong> (48 horas de VODs)</li>
+                <li><strong>Todas las funciones</strong> (Edición Dinámica IA, Text Behind, Multi-Voz, 50+ fuentes, 26+ estilos)</li>
+                <li>Generador completo de Videos YouTube 16:9</li>
+                <li>Descarga <strong>1080p · 60fps</strong> sin marca de agua</li>
+                <li>Hasta <strong>3 cuentas de redes sociales</strong> vinculadas</li>
+              </ul>
+            </div>
+            <button class="btn-primary py-2.5" onclick="elegirPlanDesdeLanding('plus')">Elegir Plan Plus</button>
+          </div>
+
+          <!-- Plan Pro -->
+          <div class="bg-surface-container border border-secondary/50 rounded-2xl p-5 flex flex-col justify-between gap-4">
+            <div class="flex flex-col gap-2">
+              <div class="flex justify-between items-center">
+                <h3 class="text-base font-bold text-secondary m-0">Plan Pro</h3>
+                <span class="text-xl font-extrabold text-on-surface">$39<span class="text-xs text-on-surface-variant font-normal">/mes</span></span>
+              </div>
+              <p class="text-xs text-on-surface-variant m-0">Máxima capacidad para canales diarios y agencias.</p>
+              <ul class="text-xs text-on-surface space-y-1.5 pl-4 m-0 pt-2">
+                <li><strong>5,760 minutos/mes</strong> (doble de Plus = 96 horas)</li>
+                <li><strong>Todas las funciones IA</strong> y encuadres desbloqueados</li>
+                <li>Descarga hasta <strong>4K (2160p) · 60fps</strong> sin marca de agua</li>
+                <li>Hasta <strong>6 cuentas de redes sociales</strong> vinculadas (YouTube, TikTok, IG, FB, Twitch, X)</li>
+                <li>Publicación multi-formato (&lt;=3m Shorts y &gt;3m Largo)</li>
+              </ul>
+            </div>
+            <button class="btn-accent py-2.5 font-bold" onclick="elegirPlanDesdeLanding('pro')">Elegir Plan Pro</button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 4: MI CUENTA, REDES VINCULADAS Y PLANES ==================== -->
+  <div id="modalCuenta" class="modal-backdrop hidden">
+    <div class="modal-card bg-surface-container-low border border-outline-variant/40 rounded-2xl p-5 w-full max-w-[760px] shadow-2xl flex flex-col gap-3 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-outline-variant/25 pb-2.5">
+        <div class="flex items-center gap-2">
+          <span class="material-symbols-outlined text-primary text-[22px]">account_circle</span>
+          <div>
+            <h3 id="cuentaUserTitle" class="text-base font-bold text-on-surface m-0">Mi Perfil y Redes Vinculadas</h3>
+            <div id="cuentaUserSub" class="text-[11px] text-on-surface-variant">Inicia sesión para gestionar tu cuota y redes</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button class="btn-mini text-error" onclick="cerrarSesionUsuario()">Cerrar sesión</button>
+          <button class="btn-mini" onclick="cerrarModal('modalCuenta')">Cerrar</button>
+        </div>
+      </div>
+
+      <!-- Consumo mensual + Planes -->
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+        <div class="md:col-span-5 bg-surface-container p-3 rounded-xl border border-outline-variant/30 flex flex-col gap-2">
+          <div class="flex justify-between items-center">
+            <span id="cuentaPlanBadge" class="text-xs font-extrabold text-secondary uppercase">Plan Gratuito</span>
+            <span id="cuentaQuotaText" class="text-xs font-mono text-on-surface">0 / 60 min</span>
+          </div>
+          <div class="w-full h-2 bg-surface-container-high rounded-full overflow-hidden">
+            <div id="cuentaQuotaBar" class="h-full bg-gradient-to-r from-primary to-secondary w-0"></div>
+          </div>
+          <div id="cuentaPlanSummary" class="text-[11px] text-on-surface-variant leading-snug"></div>
+          <div class="flex gap-1.5 pt-1">
+            <button class="btn-mini flex-1" onclick="cambiarPlanUsuario('free')">Gratis</button>
+            <button class="btn-mini flex-1 text-primary border-primary/40" onclick="cambiarPlanUsuario('plus')">Plus (2,880m)</button>
+            <button class="btn-mini flex-1 text-secondary border-secondary/40" onclick="cambiarPlanUsuario('pro')">Pro (5,760m)</button>
+          </div>
+          <button id="btnStripePortal" class="btn-mini hidden text-tertiary border-tertiary/40" onclick="abrirPortalStripe()">Administrar suscripción Stripe</button>
+        </div>
+
+        <!-- Vincular nueva red / origen -->
+        <div class="md:col-span-7 bg-surface-container p-3 rounded-xl border border-outline-variant/30 flex flex-col gap-2">
+          <div class="flex justify-between items-center">
+            <strong class="text-xs text-primary">Vincular cuentas al perfil</strong>
+            <span id="cuentaSocialQuota" class="text-[11px] font-bold text-secondary">Redes: 0 / 0</span>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5">
+            <select id="linkProviderSelect" class="col-span-1">
+              <option value="youtube">YouTube</option>
+              <option value="tiktok">TikTok</option>
+              <option value="instagram">Instagram Reels</option>
+              <option value="facebook">Facebook Reels</option>
+              <option value="twitch">Twitch</option>
+              <option value="x">X (Twitter)</option>
+              <option value="twitch_vod">Solo VODs Twitch</option>
+              <option value="google_drive">Google Drive</option>
+              <option value="onedrive">OneDrive</option>
+            </select>
+            <input id="linkHandleInput" type="text" placeholder="@tu_usuario_o_canal" class="col-span-2" />
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-[10px] text-on-surface-variant">Para publicar en vivo en redes usa <strong>OAuth Real</strong> (requiere credenciales en IA/OAuth). Sin OAuth Real queda en Sandbox local.</span>
+            <div class="flex items-center gap-1.5">
+              <button class="btn-mini text-secondary font-bold" onclick="vincularCuentaOAuthReal()">Conectar OAuth Real</button>
+              <button class="btn-primary w-auto px-3" onclick="vincularCuentaPerfil()">+ Vincular Sandbox</button>
+            </div>
+          </div>
+          <div id="cuentaLinkMsg" class="status-box" style="display:none;"></div>
+        </div>
+      </div>
+
+      <!-- Lista de Cuentas Vinculadas -->
+      <div class="bg-surface-container p-3 rounded-xl border border-outline-variant/25 flex flex-col gap-2">
+        <strong class="text-xs text-on-surface">Cuentas conectadas actualmente</strong>
+        <div id="listaCuentasVinculadas" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 5: COMPARTIR EN REDES Y DESCARGAR ==================== -->
+  <div id="modalCompartir" class="modal-backdrop hidden">
+    <div class="modal-card bg-surface-container-low border border-outline-variant/40 rounded-2xl p-5 w-full max-w-[780px] shadow-2xl flex flex-col gap-3 max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-outline-variant/25 pb-2.5">
+        <div class="flex items-center gap-2">
+          <span class="material-symbols-outlined text-secondary text-[22px]">share</span>
+          <div>
+            <h3 class="text-base font-bold text-on-surface m-0">Compartir y Descargar Video</h3>
+            <div id="shareTargetInfo" class="text-[11px] text-tertiary">Clip 9:16 listo para exportar o publicar</div>
+          </div>
+        </div>
+        <button class="btn-mini" onclick="cerrarModal('modalCompartir')">Cerrar</button>
+      </div>
+
+      <!-- Bloque 1: Descarga con Calidad, FPS y Recordar Selección -->
+      <div class="bg-surface-container p-3.5 rounded-xl border border-outline-variant/30 flex flex-col gap-2.5">
+        <div class="flex items-center justify-between">
+          <strong class="text-xs text-primary flex items-center gap-1.5">
+            <span class="material-symbols-outlined text-[17px]">download</span>
+            Descargar archivo MP4
+          </strong>
+          <span id="sharePlanDlNotice" class="text-[11px] text-on-surface-variant">Calidad según tu plan</span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 items-end">
+          <div>
+            <label class="field-lbl">Calidad / Resolución</label>
+            <select id="shareDlResolution" class="w-full">
+              <option value="720p">720p (HD)</option>
+              <option value="1080p" selected>1080p (Full HD)</option>
+              <option value="1440p">1440p (2K · Pro)</option>
+              <option value="2160p">2160p (4K · Pro)</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-lbl">Frame Rate (FPS)</label>
+            <select id="shareDlFps" class="w-full">
+              <option value="30">30 FPS (Estándar)</option>
+              <option value="60" selected>60 FPS (Fluido Gaming)</option>
+            </select>
+          </div>
+          <button id="btnShareDownload" class="btn-accent py-2 font-bold" onclick="descargarVideoConOpciones()">Renderizar y Descargar</button>
+        </div>
+        <label class="flex items-center gap-2 text-xs text-on-surface cursor-pointer">
+          <input id="shareRememberPrefs" type="checkbox" />
+          <span>Guardar esta selección de calidad y frame rate para la próxima vez</span>
+        </label>
+        <div id="shareDlStatus" class="status-box" style="display:none;"></div>
+      </div>
+
+      <!-- Bloque 2: Redes Sociales Vinculadas en el Perfil -->
+      <div class="bg-surface-container p-3.5 rounded-xl border border-outline-variant/30 flex flex-col gap-2.5">
+        <div class="flex items-center justify-between">
+          <strong class="text-xs text-secondary flex items-center gap-1.5">
+            <span class="material-symbols-outlined text-[17px]">public</span>
+            Publicar en tus redes sociales vinculadas
+          </strong>
+          <button class="btn-mini" onclick="cerrarModal('modalCompartir'); abrirModalCuenta();">Gestionar cuentas</button>
+        </div>
+        <div id="shareLinkedNetworksList" class="flex flex-wrap gap-2"></div>
+
+        <!-- Formulario Dinámico por Red Social -->
+        <div id="shareNetworkFormWrap" class="hidden bg-surface-container-low p-3 rounded-xl border border-primary/35 flex flex-col gap-2.5 mt-1">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <strong id="shareFormNetworkTitle" class="text-xs text-primary">Publicar</strong>
+              <span id="shareFormFormatBadge" class="text-[10px] font-bold bg-secondary/15 text-secondary px-2 py-0.5 rounded-full"></span>
+            </div>
+            <span id="shareFormRuleNote" class="text-[10px] text-on-surface-variant"></span>
+          </div>
+          <div id="shareFormDynamicFields" class="flex flex-col gap-2"></div>
+          <div class="flex justify-end gap-2 pt-1">
+            <button class="btn-mini" onclick="document.getElementById('shareNetworkFormWrap').classList.add('hidden')">Cancelar</button>
+            <button id="btnPublishNetwork" class="btn-primary w-auto px-4" onclick="publicarEnRedSeleccionada()">Publicar ahora</button>
+          </div>
+          <div id="sharePublishStatus" class="status-box" style="display:none;"></div>
+        </div>
+      </div>
     </div>
   </div>
 

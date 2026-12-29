@@ -32,18 +32,22 @@ def registrar_cuda_dlls() -> None:
                 pass
 
 BASE_DIR = Path(__file__).resolve().parent
-PROYECTOS_DIR = BASE_DIR / "proyectos"
-CONFIG_FILE = BASE_DIR / "config_app.json"
+DATA_DIR = Path(os.environ.get("CLIPSBOT_DATA_DIR") or str(BASE_DIR)).resolve()
+PROYECTOS_DIR = DATA_DIR / "proyectos"
+USERS_STORAGE_DIR = DATA_DIR / "users"
+CONFIG_FILE = DATA_DIR / "config_app.json"
 DEFAULT_RETENTION_DAYS = 45  # Mes y medio de retención automática
 
 DEFAULT_EDITORIAL_PROMPT = (
     "Actúa como un editor experto en contenido viral de VIDEOJUEGOS (Shorts, TikTok, Reels) "
     "de entre 60 y 90 segundos, especializado en:\n"
-    "- Survival: Minecraft (hardcore, retos, vida compartida, End/Dragona, bosses), SCUM (búnkers, raideos, supervivencia) y Palworld (capturas, jefes, base).\n"
-    "- Shooters Battle Royale: Fortnite y Warzone (victorias, gulag, clutch en tormenta/gas, troleos de squad).\n"
-    "- Shooters Competitivos / Duelo por Equipos: Valorant (clutches 1vX, aces, defuse/plant de spike, fails cómicos).\n\n"
-    "Identifica siempre el juego, la modalidad y busca momentos jugables con historia completa (Setup -> Tensión -> Payoff), evitando saludos/menús vacíos:\n"
-    "1) Hook de curiosidad o tensión inmediata en los primeros 3 segundos.\n"
+    "- Survival: Minecraft (hardcore, retos, vida compartida, End/Dragona, bosses, vida crítica <=2 corazones), Rust (raideos, counter-raid, barra verde baja), SCUM (búnkers, raideos, círculo azul BCU bajo) y Palworld (capturas, jefes, base).\n"
+    "- Shooters Battle Royale: Fortnite, Warzone, PUBG y Apex Legends (Victory Royale / Victoria Magistral / Infinite Victory / Chicken Dinner / Equipo eliminado / Team Wiped / derribos).\n"
+    "- Shooters Competitivos / Duelo por Equipos: Valorant y CS:GO/CS2 (banners ACE, CLUTCH 1vX, Flawless, Thrifty, defuse/plant de spike/C4).\n\n"
+    "REGLA DE CAPTURA 60s HACIA ATRÁS: Cuando detectes en `t` palabras clave ('clip', 'lo grabaste', 'estás grabando'), vida crítica en HUD o banners/jugadas clave (ACE, CLUTCH, Victoria, Equipo eliminado, derribos), retrocede ~60 segundos hacia atrás (`t-60s` hasta `t+6..10s`) para incluir el desarrollo completo de la jugada.\n"
+    "REGLA CRÍTICA: EVITA y DESCARTA fragmentos donde el jugador solo conversa con el chat frente a una pantalla de carga, menú inicial, cola de emparejamiento, selección de agente o lobby estático sin gameplay activo.\n"
+    "Identifica siempre el juego, la modalidad y busca momentos jugables con historia completa (Setup -> Tensión -> Payoff):\n"
+    "1) Hook de curiosidad o tensión inmediata en los primeros 3 segundos dentro de gameplay real.\n"
     "2) Mini-historia completa con remate claro (clutch, muerte inesperada, victoria o fail épico).\n"
     "3) Factor Gaming Surprise / bugs o mecánicas sorprendentes.\n"
     "4) Riesgo / apuesta / pérdida real (vida compartida, hardcore, última ronda, loot valioso).\n"
@@ -52,12 +56,13 @@ DEFAULT_EDITORIAL_PROMPT = (
 
 DEFAULT_RECAP_PROMPT = (
     "Actúa como un editor narrativo experto en resúmenes largos de YouTube (16:9, 8-15 min) de videojuegos "
-    "(Minecraft, SCUM, Palworld, Fortnite, Warzone, Valorant).\n"
-    "Tu trabajo NO es solo juntar gritos al azar, sino contar la HISTORIA COMPLETA del video en orden cronológico:\n"
-    "1) JUEGO Y MODALIDAD: Identifica juego (Minecraft, Valorant, Fortnite, SCUM, Warzone, Palworld u otro) y modalidad "
+    "(Minecraft, Rust, SCUM, Palworld, Fortnite, Warzone, PUBG, Valorant, CS2).\n"
+    "Tu trabajo NO es solo juntar gritos al azar ni dejar charlas largas en pantallas de carga/lobby inicial, sino contar la HISTORIA JUGABLE COMPLETA en orden cronológico:\n"
+    "0) GAMEPLAY ACTIVO Y CAPTURA 60s HACIA ATRÁS: Descarta pantallas iniciales/carga/lobby y prioriza momentos críticos detectados en HUD/pantalla (<=2 corazones en Minecraft, vida baja en Rust/SCUM, ACE/CLUTCH en Valorant/CS2, Equipo eliminado/derribos/Victorias en Fortnite/Warzone/PUBG) capturando ~60s hacia atrás desde cada jugada/palabra clave.\n"
+    "1) JUEGO Y MODALIDAD: Identifica juego (Minecraft, Valorant, Fortnite, Warzone, PUBG, SCUM, Palworld u otro) y modalidad "
     "(ej. Survival Hardcore Dúo vida compartida, Shooter Battle Royale, Shooter Competitivo 5v5, Reto).\n"
-    "2) INICIO / PREMISA: Escena temprana que explique de qué trata el reto, las reglas o el objetivo de la partida.\n"
-    "3) DESARROLLO: Hitos más importantes de progreso, sustos, troleos, combates clave y giros del reto.\n"
+    "2) INICIO / PREMISA: Escena temprana (breve y directo al arranque) que explique de qué trata el reto, las reglas o el objetivo.\n"
+    "3) DESARROLLO: Hitos más importantes de progreso, sustos, troleos, combates clave y giros del reto dentro de partida.\n"
     "4) DESENLACE / FINAL: Escenas finales con la resolución real del video (victoria, jefe final como la Dragona en el End, muerte o fin de la partida)."
 )
 
@@ -84,6 +89,14 @@ def load_app_config() -> dict[str, Any]:
                 cfg.update(loaded)
         except Exception:
             pass
+    if os.environ.get("CLIPSBOT_LLM_PROVIDER"):
+        cfg["provider"] = str(os.environ["CLIPSBOT_LLM_PROVIDER"]).strip()
+    if os.environ.get("CLIPSBOT_LLM_BASE_URL"):
+        cfg["base_url"] = str(os.environ["CLIPSBOT_LLM_BASE_URL"]).strip().rstrip("/")
+    if os.environ.get("CLIPSBOT_LLM_MODEL"):
+        cfg["model"] = str(os.environ["CLIPSBOT_LLM_MODEL"]).strip()
+    if os.environ.get("CLIPSBOT_LLM_API_KEY"):
+        cfg["api_key"] = str(os.environ["CLIPSBOT_LLM_API_KEY"]).strip()
     try:
         cfg["retention_days"] = max(1, min(365, int(cfg.get("retention_days", DEFAULT_RETENTION_DAYS))))
     except Exception:
@@ -93,7 +106,7 @@ def load_app_config() -> dict[str, Any]:
 
 def save_app_config(updates: dict[str, Any]) -> dict[str, Any]:
     cfg = load_app_config()
-    for key in ("enabled", "provider", "base_url", "model", "retention_days", "editorial_prompt", "recap_prompt"):
+    for key in ("enabled", "provider", "base_url", "model", "api_key", "retention_days", "editorial_prompt", "recap_prompt"):
         if key in updates:
             cfg[key] = updates[key]
     if not str(cfg.get("editorial_prompt", "")).strip():
@@ -111,8 +124,45 @@ def save_app_config(updates: dict[str, Any]) -> dict[str, Any]:
     return cfg
 
 
-def project_id_for_video(video_path: str | Path) -> str:
+def safe_user_storage_dir(user_id: str | None, subdir: str = "") -> Path:
+    """Devuelve y crea una carpeta aislada para el usuario (o BASE_DIR si es modo local sin usuario)."""
+    if not user_id:
+        base = BASE_DIR
+    else:
+        clean_uid = "".join(c for c in str(user_id) if c.isalnum() or c in ("-", "_")) or "anon"
+        base = USERS_STORAGE_DIR / clean_uid
+    target = base / subdir if subdir else base
+    target.mkdir(parents=True, exist_ok=True)
+    return target
+
+
+def is_path_within_user_scope(candidate: str | Path, user_id: str | None, extra_allowed_roots: list[Path] | None = None) -> bool:
+    """Evita path traversal verificando que una ruta pertenezca al espacio del usuario o rutas permitidas."""
+    try:
+        res = Path(candidate).resolve()
+    except Exception:
+        return False
+    headless = str(os.environ.get("CLIPSBOT_HEADLESS", "")).strip().lower() in ("1", "true", "yes")
+    if not user_id and not headless:
+        return True
+    roots: list[Path] = []
+    if user_id:
+        roots.append(safe_user_storage_dir(user_id).resolve())
+    for r in (extra_allowed_roots or []):
+        try:
+            roots.append(Path(r).resolve())
+        except Exception:
+            pass
+    for root in roots:
+        if res == root or root in res.parents:
+            return True
+    return False
+
+
+def project_id_for_video(video_path: str | Path, owner_user_id: str | None = None) -> str:
     norm = str(Path(video_path).resolve()).lower()
+    if owner_user_id:
+        norm = f"{owner_user_id}::{norm}"
     return hashlib.sha1(norm.encode("utf-8")).hexdigest()[:16]
 
 
@@ -202,7 +252,7 @@ def _project_file(project_id: str) -> Path:
     return PROYECTOS_DIR / f"{safe}.json"
 
 
-def load_project(project_id: str) -> dict[str, Any] | None:
+def load_project(project_id: str, owner_user_id: str | None = None) -> dict[str, Any] | None:
     prune_expired_projects()
     path = _project_file(project_id)
     if not path.exists():
@@ -210,27 +260,34 @@ def load_project(project_id: str) -> dict[str, Any] | None:
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
         if isinstance(data, dict):
+            if owner_user_id and str(data.get("owner_user_id") or "") and str(data.get("owner_user_id")) != str(owner_user_id):
+                raise PermissionError("No tienes permiso para acceder a este proyecto.")
             return data
+    except PermissionError:
+        raise
     except Exception:
         return None
     return None
 
 
-def load_or_init_project(video_path: Path) -> dict[str, Any]:
+def load_or_init_project(video_path: Path, owner_user_id: str | None = None) -> dict[str, Any]:
     prune_expired_projects()
-    pid = project_id_for_video(video_path)
-    existing = load_project(pid)
+    pid = project_id_for_video(video_path, owner_user_id=owner_user_id)
+    existing = load_project(pid, owner_user_id=owner_user_id)
     meta = probe_video_metadata(video_path)
 
     if existing:
         existing["video_meta"] = meta
         existing["video_path"] = str(video_path)
         existing["video_name"] = video_path.name
+        if owner_user_id and not existing.get("owner_user_id"):
+            existing["owner_user_id"] = str(owner_user_id)
         return save_project(existing)
 
     now_ts = time.time()
     project = {
         "id": pid,
+        "owner_user_id": str(owner_user_id or ""),
         "video_path": str(video_path),
         "video_name": video_path.name,
         "video_meta": meta,
@@ -247,7 +304,7 @@ def load_or_init_project(video_path: Path) -> dict[str, Any]:
 def save_project(project: dict[str, Any]) -> dict[str, Any]:
     PROYECTOS_DIR.mkdir(parents=True, exist_ok=True)
     prune_expired_projects()
-    pid = str(project.get("id") or project_id_for_video(project.get("video_path", "clip")))
+    pid = str(project.get("id") or project_id_for_video(project.get("video_path", "clip"), owner_user_id=project.get("owner_user_id")))
     project["id"] = pid
     now_ts = time.time()
     project.setdefault("created_at_ts", now_ts)
@@ -259,15 +316,19 @@ def save_project(project: dict[str, Any]) -> dict[str, Any]:
     return project
 
 
-def delete_project(project_id: str) -> bool:
+def delete_project(project_id: str, owner_user_id: str | None = None) -> bool:
     path = _project_file(project_id)
     if path.exists():
+        if owner_user_id:
+            data = load_project(project_id, owner_user_id=owner_user_id)
+            if not data:
+                return False
         path.unlink()
         return True
     return False
 
 
-def list_projects() -> list[dict[str, Any]]:
+def list_projects(owner_user_id: str | None = None) -> list[dict[str, Any]]:
     cfg = load_app_config()
     retention_days = int(cfg.get("retention_days", DEFAULT_RETENTION_DAYS))
     prune_expired_projects(retention_days)
@@ -280,15 +341,27 @@ def list_projects() -> list[dict[str, Any]]:
             data = json.loads(f.read_text(encoding="utf-8"))
             if not isinstance(data, dict):
                 continue
+            if owner_user_id and str(data.get("owner_user_id") or "") != str(owner_user_id):
+                continue
             updated_ts = float(data.get("updated_at_ts") or f.stat().st_mtime)
             age_days = max(0.0, (now_ts - updated_ts) / 86400.0)
+            recap_scenes = (data.get("recap") or {}).get("scenes") or []
+            clips_list = data.get("clips") or []
+            p_type = (
+                "both" if (recap_scenes and clips_list) else
+                ("recap" if recap_scenes else "shorts")
+            )
             items.append({
                 "id": data.get("id", f.stem),
                 "video_name": data.get("video_name", f.stem),
                 "video_path": data.get("video_path", ""),
                 "video_exists": Path(data.get("video_path", "")).exists() if data.get("video_path") else False,
                 "duration": float((data.get("video_meta") or {}).get("duration") or 0.0),
-                "clips_count": len(data.get("clips") or []),
+                "clips_count": len(clips_list),
+                "has_recap": bool(recap_scenes),
+                "recap_scenes_count": len(recap_scenes),
+                "project_type": p_type,
+                "source_origin": data.get("source_origin", "local"),
                 "analyzed": bool(data.get("analyzed", False)),
                 "updated_at_ts": updated_ts,
                 "updated_at_iso": data.get("updated_at_iso", ""),

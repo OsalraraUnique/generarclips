@@ -1,0 +1,17 @@
+__pycache__/
+*.pyc
+*.pyo
+*.log
+*.db
+*.db-wal
+*.db-shm
+.env
+proyectos/
+clips_salida/
+_temp_clip/
+vods_descargados/
+users/
+oauth_clients.json
+config_app.json
+sfx_presets/*.wav
+.git/

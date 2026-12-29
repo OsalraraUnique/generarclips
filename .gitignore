@@ -1,8 +1,16 @@
 __pycache__/
 *.py[cod]
+*.log
+*.db
+*.db-wal
+*.db-shm
+.env
 _temp_clip/
 clips_salida/
 proyectos/
+users/
+vods_descargados/
+sfx_presets/*.wav
 perfiles.json
 config_app.json
-clipsbot_error.log
+oauth_clients.json

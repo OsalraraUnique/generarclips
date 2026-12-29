@@ -1,0 +1,15 @@
+{$DOMAIN:localhost} {
+	encode gzip
+
+	# Límite amplio por fragmento para uploads resumibles (8 MB chunks + cabeceras)
+	request_body {
+		max_size 32MB
+	}
+
+	reverse_proxy web:8765 {
+		transport http {
+			read_timeout 300s
+			write_timeout 300s
+		}
+	}
+}

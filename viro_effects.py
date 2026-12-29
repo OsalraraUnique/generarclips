@@ -70,6 +70,26 @@ def ensure_builtin_sfx_presets() -> dict[str, Path]:
     _write_wav(p_ch, tone_c * 0.5)
     specs["chime"] = p_ch
 
+    # 5. Riser (subida de tensión previa al clímax / Motion Graphic)
+    p_ris = SFX_PRESETS_DIR / "riser.wav"
+    n_r = int(sr * 0.85)
+    t_r = np.linspace(0.0, 0.85, n_r, dtype=np.float32)
+    prog_r = t_r / 0.85
+    freq_r = 160.0 * (2.0 ** (2.6 * prog_r))
+    env_r = (prog_r ** 1.8) * np.minimum(1.0, (0.85 - t_r) * 35.0)
+    noise_r = rng.normal(0.0, 0.22, n_r).astype(np.float32) * prog_r
+    _write_wav(p_ris, (np.sin(2.0 * np.pi * freq_r * t_r) * 0.52 + noise_r) * env_r)
+    specs["riser"] = p_ris
+
+    # 6. Level Up (acento tipo logro / stat / victoria)
+    p_lu = SFX_PRESETS_DIR / "level_up.wav"
+    n_l = int(sr * 0.48)
+    t_l = np.linspace(0.0, 0.48, n_l, dtype=np.float32)
+    notes = np.where(t_l < 0.14, 523.25, np.where(t_l < 0.28, 659.25, 1046.50))
+    env_l = np.exp(-np.mod(t_l, 0.14) * 10.0) * np.minimum(1.0, t_l * 160.0) * np.exp(-t_l * 2.5)
+    _write_wav(p_lu, np.sin(2.0 * np.pi * notes * t_l) * env_l * 0.58)
+    specs["level_up"] = p_lu
+
     return specs
 
 
@@ -254,6 +274,14 @@ def build_viro_ass_events(
         style_mg = str(mg.get("style", "editorial_bn")).lower()
         if style_mg == "cinematic_dark":
             bg_hex, txt_hex, pill_hex = "0A0F1A", "F8FAFC", "2563EB"
+        elif style_mg == "cyber_neon":
+            bg_hex, txt_hex, pill_hex = "140826", "F5F3FF", "D946EF"
+        elif style_mg == "danger_red":
+            bg_hex, txt_hex, pill_hex = "1F070A", "FEF2F2", "EF4444"
+        elif style_mg == "gold_victory":
+            bg_hex, txt_hex, pill_hex = "1A1304", "FEF9C3", "EAB308"
+        elif style_mg == "tactical_hud":
+            bg_hex, txt_hex, pill_hex = "041820", "ECFEFF", "06B6D4"
         else:  # editorial_bn (estilo exacto Viro Editorial B/N con acento rojo)
             bg_hex, txt_hex, pill_hex = "E5E7EB", "111827", "E11D48"
 
@@ -394,6 +422,145 @@ def _pick_voice_climax_and_cues(
     return climax, scored
 
 
+def _classify_clip_situation(
+    clip: dict[str, Any],
+    segs_rel: list[dict[str, Any]],
+    ctx: dict[str, Any],
+    user_goal: str,
+) -> dict[str, Any]:
+    """Identifica LORE, META y situación exacta del clip para elegir variedad real de hooks, MG, overlays y SFX."""
+    blob = " ".join([
+        str(clip.get("title") or ""),
+        str(clip.get("hook") or ""),
+        str(clip.get("clip_type") or ""),
+        str(ctx.get("game") or ""),
+        str(ctx.get("mode") or ""),
+        str(ctx.get("profile_id") or ""),
+        user_goal or "",
+        " ".join(str(s.get("text") or "") for s in segs_rel[:24]),
+    ]).lower()
+
+    if any(k in blob for k in ("skyblock", "hypixel", "minion", "bazaar", "coins", "dwarven", "silverfish", "slayer", "dungeon", "mana", "fairy soul")):
+        return {
+            "id": "mc_skyblock_rpg",
+            "kicker": "LORE SKYBLOCK",
+            "mg_styles": ["gold_victory", "cyber_neon", "tactical_hud"],
+            "ov_themes": ["neon_glow", "apple_glass"],
+            "accents": ["#facc15", "#22d3ee", "#4edea3"],
+            "top_lines": ["El drop que rompe el META", "Nadie farmea así en Skyblock", "De 0 a millonario en segundos"],
+            "bot_lines": ["el loot final lo cambia todo...", "mira lo que salió del cofre", "puro RNG bendecido"],
+            "tags": ["Skyblock RPG", "RNG / META"],
+            "sfx_accent": "level_up",
+        }
+    if any(k in blob for k in ("hardcore", "totem", "tótem", "dragona", "end", "wither", "nether", "medio corazón", "1 vida", "un corazón")):
+        return {
+            "id": "mc_hardcore_danger",
+            "kicker": "MODO HARDCORE · 1 VIDA",
+            "mg_styles": ["danger_red", "cinematic_dark", "editorial_bn"],
+            "ov_themes": ["editorial_mono", "neon_glow"],
+            "accents": ["#ef4444", "#fb923c", "#facc15"],
+            "top_lines": ["Si muere aquí SE ACABA EL MUNDO", "A medio corazón del desastre", "El susto más caro de Hardcore"],
+            "bot_lines": ["un error y adiós serie...", "mira cómo se salva de milagro", "tensión al límite"],
+            "tags": ["Hardcore 1 Vida", "Peligro Crítico"],
+            "sfx_accent": "riser",
+        }
+    if any(k in blob for k in ("clutch", "ace", "spike", "defuse", "radiant", "1v4", "1v5", "1v3", "clutch_master", "valorant", "csgo", "headshot")):
+        return {
+            "id": "fps_clutch_ace",
+            "kicker": "LECTURA TÁCTICA FPS",
+            "mg_styles": ["tactical_hud", "danger_red", "cyber_neon"],
+            "ov_themes": ["neon_glow", "apple_glass"],
+            "accents": ["#22d3ee", "#ef4444", "#4edea3"],
+            "top_lines": ["Todo el equipo muerto... queda él", "La lectura de ronda imposible", "1 vs TODOS en la última bala"],
+            "bot_lines": ["mira ese flick final...", "cronómetro en 0.2s", "puro reflejo competitivo"],
+            "tags": ["Clutch / ACE", "5v5 Táctico"],
+            "sfx_accent": "impact",
+        }
+    if any(k in blob for k in ("victory royale", "winner", "chicken dinner", "squad", "último círculo", "ultimo circulo", "warzone", "fortnite", "pubg", "gulag")):
+        return {
+            "id": "br_victory_wipe",
+            "kicker": "ZONA FINAL BR",
+            "mg_styles": ["gold_victory", "tactical_hud", "danger_red"],
+            "ov_themes": ["apple_glass", "neon_glow"],
+            "accents": ["#facc15", "#4edea3", "#fb923c"],
+            "top_lines": ["Último círculo y sin placas", "Borra a la squad entera en zona", "Así se cierra una Victoria Real"],
+            "bot_lines": ["el cierre más cardiaco...", "ninguno se lo vio venir", "directo al lobby"],
+            "tags": ["Battle Royale", "Cierre Final"],
+            "sfx_accent": "level_up",
+        }
+    if any(k in blob for k in ("troll", "troleo", "traición", "señuelo", "trampa", "bait", "engaña", "karma")):
+        return {
+            "id": "troll_betrayal",
+            "kicker": "PLAYBOOK / BAIT",
+            "mg_styles": ["cyber_neon", "editorial_bn", "danger_red"],
+            "ov_themes": ["neon_glow", "apple_light"],
+            "accents": ["#d946ef", "#facc15", "#22d3ee"],
+            "top_lines": ["Cayó redondo en la trampa", "200 IQ o pura maldad", "El karma instantáneo del stream"],
+            "bot_lines": ["su cara al darse cuenta...", "no se lo perdona nunca", "jugada sucia 10/10"],
+            "tags": ["Bait 200 IQ", "Karma"],
+            "sfx_accent": "pop",
+        }
+    if any(k in blob for k in ("bug", "glitch", "volando", "roto", "física", "fisica", "crash", "lag")):
+        return {
+            "id": "bug_glitch_absurd",
+            "kicker": "FÍSICA ROTA",
+            "mg_styles": ["cyber_neon", "cinematic_dark", "editorial_bn"],
+            "ov_themes": ["neon_glow", "editorial_mono"],
+            "accents": ["#22d3ee", "#d946ef", "#facc15"],
+            "top_lines": ["El juego acaba de colapsar", "La física dijo hasta luego", "Bug histórico en directo"],
+            "bot_lines": ["ni los devs saben qué pasó...", "mira dónde terminó", "clip irrepetible"],
+            "tags": ["Bug / Glitch", "Momento WTF"],
+            "sfx_accent": "chime",
+        }
+    if any(k in blob for k in ("muri", "murió", "fail", "cayó", "caí", "derrota", "nos mat", "perdimos", "no puede ser")):
+        return {
+            "id": "death_fail_tragic",
+            "kicker": "GIRO INESPERADO",
+            "mg_styles": ["danger_red", "editorial_bn", "cinematic_dark"],
+            "ov_themes": ["editorial_mono", "apple_glass"],
+            "accents": ["#ef4444", "#fb923c", "#d946ef"],
+            "top_lines": ["Todo iba perfecto hasta que...", "El peor timming de su vida", "A un píxel de sobrevivir"],
+            "bot_lines": ["el silencio después lo dice todo...", "nadie en el chat lo creía", "desenlace brutal"],
+            "tags": ["Fail Épico", "Giro Fatal"],
+            "sfx_accent": "riser",
+        }
+    if any(k in blob for k in ("tutorial", "guía", "guia", "granja", "cómo hacer", "como hacer", "tip", "truco", "secreto", "config")):
+        return {
+            "id": "tutorial_meta",
+            "kicker": "GUÍA / META ACTUAL",
+            "mg_styles": ["tactical_hud", "editorial_bn", "gold_victory"],
+            "ov_themes": ["apple_glass", "apple_light"],
+            "accents": ["#4edea3", "#22d3ee", "#facc15"],
+            "top_lines": ["El secreto que pocos dominan", "Deja de hacerlo mal con esto", "Así funciona el META real"],
+            "bot_lines": ["guárdalo para tu partida...", "aplica este paso clave", "resultado inmediato"],
+            "tags": ["Guía META", "Pro Tip"],
+            "sfx_accent": "chime",
+        }
+    if any(k in blob for k in ("loot", "raid", "bunker", "búnker", "scum", "rust", "extracc", "palworld", "jefe", "boss")):
+        return {
+            "id": "loot_raid_extraction",
+            "kicker": "SUPERVIVENCIA / RAID",
+            "mg_styles": ["tactical_hud", "danger_red", "cinematic_dark"],
+            "ov_themes": ["apple_glass", "editorial_mono"],
+            "accents": ["#fb923c", "#4edea3", "#ef4444"],
+            "top_lines": ["Con todo el loot encima y emboscados", "Entramos al raid más peligroso", "Si cae aquí se pierde todo"],
+            "bot_lines": ["mira la salida de infarto...", "cada bala contaba", "tensión de supervivencia"],
+            "tags": ["Survival / Raid", "Alto Riesgo"],
+            "sfx_accent": "riser",
+        }
+    return {
+        "id": "epic_reaction",
+        "kicker": "HIGHLIGHT VIRAL",
+        "mg_styles": ["cinematic_dark", "cyber_neon", "editorial_bn"],
+        "ov_themes": ["apple_glass", "neon_glow", "editorial_mono"],
+        "accents": ["#ef4444", "#4edea3", "#22d3ee", "#facc15"],
+        "top_lines": ["Espera al segundo exacto", "Lo que acaba de pasar en vivo", "El clip que rompió el chat"],
+        "bot_lines": ["mira cómo termina...", "el remate no tiene sentido", "pura adrenalina en directo"],
+        "tags": ["Highlight", "Alta Retención"],
+        "sfx_accent": "impact",
+    }
+
+
 def build_viro_auto_edit_plan(
     clip: dict[str, Any],
     transcript: list[dict[str, Any]],
@@ -401,7 +568,7 @@ def build_viro_auto_edit_plan(
     options: dict[str, Any] | None = None,
     audio_energy: list[float] | None = None,
 ) -> dict[str, Any]:
-    """Genera un Storyboard estilo Viro guiado por voz/subtítulos, energía de audio y perfil de juego."""
+    """Genera un Storyboard estilo Viro guiado por voz/subtítulos, LORE/META y alta variedad."""
     opts = options or {}
     c_start = float(clip.get("start", 0.0))
     c_end = float(clip.get("end", c_start + 30.0))
@@ -411,6 +578,10 @@ def build_viro_auto_edit_plan(
     mode_name = str(ctx.get("mode") or "Gameplay")
     pid = str(ctx.get("profile_id") or "")
     user_goal = str(opts.get("user_goal") or "").strip()
+    intensity = str(opts.get("intensity") or "dinamico").lower()
+    variant_seed = int(opts.get("variant_seed") or 0)
+    seed_key = f"{clip.get('id', '')}|{clip.get('title', '')}|{int(c_start)}"
+    base_hash = sum((i + 1) * ord(ch) for i, ch in enumerate(seed_key)) + variant_seed * 7
 
     segs_rel: list[dict[str, Any]] = []
     for s in (transcript or []):
@@ -427,6 +598,7 @@ def build_viro_auto_edit_plan(
     climax, scored_segs = _pick_voice_climax_and_cues(
         segs_rel, dur, ctx, audio_energy=audio_energy, c_start_abs=c_start
     )
+    sit = _classify_clip_situation(clip, segs_rel, ctx, user_goal)
     climax_anchor = min(dur, max(1.6, climax["end"] if climax["start"] >= 1.8 else min(dur, max(2.5, dur * 0.72))))
 
     mm = dict(clip.get("multimedia") or {})
@@ -442,14 +614,17 @@ def build_viro_auto_edit_plan(
     mm["sfx"] = [s for s in mm["sfx"] if not str(s.get("auto_tag") or "").startswith("viro_")]
     storyboard: list[dict[str, str]] = []
 
-    # 1. Cold-Open Hook Video+Audio (1.5s justo antes del clímax) + Hook textual 3 líneas
+    # 1. Cold-Open Hook Video+Audio (1.5s justo antes del clímax) + Hook textual 3 líneas con 3x variedad
     hook_dur = 0.0
+    hook_zooms_cycle = ["zoom_in", "zoom_out", "zoom_in"]
+    hook_trans_cycle = ["fadewhite", "wipeleft", "smoothleft", "zoomin"]
     if opts.get("hook_cold_open", True) and dur >= 5.0:
         t_end = min(dur, max(1.75, climax_anchor))
         t_start = max(0.0, t_end - 1.65)
         hook_dur = round(max(1.2, t_end - t_start), 2)
-        hook_zoom = str(opts.get("hook_zoom") or "zoom_in")
-        hook_trans = str(opts.get("hook_transition") or "fadewhite")
+        req_hz = str(opts.get("hook_zoom") or "zoom_in")
+        hook_zoom = hook_zooms_cycle[(base_hash + 1) % 2] if (variant_seed > 0 and req_hz != "none") else req_hz
+        hook_trans = hook_trans_cycle[base_hash % len(hook_trans_cycle)]
         mm["hook_clip"] = {
             "enabled": True,
             "src_start": round(t_start, 2),
@@ -457,13 +632,13 @@ def build_viro_auto_edit_plan(
             "zoom": hook_zoom,
             "transition": hook_trans,
             "sfx": "impact",
-            "cue_text": climax["text"][:64] or "Clímax / Conclusión del clip",
-            "reason": climax["reason"],
+            "cue_text": climax["text"][:64] or f"{sit['kicker']} · Clímax",
+            "reason": f"{climax['reason']} ({sit['id']})",
         }
         storyboard.append({
             "time": f"0.0s → {hook_dur:.1f}s (Cold Open)",
             "kind": "hook_clip",
-            "label": f"Adelanto clímax ({t_start:.1f}s–{t_end:.1f}s) · {hook_zoom}",
+            "label": f"Adelanto ({t_start:.1f}s–{t_end:.1f}s) · {hook_zoom} + {hook_trans}",
             "voice_cue": climax["text"][:54] or "(pico de audio)",
             "reason": climax["reason"],
         })
@@ -472,31 +647,28 @@ def build_viro_auto_edit_plan(
                 "path": str(sfx_presets["whoosh"]),
                 "name": "Whoosh (Corte a Intro)",
                 "start": max(0.0, round(hook_dur - 0.12, 2)),
-                "volume": 0.72,
+                "volume": 0.70,
                 "auto_tag": "viro_hook_cut",
             })
     else:
         mm["hook_clip"] = {"enabled": False, "src_start": 0.0, "src_end": 1.6, "zoom": "zoom_in", "transition": "fadewhite"}
 
     if opts.get("hook_mixto", True):
-        raw_title = user_goal or str(clip.get("title") or "").strip()
+        raw_title = user_goal or str(clip.get("big_caption") or clip.get("title") or "").strip()
         if not raw_title and segs_rel:
             raw_title = segs_rel[0]["text"]
         words = [w for w in raw_title.split() if w]
-        is_tut = ("tutorial" in pid) or ("tutorial" in (user_goal or "").lower()) or any(
-            k in (climax["text"] or "").lower() for k in ("por último", "por ultimo", "granja", "concluir")
-        )
-        if is_tut:
-            top_line = "Así es como se logra"
-            mid_phrase = (" ".join(words[:4]) if words else f"TU {game_name.upper()} PERFECTA")
-            bot_line = "mira el resultado final..." if hook_dur > 0 else "paso a paso"
+        top_line = sit["top_lines"][base_hash % len(sit["top_lines"])]
+        bot_line = sit["bot_lines"][(base_hash + 1) % len(sit["bot_lines"])]
+        if len(words) > 5 and (base_hash % 2 == 1):
+            mid_phrase = " ".join(words[:4])
         else:
-            top_line = f"En {game_name} ({mode_name.split('(')[0].strip()})"
-            mid_phrase = " ".join(words[:4]) if words else "NADIE SE ESPERABA ESTO"
-            bot_line = "y termina así..." if hook_dur > 0 else "mira lo que pasó..."
+            mid_phrase = (" ".join(words[:4]) if words else sit["kicker"])
 
+        accent_hex = sit["accents"][base_hash % len(sit["accents"])]
         hk_start = 0.08 if hook_dur > 0 else 0.15
-        hk_end = min(dur + hook_dur, (hook_dur + 1.8) if hook_dur > 0 else min(dur, 3.2))
+        hk_end = min(dur + hook_dur, (hook_dur + 2.0) if hook_dur > 0 else min(dur, 3.2))
+        y_hook = 19 if opts.get("text_behind", False) else (28 if base_hash % 2 == 0 else 33)
         mm["hooks_mixtos"] = [{
             "top": top_line,
             "mid": mid_phrase.upper()[:26],
@@ -504,168 +676,254 @@ def build_viro_auto_edit_plan(
             "start": hk_start,
             "end": round(hk_end, 2),
             "x_pct": 50,
-            "y_pct": 19 if opts.get("text_behind", False) else 30,
+            "y_pct": y_hook,
             "size": 66 if opts.get("text_behind", False) else 70,
-            "accent_color": "#ef4444",
+            "accent_color": accent_hex,
         }]
         storyboard.append({
             "time": f"{hk_start:.1f}s → {hk_end:.1f}s",
             "kind": "hooks_mixtos",
-            "label": f"Hook 3L: {mid_phrase.upper()[:24]}",
+            "label": f"Hook ({sit['id']}): {top_line[:22]}",
             "voice_cue": segs_rel[0]["text"][:48] if segs_rel else raw_title[:48],
-            "reason": "Introducción acorde al perfil " + (ctx.get("label") or game_name),
+            "reason": f"Gancho contextual {sit['kicker']} (var #{variant_seed + 1})",
         })
         if opts.get("sfx", True):
+            hook_sfx_key = sit["sfx_accent"] if sit["sfx_accent"] in sfx_presets else "impact"
             mm["sfx"].append({
-                "path": str(sfx_presets["impact"]),
-                "name": "Impacto (Hook)",
+                "path": str(sfx_presets[hook_sfx_key]),
+                "name": f"{hook_sfx_key.title()} (Hook)",
                 "start": hk_start,
-                "volume": 0.65,
+                "volume": 0.64,
                 "auto_tag": "viro_hook",
             })
     else:
         mm["hooks_mixtos"] = []
 
-    # 2. Motion Graphics cinético alineado a la frase de clímax de la transcripción
-    mg_window: tuple[float, float] | None = None
+    # 2. Motion Graphics cinéticos (1 en clips cortos, hasta 2-3 variados en clips largos)
+    mg_windows: list[tuple[float, float]] = []
     if opts.get("motion_graphics", True) and dur >= 7.0:
-        mg_style = str(opts.get("mg_style", "editorial_bn"))
-        mg_start = round(max(2.6, min(dur - 2.4, climax["start"])), 2)
-        mg_end = round(min(dur, max(mg_start + 1.7, min(mg_start + 2.2, climax["end"]))), 2)
-        mg_window = (mg_start, mg_end)
-        climax_txt = climax["text"] or str(clip.get("hook") or clip.get("title") or "MOMENTO CRÍTICO")
-        words_c = climax_txt.split()
-        headline = " ".join(words_c[:3]) if words_c else "MOMENTO CRÍTICO"
-        badge = " ".join(words_c[3:6]) if len(words_c) > 3 else str(clip.get("clip_type") or "¡MIRA ESTO!").upper()
-        mm["motion_graphics"] = [{
-            "style": mg_style,
-            "subtext": f"{game_name} · Clímax",
-            "headline": headline[:26],
-            "badge": badge[:26],
-            "start": mg_start,
-            "end": mg_end,
-        }]
-        storyboard.append({
-            "time": f"{mg_start:.1f}s → {mg_end:.1f}s",
-            "kind": "motion_graphics",
-            "label": f"MG ({mg_style}): {headline[:22]}",
-            "voice_cue": climax_txt[:52],
-            "reason": climax["reason"],
-        })
-        if opts.get("sfx", True):
-            mm["sfx"].append({
-                "path": str(sfx_presets["whoosh"]),
-                "name": "Whoosh (Motion Graphic)",
-                "start": max(0.0, round(mg_start - 0.1, 2)),
-                "volume": 0.68,
-                "auto_tag": "viro_mg",
+        req_mg_style = str(opts.get("mg_style", "editorial_bn"))
+        mg_pool = [req_mg_style] + [st for st in sit["mg_styles"] if st != req_mg_style]
+        if variant_seed > 0:
+            rot = variant_seed % len(mg_pool)
+            mg_pool = mg_pool[rot:] + mg_pool[:rot]
+
+        target_mgs = 1
+        if dur >= 22.0 and intensity in ("dinamico", "hyper"):
+            target_mgs = 2
+        if dur >= 38.0 and intensity == "hyper":
+            target_mgs = 3
+
+        mg_items: list[dict[str, Any]] = []
+        # Primer MG sobre el clímax real (sin inyectar descripciones genéricas de perfil)
+        mg_anchors = [(climax, mg_pool[0], sit["kicker"])]
+        if target_mgs >= 2:
+            early_cands = [s for s in scored_segs if 3.2 <= s["start"] <= max(4.0, climax["start"] - 4.5)]
+            mid_cand = max(early_cands, key=lambda x: x["score"]) if early_cands else {
+                "start": max(3.5, dur * 0.30), "end": max(5.2, dur * 0.30 + 1.8),
+                "text": str(clip.get("hook") or sit["top_lines"][0]), "reason": "giro de desarrollo"
+            }
+            sub_lbl = (sit["tags"][1] if len(sit["tags"]) > 1 else sit["tags"][0]).upper()
+            mg_anchors.insert(0, (mid_cand, mg_pool[1 % len(mg_pool)], sub_lbl))
+        if target_mgs >= 3:
+            late_s = min(dur - 2.6, max(climax["end"] + 2.5, dur * 0.82))
+            mg_anchors.append((
+                {"start": late_s, "end": min(dur - 0.3, late_s + 1.7), "text": sit["bot_lines"][0].upper(), "reason": "cierre"},
+                mg_pool[2 % len(mg_pool)],
+                "DESENLACE",
+            ))
+
+        for m_idx, (anc, m_style, m_sub) in enumerate(mg_anchors):
+            ms = round(max(2.6, min(dur - 2.2, float(anc["start"]))), 2)
+            me = round(min(dur, max(ms + 1.45, min(ms + 2.0, float(anc.get("end", ms + 1.7))))), 2)
+            if any(abs(ms - ex[0]) < 4.5 for ex in mg_windows):
+                continue
+            mg_windows.append((ms, me))
+            t_txt = str(anc.get("text") or clip.get("title") or sit["kicker"]).strip()
+            w_c = t_txt.split()
+            headline = (" ".join(w_c[:3]) if w_c else sit["kicker"]).upper()
+            badge = (" ".join(w_c[3:6]) if len(w_c) > 3 else sit["tags"][0]).upper()
+            mg_items.append({
+                "style": m_style,
+                "subtext": m_sub[:28],
+                "headline": headline[:26],
+                "badge": badge[:26],
+                "start": ms,
+                "end": me,
             })
+            storyboard.append({
+                "time": f"{ms:.1f}s → {me:.1f}s",
+                "kind": "motion_graphics",
+                "label": f"MG {m_style}: {headline[:20]}",
+                "voice_cue": t_txt[:52],
+                "reason": str(anc.get("reason") or climax["reason"]),
+            })
+            if opts.get("sfx", True):
+                if m_idx == len(mg_anchors) - 1 and "riser" in sfx_presets and ms >= 1.2:
+                    mm["sfx"].append({
+                        "path": str(sfx_presets["riser"]),
+                        "name": "Riser (Clímax MG)",
+                        "start": max(0.0, round(ms - 0.75, 2)),
+                        "volume": 0.56,
+                        "auto_tag": f"viro_mg_riser_{m_idx}",
+                    })
+                mm["sfx"].append({
+                    "path": str(sfx_presets["whoosh"]),
+                    "name": "Whoosh (Motion Graphic)",
+                    "start": max(0.0, round(ms - 0.08, 2)),
+                    "volume": 0.66,
+                    "auto_tag": f"viro_mg_{m_idx}",
+                })
+        mm["motion_graphics"] = mg_items
     else:
         mm["motion_graphics"] = []
 
-    # 3. Smart Overlays guiados por frases habladas y perfil del juego
+    # 3. Smart Overlays guiados por LORE/META y frases habladas (2 a 4 tarjetas)
     if opts.get("smart_overlays", True):
-        ov_theme = str(opts.get("overlay_theme", "apple_glass"))
-        candidates = [
-            s for s in sorted(scored_segs, key=lambda x: x["score"], reverse=True)
-            if abs(s["start"] - climax["start"]) >= 2.2
-        ]
-        if not candidates and segs_rel:
-            candidates = [scored_segs[min(len(scored_segs) - 1, 0)]]
+        req_theme = str(opts.get("overlay_theme", "apple_glass"))
+        theme_pool = [req_theme] + [th for th in sit["ov_themes"] if th != req_theme]
+        if variant_seed > 0:
+            rot = variant_seed % len(theme_pool)
+            theme_pool = theme_pool[rot:] + theme_pool[:rot]
 
+        target_ovs = 2 if intensity == "sutil" else (4 if intensity == "hyper" and dur >= 35.0 else 3)
+        candidates = sorted(scored_segs, key=lambda x: x["score"], reverse=True)
+        # Complementar con puntos rítmicos si hay pocos segmentos hablados o colisionan con MG
+        ov_step = max(4.5, dur / (target_ovs + 2))
+        fallback_titles = [
+            str(clip.get("hook") or sit["top_lines"][0])[:36],
+            sit["top_lines"][(base_hash + 1) % len(sit["top_lines"])][:36],
+            sit["bot_lines"][base_hash % len(sit["bot_lines"])][:36],
+            str(clip.get("title") or sit["kicker"])[:36],
+        ]
+        for o_i in range(1, target_ovs + 3):
+            ot = round(min(dur - 2.8, max(2.0, o_i * ov_step + ((base_hash % 3) * 0.4))), 2)
+            candidates.append({
+                "start": ot,
+                "end": min(dur, ot + 2.7),
+                "text": fallback_titles[(o_i - 1) % len(fallback_titles)],
+                "score": 4.0,
+                "reason": f"ancla visual {sit['kicker']}",
+            })
         overlays: list[dict[str, Any]] = []
         used_times: list[float] = []
-        for idx_ov, cand in enumerate(candidates[:2]):
-            ov_s = round(max(1.8, min(dur - 2.6, cand["start"])), 2)
-            if any(abs(ov_s - ut) < 3.4 for ut in used_times):
+        clean_type = str(clip.get("clip_type") or sit["tags"][0]).strip()[:18]
+        y_positions = [32, 37, 29, 39]
+
+        for idx_ov, cand in enumerate(candidates):
+            if len(overlays) >= target_ovs:
+                break
+            ov_s = round(max(2.0, min(dur - 2.6, cand["start"])), 2)
+            if any(abs(ov_s - ut) < 3.6 for ut in used_times):
                 continue
-            if mg_window and not (ov_s + 2.4 < mg_window[0] or ov_s > mg_window[1] + 0.3):
+            if any(not (ov_s + 2.4 < mw[0] or ov_s > mw[1] + 0.3) for mw in mg_windows):
                 continue
             used_times.append(ov_s)
-            ov_e = round(min(dur, ov_s + 2.8), 2)
-            snippet = cand["text"][:36] or str(clip.get("clip_type") or "Momento Clave")
+            ov_e = round(min(dur, ov_s + 2.7), 2)
+            ov_t = theme_pool[len(overlays) % len(theme_pool)]
+            snippet = cand["text"][:36] or clean_type
+            kicker_lbl = sit["kicker"] if len(overlays) == 0 else (sit["tags"][len(overlays) % len(sit["tags"])].upper())
             overlays.append({
-                "theme": ov_theme,
-                "kicker": f"{game_name} · {ctx.get('genre') or 'Gameplay'}",
+                "theme": ov_t,
+                "kicker": kicker_lbl[:24],
                 "title": snippet,
-                "tags": [mode_name.split("·")[0].strip()[:18], f"{int(cand['score'] * 10)}% relevancia"],
-                "stat": f"{min(99, max(78, int(clip.get('rate') or 88)))}%" if idx_ov == 0 else "",
+                "tags": sit["tags"][:2] + [f"{min(99, max(74, int(cand['score'] * 10)))}% energía"],
+                "stat": f"{min(99, max(82, int(clip.get('rate') or 90)))}%" if len(overlays) in (0, 2) else "",
                 "start": ov_s,
                 "end": ov_e,
                 "x_pct": 50,
-                "y_pct": 36,
+                "y_pct": y_positions[(len(overlays) + base_hash) % len(y_positions)],
                 "width": 780,
             })
             storyboard.append({
                 "time": f"{ov_s:.1f}s → {ov_e:.1f}s",
                 "kind": "smart_overlays",
-                "label": f"Card {ov_theme}: {snippet[:22]}",
+                "label": f"Card {ov_t}: {snippet[:22]}",
                 "voice_cue": cand["text"][:52],
                 "reason": cand["reason"],
             })
-            if opts.get("sfx", True) and idx_ov == 0:
+            if opts.get("sfx", True):
+                ov_sfx_key = "level_up" if len(overlays) == 1 else ("chime" if len(overlays) % 2 == 0 else "pop")
                 mm["sfx"].append({
-                    "path": str(sfx_presets["pop"]),
-                    "name": "Pop (Smart Overlay)",
+                    "path": str(sfx_presets.get(ov_sfx_key, sfx_presets["pop"])),
+                    "name": f"{ov_sfx_key.title()} (Smart Overlay)",
                     "start": ov_s,
-                    "volume": 0.58,
-                    "auto_tag": "viro_ov",
+                    "volume": 0.54,
+                    "auto_tag": f"viro_ov_{len(overlays)}",
                 })
         if not overlays:
             ov_s = round(min(max(2.2, dur * 0.25), max(2.2, dur - 2.8)), 1)
-            ov_e = round(min(dur, ov_s + 2.8), 1)
+            ov_e = round(min(dur, ov_s + 2.7), 1)
             overlays.append({
-                "theme": ov_theme,
-                "kicker": f"{game_name} · {ctx.get('genre') or 'Gameplay'}",
-                "title": str(clip.get("clip_type") or "Momento Clave"),
-                "tags": [mode_name.split("·")[0].strip()[:18]],
-                "stat": f"{int(clip.get('rate') or 88)}%",
+                "theme": theme_pool[0],
+                "kicker": sit["kicker"],
+                "title": clean_type,
+                "tags": sit["tags"][:2],
+                "stat": f"{int(clip.get('rate') or 90)}%",
                 "start": ov_s,
                 "end": ov_e,
                 "x_pct": 50,
-                "y_pct": 36,
+                "y_pct": 34,
                 "width": 780,
             })
         mm["smart_overlays"] = overlays
     else:
         mm["smart_overlays"] = []
 
-    # 4. Zooms In/Out dinámicos sobre picos de voz o energía
+    # 4. Zooms In/Out dinámicos rítmicos (3 a 7 golpes visuales distribuidos por voz + ritmo)
     if opts.get("auto_zooms", True):
+        target_zooms = 3 if intensity == "sutil" else (7 if intensity == "hyper" else 5)
         zooms: list[dict[str, Any]] = []
-        z_candidates = [
-            s for s in sorted(scored_segs, key=lambda x: x["score"], reverse=True)
-            if s["start"] >= 1.2 and (not mg_window or (s["start"] + 1.5 < mg_window[0] or s["start"] > mg_window[1]))
-        ]
-        for idx_z, zc in enumerate(z_candidates[:2]):
-            zs = round(zc["start"], 2)
-            ze = round(min(dur, max(zs + 1.6, min(zs + 2.4, zc["end"] + 0.6))), 2)
-            if any(abs(zs - float(ez["start"])) < 3.0 for ez in zooms):
+        z_candidates = sorted(scored_segs, key=lambda x: x["score"], reverse=True)
+        # Rellenar beats distribuidos si hay pocos segmentos hablados
+        beat_step = max(3.0, (dur - 2.0) / (target_zooms + 4))
+        for b_i in range(1, target_zooms + 5):
+            bt = round(min(dur - 1.8, 1.5 + b_i * beat_step + ((base_hash % 3) * 0.25)), 2)
+            if bt >= 1.6:
+                z_candidates.append({"start": bt, "end": min(dur, bt + 1.8), "text": "(ritmo de edición)", "score": 1.0, "reason": "pulso de retención visual"})
+
+        min_z_gap = 2.4 if intensity == "hyper" else 2.8
+        focus_y_cycle = [26, 46, 32, 54]
+        zoom_scales = [1.22, 1.28, 1.20, 1.32]
+        for zc in z_candidates:
+            if len(zooms) >= target_zooms:
+                break
+            zs = round(float(zc["start"]), 2)
+            if zs < 1.3 or zs > dur - 1.4:
                 continue
-            direction = "in" if idx_z % 2 == 0 else "out"
+            if any(not (zs + 1.4 < mw[0] or zs > mw[1]) for mw in mg_windows):
+                continue
+            if any(abs(zs - float(ez["start"])) < min_z_gap for ez in zooms):
+                continue
+            ze = round(min(dur, max(zs + 1.45, min(zs + 2.3, float(zc.get("end", zs + 1.9)) + 0.45))), 2)
+            z_idx = len(zooms)
+            direction = "in" if (z_idx + variant_seed) % 2 == 0 else "out"
+            z_mag = zoom_scales[(z_idx + base_hash) % len(zoom_scales)]
+            if intensity == "hyper":
+                z_mag = round(min(1.36, z_mag + 0.05), 2)
             zooms.append({
                 "start": zs,
                 "end": ze,
-                "zoom": 1.24 if direction == "in" else 1.22,
+                "zoom": z_mag,
                 "direction": direction,
                 "focus_x_pct": 50,
-                "focus_y_pct": 28 if idx_z == 0 else 44,
+                "focus_y_pct": focus_y_cycle[(z_idx + base_hash) % len(focus_y_cycle)],
             })
             storyboard.append({
                 "time": f"{zs:.1f}s → {ze:.1f}s",
                 "kind": "zooms",
-                "label": f"Zoom {direction.upper()} {1.24 if direction == 'in' else 1.22}×",
-                "voice_cue": zc["text"][:52] or "(énfasis de audio)",
-                "reason": zc["reason"],
+                "label": f"Zoom {direction.upper()} {z_mag}×",
+                "voice_cue": str(zc.get("text") or "(énfasis)")[:52],
+                "reason": str(zc.get("reason") or "énfasis dinámico"),
             })
-        if not zooms:
-            zs = round(min(dur - 1.8, max(1.5, dur * 0.28)), 1)
-            zooms.append({"start": zs, "end": round(min(dur, zs + 2.0), 1), "zoom": 1.24, "direction": "in", "focus_x_pct": 50, "focus_y_pct": 30})
-        mm["zooms"] = zooms
+        mm["zooms"] = sorted(zooms, key=lambda x: float(x["start"]))
     else:
         mm["zooms"] = []
 
     mm["storyboard"] = storyboard
+    mm["situation_id"] = sit["id"]
+    mm["intensity"] = intensity
+    mm["variant_seed"] = variant_seed
     mm["text_behind"] = bool(opts.get("text_behind", False))
     return mm
 
