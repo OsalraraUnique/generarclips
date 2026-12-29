@@ -139,16 +139,24 @@ def _match_ocr_banner_or_feed(norm_txt: str, profile_id: str = "auto") -> list[d
             "tail_s": 6.0,
             "weight": 0.98,
         })
-    if re.search(r"\b(?:flawless|impecable|thrifty)\b", norm_txt):
+    if re.search(r"\b(?:flawless|impecable|thrifty|ace round)\b", norm_txt):
         hits.append({
             "type": "fps_round_banner",
-            "label": "Banner destacado de ronda (Flawless/Thrifty)",
+            "label": "Banner destacado de ronda (Flawless/Thrifty/ACE Round)",
             "lead_s": 55.0,
             "tail_s": 6.0,
             "weight": 0.80,
         })
+    if re.search(r"\b(?:spike defused|spike desactivada|bomb defused|bomba desactivada)\b", norm_txt):
+        hits.append({
+            "type": "fps_defuse",
+            "label": "Desactivación crítica (Spike / C4)",
+            "lead_s": 55.0,
+            "tail_s": 6.0,
+            "weight": 0.88,
+        })
 
-    # 2. Battle Royale Victorias (Fortnite, Warzone, PUBG, Apex)
+    # 2. Battle Royale Victorias (Fortnite, PUBG, Warzone, Apex - Parches 2026)
     victory_pats = (
         r"\bvictory royale\b",
         r"\bvictoria magistral\b",
@@ -158,12 +166,16 @@ def _match_ocr_banner_or_feed(norm_txt: str, profile_id: str = "auto") -> list[d
         r"\bvictoria infinita\b",
         r"\binfinito campal\b",
         r"\breload victory\b",
+        r"\bblitz victory\b",
+        r"\bballistic victory\b",
         r"\bwarzone victory\b",
+        r"\bresurgence victory\b",
         r"\bvictoria en warzone\b",
         r"\bwinner winner chicken dinner\b",
         r"\bchicken dinner\b",
         r"\bpollo para cenar\b",
         r"\bapex champions\b",
+        r"\byou are the champion\b",
     )
     if any(re.search(p, norm_txt) for p in victory_pats) or (
         profile_id == "shooter_battle_royale" and re.search(r"\b(?:winner|victoria)\b", norm_txt)
@@ -176,7 +188,7 @@ def _match_ocr_banner_or_feed(norm_txt: str, profile_id: str = "auto") -> list[d
             "weight": 1.0,
         })
 
-    # 3. Eliminaciones de equipo / Derribos / Kill Feed (Fortnite, Warzone, PUBG)
+    # 3. Eliminaciones de equipo / Derribos / Kill Feed (Fortnite, PUBG, Warzone, Apex)
     wipe_pats = (
         r"\bequipo enemigo eliminado\b",
         r"\bequipo eliminado\b",
@@ -193,6 +205,8 @@ def _match_ocr_banner_or_feed(norm_txt: str, profile_id: str = "auto") -> list[d
         r"\babatio a\b",
         r"\bcorona de la victoria\b",
         r"\bvictory crown\b",
+        r"\bwin streak\b",
+        r"\bkill leader\b",
     )
     if any(re.search(p, norm_txt) for p in wipe_pats):
         hits.append({

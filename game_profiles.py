@@ -122,120 +122,125 @@ BUILTIN_GAME_PROFILES: dict[str, dict[str, Any]] = {
     },
     "shooter_battle_royale": {
         "id": "shooter_battle_royale",
-        "label": "Battle Royale (Fortnite / Warzone / PUBG / Apex)",
+        "label": "Battle Royale (Fortnite / PUBG / Warzone / Apex)",
         "game": "Battle Royale",
         "genre": "Shooter Battle Royale",
         "mode": "Battle Royale (Solo / Dúos / Tríos / Squads)",
         "rules_summary": (
-            "Shooter Battle Royale (Fortnite, Call of Duty: Warzone, PUBG: Battlegrounds, Apex Legends): partidas de ~25-35 minutos "
-            "en mapa cerrado hasta quedar el último jugador o escuadrón (hasta 4). Se cae sin equipamiento (drop), "
-            "se lootea armas/escudos/placas/chaleco y se rota hacia la zona segura porque la tormenta/gas/zona azul/anillo "
-            "inflige daño continuo. Segundas oportunidades: Gulag y Buy Station (Warzone), Furgoneta de Reinicio (Fortnite), "
-            "Blue Chip/Comeback Arena (PUBG) o Respawn Beacon (Apex). Clímax: últimos círculos, 1vSquad y victoria / Chicken Dinner."
+            "Orden de prioridad Battle Royale (Meta 2026): "
+            "1) Fortnite (Cap. 7 / Zero Build / Reload / Ballistic 5v5 / Blitz): partidas con mapas Suroeste, Sprites pasivos, "
+            "consolas hackeables, wing suits, furgonetas de reinicio conducibles, jefes con armas míticas/medallones y Reload con loot progresivo y caída a 1 HP en Zero Build. "
+            "2) PUBG (Parches 41.x): Terreno Destructible en Erangel (incluido Ranked), Rondo, Taego y Miramar usando Pico (Pickaxe)/C4/Mortero/Panzerfaust para cavar trincheras, "
+            "Blue Chip Towers (revivir antes de Fase 6 o canjear 4 Blue Chips enemigos por suministro), y Chicken Dinner. "
+            "3) Call of Duty: Warzone (Integración Black Ops 7): Omnimovement 360° (sprint/slide/dive), mapas Haven's Hollow, Verdansk renovado y Rebirth Island, "
+            "Resurgence Ranked, Win Streaks, Gulag, Loadouts y Buy Stations. "
+            "4) Apex Legends (Temporada 31 Cipher): Crypto rework (dron 25s + EMP instantáneo), Akimbo Wingman, Strongholds (bóvedas disputadas), "
+            "Evo Upgrades/Perks, Legend Bans en Diamante+, modo rápido Wildcard (30 jugadores) y Mixtape."
         ),
-        "title_hints": ["Battle Royale", "Último Círculo", "Gulag", "Victoria"],
+        "title_hints": ["Victory Royale", "Chicken Dinner", "Warzone Victory", "Apex Champions", "Último Círculo"],
         "loading_lobby_screens": (
-            "Fortnite (Cap. 5/6 Rift UI): personaje parado en plataforma de lobby con barra superior (Jugar/Pases/Taquilla/Tienda/Misiones), "
-            "filas Descubrir y botón 'Jugar/Listo/Emparejando'; pantalla de carga con ilustración fullscreen y tips sin minimapa ni vida/escudo. "
-            "Warzone (CoD HQ 2025/2026): menú tipo tarjetas de streaming, operador caminando en bucle sobre fondo oscuro, banner 'Buscando partida / "
-            "Searching for match', tarjeta de carga de mapa (Urzikstan/Verdansk/Rebirth/Area 99) sin placas ni minimapa. "
-            "PUBG: lobby gris minimalista con escuadrón posando ante escena estacional, carruseles de tienda/Survivor Pass, botón 'Jugar/Emparejando' "
-            "o arte táctico de carga con barra inferior y tips sin minimapa ni silueta de chaleco/casco. "
-            "Apex Legends: trío de leyendas posando en lobby o banner de escuadrón cargando sin HUD de armas."
+            "Fortnite (Cap. 7 / 2026): personaje en plataforma de lobby con barra superior (Jugar/Pases/Taquilla/Tienda/Misiones), "
+            "filas Descubrir, cheat-codes de lobby o botón 'Jugar/Listo/Emparejando'; pantalla de carga fullscreen con tips sin HUD ni minimapa. "
+            "PUBG (2026): lobby gris minimalista con escuadrón posando, Survivor Pass, botón 'Jugar/Emparejando' o pantalla táctica de carga de Erangel/Rondo/Taego sin silueta de chaleco/casco ni minimapa. "
+            "Warzone (BO7 2026): menú CoD HQ con operador caminando en bucle, 'Buscando partida / Searching for match' o pantalla de carga de Verdansk/Rebirth Island/Haven's Hollow sin placas ni minimapa. "
+            "Apex Legends (Season 31 Cipher 2026): lobby con trío de leyendas, pestaña Ranked o pantalla Champion/Matchmaking previa al salto sin HUD de armas."
         ),
         "banner_ocr_spec": {
             "victory_phrases": (
                 "victory royale", "victoria magistral", "victoria campal", "crowned victory royale",
                 "victoria magistral con corona", "infinite victory", "infinite royale", "victoria infinita",
-                "infinito campal", "reload victory", "warzone victory", "victoria en warzone",
+                "infinito campal", "reload victory", "blitz victory", "ballistic victory",
+                "warzone victory", "resurgence victory", "victoria en warzone", "win streak",
                 "winner winner chicken dinner", "chicken dinner", "pollo para cenar", "ganador ganador",
-                "winner", "apex champions", "victoria", "campeon",
+                "winner", "apex champions", "you are the champion", "victoria", "campeon",
             ),
             "elimination_phrases": (
                 "equipo eliminado", "equipo enemigo eliminado", "squad wiped", "team wiped",
                 "equipo abatido", "patrulla eliminada", "escuadron eliminado", "squad eliminated",
                 "derribo a", "downed", "elimino a", "eliminated", "knocked out", "abatio a",
-                "corona de la victoria", "victory crown", "racha", "infinite run",
+                "corona de la victoria", "victory crown", "racha", "infinite run", "kill leader",
             ),
             "banner_roi": [0.18, 0.08, 0.82, 0.52],
             "feed_rois": [[0.00, 0.54, 0.52, 0.92], [0.50, 0.02, 0.99, 0.34]],
         },
         "detect_keywords": (
-            "fortnite", "warzone", "pubg", "battlegrounds", "apex", "apex legends", "battle royale",
-            "tormenta", "zona azul", "anillo", "gulag", "furgoneta", "reboot", "resurgimiento",
-            "victoria magistral", "victory royale", "chicken dinner", "zona segura", "placas",
-            "armamento", "loadout", "erangel", "miramar", "pochinki",
+            "fortnite", "reload", "ballistic", "blitz", "zero build", "cero construcción",
+            "pubg", "battlegrounds", "chicken dinner", "erangel", "blue chip", "pickaxe", "terreno destructible",
+            "warzone", "haven's hollow", "havens hollow", "verdansk", "rebirth", "omnimovement", "resurgimiento", "gulag",
+            "apex", "apex legends", "cipher", "akimbo wingman", "stronghold", "evo", "wildcard",
+            "battle royale", "tormenta", "zona azul", "anillo", "victoria magistral", "victory royale",
         ),
         "jargon_keywords": (
-            "fortnite", "warzone", "pubg", "battlegrounds", "apex", "apex legends", "battle royale", "drop",
-            "caída", "caemos", "loot", "cofre", "tormenta", "storm", "zona azul", "anillo", "ring",
-            "gas", "zona segura", "círculo", "circulo", "rotación", "rotar", "gulag",
-            "buy station", "tienda", "buyback", "redeploy", "loadout", "armamento",
-            "placas", "armor", "chaleco", "casco nivel 3", "escudo", "minis", "botiquín", "reboot", "tarjeta",
-            "furgoneta", "banner", "death box", "respawn beacon", "self revive", "blue chip",
-            "uav", "contrato", "medallón", "corona", "victoria magistral", "victory royale",
-            "chicken dinner", "erangel", "miramar", "sanhok", "vikendi", "pochinki",
-            "zero build", "cero construcción", "construir", "edit", "high ground",
-            "third party", "knock", "abatido", "rematar", "a una bala", "squad",
+            "fortnite", "reload", "ballistic", "blitz", "sprite", "sprites", "wing suit", "medallón", "corona",
+            "consola hackeable", "furgoneta", "reboot", "tarjeta", "zero build", "cero construcción", "construir", "edit", "high ground",
+            "victoria magistral", "victory royale", "1 hp",
+            "pubg", "battlegrounds", "chicken dinner", "blue chip", "pickaxe", "pico", "panzerfaust", "mortero",
+            "terreno destructible", "trinchera", "erangel", "rondo", "taego", "miramar", "pochinki", "casco nivel 3", "chaleco",
+            "warzone", "omnimovement", "haven's hollow", "verdansk", "rebirth", "resurgimiento", "gulag", "buy station",
+            "loadout", "armamento", "placas", "uav", "maddox", "win streak", "self revive",
+            "apex", "apex legends", "crypto", "dron", "emp", "akimbo wingman", "stronghold", "evo", "perk",
+            "wildcard", "mixtape", "legend ban", "kill leader", "respawn beacon", "death box",
+            "tormenta", "zona azul", "anillo", "gas", "zona segura", "último círculo", "third party", "knock", "abatido", "squad",
         ),
         "high_stakes_terms": (
-            "último círculo", "ultimo circulo", "victoria magistral", "victory royale", "chicken dinner",
-            "campeón", "corona", "gulag", "reboot", "furgoneta", "respawn", "tormenta", "zona azul",
-            "gas", "anillo", "third party", "a una bala", "1v", "clutch",
+            "victoria magistral", "victory royale", "reload victory", "blitz victory", "crowned victory",
+            "chicken dinner", "blue chip", "panzerfaust", "warzone victory", "resurgence victory", "win streak",
+            "apex champions", "kill leader", "stronghold", "emp", "último círculo", "ultimo circulo",
+            "furgoneta", "reboot", "gulag", "1 hp", "a una bala", "1v", "clutch", "third party",
         ),
     },
     "shooter_tactical_5v5": {
         "id": "shooter_tactical_5v5",
-        "label": "Duelo por Equipos 5v5 (Valorant / CS2 / CSGO)",
+        "label": "Duelo por Equipos 5v5 (Valorant / CS:GO - CS2)",
         "game": "Shooter Táctico 5v5",
         "genre": "Shooter Competitivo / Duelo por Equipos",
-        "mode": "5v5 Plantar / Desactivar (Casual o Competitivo)",
+        "mode": "5v5 Plantar / Desactivar (Competitivo / Premier / Casual)",
         "rules_summary": (
-            "Shooter táctico competitivo/casual 5v5 por rondas (CSGO/CS2 o Valorant): equipos de 5 atacantes vs 5 defensores "
-            "que cambian de rol en el medio tiempo (halftime, ronda 12; gana quien llega a 13 o en overtime). "
-            "Atacantes deben plantar la bomba (C4 en CSGO/CS2, Spike en Valorant) en Site A/B; defensores deben impedirlo o "
-            "desactivar (defuse/retake). Economía por rondas (eco, force buy, full buy). Jugadas top: Clutches 1vX, "
-            "Aces (5 kills), fake plant, ninja defuse, entry frag y one-taps."
+            "Orden de prioridad Táctico 5v5 (Meta 2026): "
+            "1) Valorant (Parches 12.x/13.x): equipos 5v5 por rondas (mitad ronda 12, gana a 13 u overtime), "
+            "Replay System en Career, pistola Bandit, rifle Warden, Agent Mastery, Breeze rework, agentes como Tejo/Vyse/Waylay/Harbor/Breach, "
+            "modos Competitivo, Swiftplay, Gauntlet: Glitched y banners de asistencias/ACE/CLUTCH. "
+            "2) CS:GO / CS2 (Premier Temporadas 4 y 5 2026): pool competitivo con Anubis, Cache y Cobblestone invernal, "
+            "plantar/desactivar C4 con daño precomputado por sitio, movimiento subtick, paneles MVP con Music Kit, "
+            "Ace Round MVP e iconos de kill feed (smoke kill, blind/flash, wallbang, no-scope)."
         ),
-        "title_hints": ["5v5", "Clutch", "Ace", "Spike / C4", "Defuse"],
+        "title_hints": ["Valorant", "CS2 Premier", "Clutch", "Ace", "Spike / C4", "Defuse"],
         "loading_lobby_screens": (
-            "Valorant (UI unificada): lobby con tarjeta de cola lateral (Competitivo/Sin clasificar/Swiftplay) y tiempo de espera arriba; "
-            "Selección de Agente con cuadrícula de retratos + botón 'Fijar / Lock In'; pantalla de carga de mapa con splash art y 10 tarjetas "
-            "enfrentadas sin minimapa ni HUD de habilidades/vida. CS2: menú con modelo de operador al centro, tarjetas de mapa 'Buscando partida' "
+            "Valorant (UI 2026 Parches 12.x/13.x): nuevo Home Screen y Panel Social PC con tarjeta de cola "
+            "(Competitivo / Swiftplay / Gauntlet), Selección de Agente con cuadrícula + 'Fijar / Lock In' o pantalla de carga con 10 tarjetas sin HUD. "
+            "CS:GO / CS2 (Premier S4/S5 2026): lobby con operador al centro, fase pick-and-ban de mapas Premier (Anubis/Cache/Mirage/Inferno) "
             "o pantalla de carga de mapa con barra inferior."
         ),
         "banner_ocr_spec": {
             "victory_phrases": (
                 "ace", "team ace", "ace de equipo", "clutch", "jugada clutch", "heroicidad",
                 "flawless", "impecable", "thrifty", "ronda economica", "match point",
-                "victory", "victoria", "mvp", "1v2", "1v3", "1v4", "1v5", "1 contra",
+                "victory", "victoria", "mvp", "ace round", "1v2", "1v3", "1v4", "1v5", "1 contra",
             ),
             "elimination_phrases": (
                 "6k", "penta", "spike desactivada", "spike defused", "bomb defused",
-                "bomba desactivada", "elimino a", "killed",
+                "bomba desactivada", "elimino a", "killed", "noscope", "wallbang", "smoke kill",
             ),
             "banner_roi": [0.20, 0.08, 0.80, 0.50],
             "feed_rois": [[0.52, 0.02, 0.99, 0.34]],
         },
         "detect_keywords": (
-            "valorant", "csgo", "cs2", "counter strike", "counter-strike", "spike", "c4",
-            "defuse", "desactivar", "site a", "site b", "plantar", "medio tiempo",
-            "halftime", "ronda eco", "force buy", "full buy", "5v5",
+            "valorant", "bandit", "warden", "tejo", "vyse", "waylay", "breeze", "gauntlet", "replay", "spike",
+            "csgo", "cs2", "counter strike", "counter-strike", "premier", "anubis", "cache", "cobblestone", "c4", "subtick",
+            "defuse", "desactivar", "site a", "site b", "plantar", "5v5",
         ),
         "jargon_keywords": (
-            "valorant", "csgo", "cs2", "counter strike", "counter-strike", "5v5",
-            "spike", "c4", "bomba", "plantar", "plant", "fake plant", "defuse",
-            "desactivar", "ninja defuse", "kit", "site a", "site b", "site", "mid",
-            "heaven", "hell", "clutch", "ace", "eco", "save", "force buy", "full buy",
-            "thrifty", "ronda", "medio tiempo", "halftime", "cambio de lado", "overtime",
-            "prórroga", "match point", "retake", "entry", "first blood", "lurker",
-            "flash", "humo", "smoke", "molly", "molotov", "utilidad", "vandal",
-            "phantom", "operator", "ak47", "ak-47", "awp", "m4", "one tap", "headshot",
-            "peek", "ulti", "definitiva", "radiant", "inmortal", "ascendente", "global",
+            "valorant", "spike", "bandit", "warden", "vandal", "phantom", "operator", "tejo", "vyse", "waylay",
+            "breach", "harbor", "sage", "breeze", "gauntlet", "swiftplay", "replay", "agent mastery", "radiant", "inmortal",
+            "csgo", "cs2", "counter strike", "counter-strike", "premier", "anubis", "cache", "cobblestone", "c4", "bomba",
+            "ak47", "ak-47", "awp", "m4", "subtick", "music kit", "wallbang", "noscope", "smoke kill",
+            "5v5", "plantar", "plant", "fake plant", "defuse", "desactivar", "ninja defuse", "kit",
+            "site a", "site b", "clutch", "ace", "team ace", "eco", "force buy", "full buy", "thrifty",
+            "halftime", "overtime", "match point", "retake", "entry", "one tap", "headshot", "ulti",
         ),
         "high_stakes_terms": (
-            "clutch", "ace", "ninja defuse", "defuse", "spike", "c4", "match point",
-            "overtime", "1v3", "1v4", "1v5", "one tap", "ronda final", "retake",
+            "clutch", "ace", "team ace", "ninja defuse", "spike defused", "bomb defused", "defuse",
+            "match point", "overtime", "1v3", "1v4", "1v5", "one tap", "wallbang", "noscope", "retake",
         ),
     },
     "scum_survival": {
@@ -405,18 +410,20 @@ def _refine_specific_title(profile: dict[str, Any], low: str) -> tuple[str, str]
     mode = str(profile.get("mode") or "Gameplay")
 
     if pid == "shooter_battle_royale":
-        if any(k in low for k in ("fortnite", "victoria magistral", "furgoneta", "cero construcción", "zero build")):
+        # Orden de prioridad solicitado: Fortnite -> PUBG -> Warzone -> Apex Legends
+        if any(k in low for k in ("fortnite", "victoria magistral", "furgoneta", "cero construcción", "zero build", "reload victory", "ballistic", "wing suit", "sprite")):
             game = "Fortnite"
-        elif any(k in low for k in ("warzone", "gulag", "placas", "buy station", "resurgimiento", "rebirth")):
-            game = "Warzone"
-        elif any(k in low for k in ("pubg", "battlegrounds", "chicken dinner", "erangel", "miramar", "pochinki")):
+        elif any(k in low for k in ("pubg", "battlegrounds", "chicken dinner", "erangel", "miramar", "pochinki", "blue chip", "terreno destructible", "pickaxe")):
             game = "PUBG"
-        elif any(k in low for k in ("apex", "apex legends", "death box", "respawn beacon")):
+        elif any(k in low for k in ("warzone", "gulag", "placas", "buy station", "resurgimiento", "rebirth", "verdansk", "haven's hollow", "havens hollow", "omnimovement")):
+            game = "Warzone"
+        elif any(k in low for k in ("apex", "apex legends", "death box", "respawn beacon", "akimbo wingman", "stronghold", "wildcard", "evo")):
             game = "Apex Legends"
     elif pid == "shooter_tactical_5v5":
-        if any(k in low for k in ("valorant", "spike", "vandal", "phantom", "radiant", "inmortal")):
+        # Orden de prioridad solicitado: Valorant -> CS:GO / CS2
+        if any(k in low for k in ("valorant", "spike", "vandal", "phantom", "radiant", "inmortal", "bandit", "warden", "tejo", "vyse", "waylay", "gauntlet")):
             game = "Valorant"
-        elif any(k in low for k in ("csgo", "cs2", "counter strike", "counter-strike", "c4", "ak-47", "ak47", "awp")):
+        elif any(k in low for k in ("csgo", "cs2", "counter strike", "counter-strike", "c4", "ak-47", "ak47", "awp", "premier", "anubis", "cache", "cobblestone", "subtick")):
             game = "CS:GO / CS2"
 
     if pid.startswith("minecraft") and any(k in low for k in ("vida compartida", "compartiendo vida", "compartimos vida")):

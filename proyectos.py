@@ -42,8 +42,7 @@ DEFAULT_EDITORIAL_PROMPT = (
     "Actúa como un editor experto en contenido viral de VIDEOJUEGOS (Shorts, TikTok, Reels) "
     "de entre 60 y 90 segundos, especializado en:\n"
     "- Survival: Minecraft (hardcore, retos, vida compartida, End/Dragona, bosses, vida crítica <=2 corazones), Rust (raideos, counter-raid, barra verde baja), SCUM (búnkers, raideos, círculo azul BCU bajo) y Palworld (capturas, jefes, base).\n"
-    "- Shooters Battle Royale: Fortnite, Warzone, PUBG y Apex Legends (Victory Royale / Victoria Magistral / Infinite Victory / Chicken Dinner / Equipo eliminado / Team Wiped / derribos).\n"
-    "- Shooters Competitivos / Duelo por Equipos: Valorant y CS:GO/CS2 (banners ACE, CLUTCH 1vX, Flawless, Thrifty, defuse/plant de spike/C4).\n\n"
+    "- Shooters (prioridad 2026): Fortnite (Cap. 7, Reload, Blitz, Ballistic 5v5, Sprites, furgoneta conducible, Victory Royale / Reload Victory / Squad Wiped), Valorant (Parches 12.x/13.x: Bandit, Warden, Breeze, Tejo/Vyse/Waylay, ACE/CLUTCH/Spike defused), CS:GO/CS2 (Premier S4/S5 Anubis/Cache/Cobblestone, ACE MVP/C4/noscope/wallbang), PUBG (Terreno destructible en Erangel Ranked, Pickaxe, 4 Blue Chips supply drop, Chicken Dinner), Warzone (BO7 Omnimovement, Haven's Hollow, Verdansk, Rebirth, Win Streak) y Apex Legends (S31 Cipher, Crypto rework, Akimbo Wingman, Strongholds, Wildcard, Apex Champions).\n\n"
     "REGLA DE CAPTURA 60s HACIA ATRÁS: Cuando detectes en `t` palabras clave ('clip', 'lo grabaste', 'estás grabando'), vida crítica en HUD o banners/jugadas clave (ACE, CLUTCH, Victoria, Equipo eliminado, derribos), retrocede ~60 segundos hacia atrás (`t-60s` hasta `t+6..10s`) para incluir el desarrollo completo de la jugada.\n"
     "REGLA CRÍTICA: EVITA y DESCARTA fragmentos donde el jugador solo conversa con el chat frente a una pantalla de carga, menú inicial, cola de emparejamiento, selección de agente o lobby estático sin gameplay activo.\n"
     "Identifica siempre el juego, la modalidad y busca momentos jugables con historia completa (Setup -> Tensión -> Payoff):\n"
@@ -56,7 +55,7 @@ DEFAULT_EDITORIAL_PROMPT = (
 
 DEFAULT_RECAP_PROMPT = (
     "Actúa como un editor narrativo experto en resúmenes largos de YouTube (16:9, 8-15 min) de videojuegos "
-    "(Minecraft, Rust, SCUM, Palworld, Fortnite, Warzone, PUBG, Valorant, CS2).\n"
+    "(prioridad: Fortnite, Valorant, CS:GO/CS2, PUBG, Warzone, Apex Legends; y Survival: Minecraft, Rust, SCUM, Palworld).\n"
     "Tu trabajo NO es solo juntar gritos al azar ni dejar charlas largas en pantallas de carga/lobby inicial, sino contar la HISTORIA JUGABLE COMPLETA en orden cronológico:\n"
     "0) GAMEPLAY ACTIVO Y CAPTURA 60s HACIA ATRÁS: Descarta pantallas iniciales/carga/lobby y prioriza momentos críticos detectados en HUD/pantalla (<=2 corazones en Minecraft, vida baja en Rust/SCUM, ACE/CLUTCH en Valorant/CS2, Equipo eliminado/derribos/Victorias en Fortnite/Warzone/PUBG) capturando ~60s hacia atrás desde cada jugada/palabra clave.\n"
     "1) JUEGO Y MODALIDAD: Identifica juego (Minecraft, Valorant, Fortnite, Warzone, PUBG, SCUM, Palworld u otro) y modalidad "

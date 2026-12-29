@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html class="dark" lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Política de Privacidad · ClipsBot Studio</title>
+  <style>
+    body { margin: 0; font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif; background: #051424; color: #d4e4fa; line-height: 1.65; }
+    .wrap { max-width: 860px; margin: 0 auto; padding: 36px 20px 64px; }
+    header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #273647; padding-bottom: 16px; margin-bottom: 28px; }
+    .brand { font-size: 20px; font-weight: 800; color: #adc6ff; text-decoration: none; }
+    .brand span { color: #4edea3; }
+    .nav a { color: #7bd0ff; text-decoration: none; font-size: 13px; margin-left: 16px; font-weight: 600; }
+    h1 { font-size: 28px; margin: 0 0 8px; color: #ffffff; }
+    .meta { font-size: 12px; color: #8c909f; margin-bottom: 24px; }
+    section { background: #0d1c2d; border: 1px solid #273647; border-radius: 14px; padding: 18px 22px; margin-bottom: 16px; }
+    h2 { font-size: 16px; color: #4edea3; margin: 0 0 8px; }
+    p, li { font-size: 14px; color: #c2c6d6; }
+    ul { margin: 8px 0 0; padding-left: 20px; }
+    a { color: #adc6ff; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <a class="brand" href="/">ClipsBot<span>Studio</span></a>
+      <nav class="nav">
+        <a href="/terminos">Términos de Servicio</a>
+        <a href="/">Volver a la App</a>
+      </nav>
+    </header>
+
+    <h1>Política de Privacidad</h1>
+    <div class="meta">Última actualización: diciembre de 2026 · ClipsBot Studio</div>
+
+    <section>
+      <h2>1. Datos que Recopilamos</h2>
+      <ul>
+        <li><strong>Datos de cuenta:</strong> correo electrónico, nombre visible o handle del canal, hash seguro de contraseña (PBKDF2) o identificador de inicio de sesión vía Google / Twitch.</li>
+        <li><strong>Archivos multimedia:</strong> videos, clips, transcripciones e imágenes que cargas o importas voluntariamente para su edición. Cada proyecto y archivo está aislado por identificador de usuario.</li>
+        <li><strong>Cuentas conectadas (OAuth 2.0):</strong> identificadores de canal y tokens de acceso cifrados exclusivamente para ejecutar las acciones que tú solicitas (importar VODs públicos, leer archivos seleccionados o publicar un clip/video cuando pulsas <em>Publicar ahora</em>).</li>
+        <li><strong>Facturación:</strong> los pagos con tarjeta se procesan directamente en <strong>Stripe</strong>; ClipsBot Studio nunca almacena números de tarjeta ni códigos CVV, solo el identificador de cliente/suscripción para gestionar tu plan.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>2. Uso de Servicios de Google API (Política de Uso Limitado)</h2>
+      <p>El uso y la transferencia por parte de <strong>ClipsBot Studio</strong> de la información recibida de las APIs de Google se ajustará estrictamente a la <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener">Política de Datos de Usuario de los Servicios API de Google</a>, incluidos los requisitos de Uso Limitado (<em>Limited Use</em>):</p>
+      <ul>
+        <li>Los alcances solicitados (como subida de videos a YouTube o lectura de archivos seleccionados en Google Drive) se utilizan únicamente para realizar la publicación o importación iniciada por ti.</li>
+        <li>No vendemos tus datos de Google ni los usamos para entrenar modelos de IA públicos o mostrar publicidad personalizada.</li>
+        <li>Puedes revocar el acceso en cualquier momento desde tu panel de cuentas en ClipsBot o desde <a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener">los permisos de tu Cuenta de Google</a>.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>3. TikTok, Meta (Instagram/Facebook) y Twitch</h2>
+      <p>Cuando autorizas TikTok, Instagram Reels, Facebook o Twitch mediante OAuth 2.0, tus tokens se guardan cifrados y solo se emplean para listar VODs públicos autorizados o subir los videos que confirmes manualmente en el modal de publicación. No leemos mensajes privados ni publicamos contenido automático sin tu confirmación explícita.</p>
+    </section>
+
+    <section>
+      <h2>4. Procesamiento por Terceros (IA y Alojamiento)</h2>
+      <p>Para transcripción rápida y análisis narrativo en la nube, el audio o texto de los segmentos puede enviarse a proveedores de inferencia IA configurados (como Groq o OpenAI) únicamente para procesar tu solicitud activa.</p>
+    </section>
+
+    <section>
+      <h2>5. Seguridad, Retención y Derechos del Usuario</h2>
+      <ul>
+        <li>Protegemos las sesiones mediante cookies <code>HttpOnly</code> y cifrado simétrico autenticado para tokens OAuth almacenados.</li>
+        <li>Los archivos temporales y proyectos inactivos se eliminan automáticamente al cumplir su ventana de retención (hasta 45 días por defecto).</li>
+        <li>Puedes desvincular cualquier red social o eliminar tus proyectos en cualquier momento directamente desde la interfaz web.</li>
+      </ul>
+    </section>
+  </div>
+</body>
+</html>

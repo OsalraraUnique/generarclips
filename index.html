@@ -1436,6 +1436,8 @@
         </div>
         <div class="flex items-center gap-3 text-xs">
           <a href="#landingPlanesSection" class="text-on-surface-variant hover:text-on-surface font-semibold">Planes y Precios</a>
+          <a href="/terminos" target="_blank" class="text-on-surface-variant hover:text-primary">Términos</a>
+          <a href="/privacidad" target="_blank" class="text-on-surface-variant hover:text-primary">Privacidad</a>
           <button class="btn-mini" onclick="demoQuickLogin()">Modo Demo Local</button>
         </div>
       </div>
@@ -1513,6 +1515,9 @@
           </div>
           <div id="authErrorBox" class="status-box" style="display:none;"></div>
           <button id="authSubmitBtn" type="button" onclick="submitAuthForm()" class="btn-primary py-2.5 text-sm">Entrar a ClipsBot Studio</button>
+          <p class="text-[10px] text-on-surface-variant text-center m-0">
+            Al continuar aceptas los <a href="/terminos" target="_blank" class="text-primary hover:underline">Términos de Servicio</a> y la <a href="/privacidad" target="_blank" class="text-primary hover:underline">Política de Privacidad</a>.
+          </p>
         </div>
       </div>
 
@@ -1585,6 +1590,17 @@
           </div>
         </div>
       </section>
+
+      <!-- Footer Legal Landing -->
+      <footer class="border-t border-outline-variant/25 pt-4 pb-6 flex flex-wrap items-center justify-between gap-2 text-xs text-on-surface-variant">
+        <span>© 2026 ClipsBot Studio · Edición automatizada para creadores de gaming</span>
+        <div class="flex items-center gap-4">
+          <button type="button" class="text-primary hover:underline bg-transparent border-0 p-0 text-xs cursor-pointer" onclick="abrirModalLegal('terminos')">Términos y Condiciones</button>
+          <button type="button" class="text-primary hover:underline bg-transparent border-0 p-0 text-xs cursor-pointer" onclick="abrirModalLegal('privacidad')">Política de Privacidad</button>
+          <a href="/terminos" target="_blank" class="text-on-surface-variant hover:text-on-surface">URL /terminos</a>
+          <a href="/privacidad" target="_blank" class="text-on-surface-variant hover:text-on-surface">URL /privacidad</a>
+        </div>
+      </footer>
     </div>
   </div>
 
@@ -1659,6 +1675,14 @@
       <div class="bg-surface-container p-3 rounded-xl border border-outline-variant/25 flex flex-col gap-2">
         <strong class="text-xs text-on-surface">Cuentas conectadas actualmente</strong>
         <div id="listaCuentasVinculadas" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+      </div>
+
+      <div class="flex items-center justify-between text-[11px] text-on-surface-variant pt-1">
+        <span>Tu información OAuth se guarda cifrada.</span>
+        <div class="flex gap-3">
+          <button type="button" class="text-primary hover:underline bg-transparent border-0 p-0 text-[11px] cursor-pointer" onclick="abrirModalLegal('terminos')">Términos</button>
+          <button type="button" class="text-primary hover:underline bg-transparent border-0 p-0 text-[11px] cursor-pointer" onclick="abrirModalLegal('privacidad')">Privacidad</button>
+        </div>
       </div>
     </div>
   </div>
@@ -1740,6 +1764,25 @@
           <div id="sharePublishStatus" class="status-box" style="display:none;"></div>
         </div>
       </div>
+
+      <div class="flex items-center justify-end gap-3 text-[11px] text-on-surface-variant">
+        <button type="button" class="text-primary hover:underline bg-transparent border-0 p-0 text-[11px] cursor-pointer" onclick="abrirModalLegal('terminos')">Términos de publicación</button>
+        <button type="button" class="text-primary hover:underline bg-transparent border-0 p-0 text-[11px] cursor-pointer" onclick="abrirModalLegal('privacidad')">Política de Privacidad</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 6: VISOR LEGAL (TÉRMINOS Y PRIVACIDAD) ==================== -->
+  <div id="modalLegal" class="modal-backdrop hidden">
+    <div class="modal-card bg-surface-container-low border border-outline-variant/40 rounded-2xl p-4 w-full max-w-[780px] h-[82vh] shadow-2xl flex flex-col gap-2.5">
+      <div class="flex items-center justify-between border-b border-outline-variant/25 pb-2">
+        <strong id="modalLegalTitle" class="text-sm text-primary">Términos y Privacidad</strong>
+        <div class="flex items-center gap-2">
+          <a id="modalLegalExternalLink" href="/terminos" target="_blank" class="btn-mini">Abrir en pestaña nueva</a>
+          <button class="btn-mini" onclick="cerrarModal('modalLegal')">Cerrar</button>
+        </div>
+      </div>
+      <iframe id="modalLegalFrame" src="about:blank" class="w-full flex-1 rounded-xl border border-outline-variant/30 bg-surface"></iframe>
     </div>
   </div>
 

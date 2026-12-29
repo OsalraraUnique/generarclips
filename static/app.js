@@ -5694,6 +5694,18 @@ async function abrirPortalStripe() {
   }
 }
 
+function abrirModalLegal(doc = "terminos") {
+  const isPriv = doc === "privacidad";
+  const url = isPriv ? "/privacidad" : "/terminos";
+  const titleEl = document.getElementById("modalLegalTitle");
+  const linkEl = document.getElementById("modalLegalExternalLink");
+  const frameEl = document.getElementById("modalLegalFrame");
+  if (titleEl) titleEl.textContent = isPriv ? "Política de Privacidad · ClipsBot Studio" : "Términos y Condiciones · ClipsBot Studio";
+  if (linkEl) linkEl.href = url;
+  if (frameEl) frameEl.src = url;
+  abrirModal("modalLegal");
+}
+
 async function vincularCuentaPerfil() {
   const provider = document.getElementById("linkProviderSelect").value;
   const account_handle = (document.getElementById("linkHandleInput").value || "").trim();

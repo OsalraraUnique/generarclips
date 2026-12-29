@@ -609,6 +609,14 @@ class ManejadorGUI(SimpleHTTPRequestHandler):
             self.path = "/index.html"
             return super().do_GET()
 
+        if parsed.path in ("/terminos", "/terms", "/terminos.html"):
+            self.path = "/static/terminos.html"
+            return super().do_GET()
+
+        if parsed.path in ("/privacidad", "/privacy", "/privacidad.html"):
+            self.path = "/static/privacidad.html"
+            return super().do_GET()
+
         if parsed.path == "/preview.png":
             if FRAME_PREVIEW.exists():
                 data = FRAME_PREVIEW.read_bytes()
