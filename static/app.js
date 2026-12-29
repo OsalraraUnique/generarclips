@@ -6115,13 +6115,60 @@ async function importarTwitchVod(idx, targetMode) {
   cambiarAppMode(targetMode === "recap" ? "recap" : "shorts");
 }
 
-function abrirPickerNube(provider) {
+async function _loadGooglePickerSdk() {
+  if (window.google?.picker) return true;
+  await new Promise((resolve, reject) => {
+    const s = document.createElement("script");
+    s.src = "https://apis.google.com/js/api.js";
+    s.onload = resolve;
+    s.onerror = () => reject(new Error("No se pudo cargar Google Picker SDK"));
+    document.head.appendChild(s);
+  });
+  await new Promise((resolve, reject) => {
+    window.gapi.load("picker", { callback: resolve, onerror: reject });
+  });
+  return Boolean(window.google?.picker);
+}
+
+async function abrirPickerNube(provider) {
   const isGd = provider === "google_drive";
+  if (!isGd) {
+    _showStatusBox(
+      "modalError",
+      "Microsoft OneDrive Picker v8: pega el enlace de descarga/compartido de OneDrive abajo (o usa 'Probar con video Demo en la nube'). Configura Microsoft Client ID en IA/OAuth."
+    );
+    return;
+  }
+  try {
+    const r = await fetch("/api/oauth/google-picker-session");
+    const sess = await r.json();
+    if (r.ok && sess.ok && sess.picker_ready) {
+      _showStatusBox("modalError", "Abriendo Google Drive Picker (permiso limitado drive.file)...");
+      await _loadGooglePickerSdk();
+      const view = new window.google.picker.DocsView(window.google.picker.ViewId.DOCS_VIDEOS);
+      view.setMimeTypes("video/mp4,video/quicktime,video/x-matroska,video/webm,video/avi");
+      const picker = new window.google.picker.PickerBuilder()
+        .addView(view)
+        .setOAuthToken(sess.access_token)
+        .setDeveloperKey(sess.api_key)
+        .setOrigin(`${window.location.protocol}//${window.location.host}`)
+        .setCallback(async (data) => {
+          if (data.action === window.google.picker.Action.PICKED && data.docs?.[0]) {
+            const doc = data.docs[0];
+            const dlUrl = `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(doc.id)}?alt=media`;
+            await importarDesdeUrlNube(dlUrl, doc.name || "drive_video.mp4");
+          }
+        })
+        .build();
+      picker.setVisible(true);
+      return;
+    }
+  } catch (err) {
+    console.warn("Fallback manual Google Drive:", err);
+  }
   _showStatusBox(
     "modalError",
-    isGd
-      ? "Google Drive Picker: pega un enlace compartido de Drive abajo (o usa 'Probar con video Demo en la nube'). Configura Google Client ID + API Key en IA/OAuth para selector nativo."
-      : "Microsoft OneDrive Picker v8: pega el enlace de descarga/compartido de OneDrive abajo (o usa 'Probar con video Demo en la nube'). Configura Microsoft Client ID en IA/OAuth."
+    "Google Drive Picker (scope drive.file sin auditoría CASA): conecta Google Drive en tu cuenta o pega un enlace compartido abajo (o usa 'Probar con video Demo en la nube'). Configura Google Client ID + API Key en IA/OAuth para el selector nativo."
   );
 }
 
@@ -6206,6 +6253,7 @@ function _getShareMediaContext() {
       title: `${state.project?.story_context?.game || "Gameplay"}: Resumen Completo`,
       duration_sec: Math.max(10, netSec || 60),
       exported_path: recap?.exported_path || "",
+      source_path: state.project?.video_path || "",
       game: state.project?.story_context?.game || "Gaming",
     };
   }
@@ -6215,6 +6263,7 @@ function _getShareMediaContext() {
     title: clip?.title || "Clip Viral",
     duration_sec: clip ? Math.max(5, Number(clip.end) - Number(clip.start)) : 60,
     exported_path: clip?.exported_path || "",
+    source_path: state.project?.video_path || "",
     game: state.project?.story_context?.game || "Gaming",
   };
 }
@@ -6306,7 +6355,147 @@ async function descargarVideoConOpciones() {
   dlLink.remove();
 }
 
-function seleccionarRedCompartir(provider) {
+function _syncTikTokCommercialPolicyUI() {
+  const fieldsEl = document.getElementById("shareFormDynamicFields");
+  if (!fieldsEl) return;
+  const qPub = (id) => fieldsEl.querySelector(`#${id}`);
+  const commOn = Boolean(qPub("pubTtCommercialToggle")?.checked);
+  const optsBox = qPub("pubTtCommercialOpts");
+  if (optsBox) optsBox.classList.toggle("hidden", !commOn);
+
+  const yourBrand = Boolean(qPub("pubTtYourBrand")?.checked);
+  const branded = Boolean(qPub("pubTtBrandedContent")?.checked);
+  const privSel = qPub("pubPrivacy");
+  const selfOpt = privSel ? privSel.querySelector('option[value="SELF_ONLY"]') : null;
+  if (selfOpt) {
+    selfOpt.disabled = commOn && branded;
+    selfOpt.textContent = (commOn && branded)
+      ? "Solo yo (no disponible para contenido patrocinado)"
+      : "Solo yo (Privado)";
+  }
+  if (commOn && branded && privSel?.value === "SELF_ONLY") {
+    privSel.value = "";
+  }
+
+  const hintEl = qPub("pubTtCommercialHint");
+  if (hintEl) {
+    if (!commOn) {
+      hintEl.textContent = "";
+    } else if (yourBrand && branded) {
+      hintEl.textContent = 'Se etiquetará como "Colaboración pagada" en TikTok (no puede ser privado).';
+    } else if (branded) {
+      hintEl.textContent = 'Se etiquetará como "Colaboración pagada" en TikTok y requiere visibilidad Pública o Amigos.';
+    } else if (yourBrand) {
+      hintEl.textContent = 'Se etiquetará como "Contenido promocional" en TikTok.';
+    } else {
+      hintEl.textContent = "Selecciona al menos una opción: 'Tu propia marca' o 'Contenido patrocinado'.";
+    }
+  }
+
+  const legalEl = qPub("pubTtMusicPolicyText");
+  if (legalEl) {
+    legalEl.innerHTML = (commOn && branded)
+      ? 'Al publicar, aceptas la <a href="https://www.tiktok.com/legal/page/global/music-usage-confirmation/en" target="_blank" rel="noopener" class="text-primary underline">Confirmación de Uso de Música de TikTok</a> (<em>By posting, you agree to TikTok\'s Music Usage Confirmation</em>) y la <a href="https://www.tiktok.com/legal/page/global/bc-policy/en" target="_blank" rel="noopener" class="text-primary underline">Política de Contenido Patrocinado</a>.'
+      : 'Al publicar, aceptas la <a href="https://www.tiktok.com/legal/page/global/music-usage-confirmation/en" target="_blank" rel="noopener" class="text-primary underline">Confirmación de Uso de Música de TikTok</a> (<em>By posting, you agree to TikTok\'s Music Usage Confirmation</em>).';
+  }
+}
+
+function _renderTikTokFormHTML(ctx, defDesc, isLongTT, creatorInfo) {
+  const privLabels = {
+    PUBLIC_TO_EVERYONE: "Público (Todos)",
+    MUTUAL_FOLLOW_FRIENDS: "Amigos (Seguidores mutuos)",
+    FOLLOWER_OF_CREATOR: "Seguidores",
+    SELF_ONLY: "Solo yo (Privado)",
+  };
+  const privOpts = (creatorInfo?.privacy_level_options || ["PUBLIC_TO_EVERYONE", "MUTUAL_FOLLOW_FRIENDS", "SELF_ONLY"])
+    .map((v) => `<option value="${escapeHtml(v)}">${escapeHtml(privLabels[v] || v)}</option>`)
+    .join("");
+  const nick = creatorInfo?.creator_nickname || creatorInfo?.creator_username || "Creador TikTok";
+  const handleTxt = creatorInfo?.creator_username ? `@${creatorInfo.creator_username}` : "";
+  const disComment = Boolean(creatorInfo?.comment_disabled);
+  const disDuet = Boolean(creatorInfo?.duet_disabled);
+  const disStitch = Boolean(creatorInfo?.stitch_disabled);
+  const previewSrc = ctx.exported_path || ctx.source_path;
+  const maxDur = Number(creatorInfo?.max_video_post_duration_sec || 600);
+  const initCaption = `${defDesc}${isLongTT ? " #storytime #gameplay" : " #fyp #clips"}`.slice(0, 2200);
+
+  return `
+    ${ctx.duration_sec > maxDur ? `<p class="hint text-error">Aviso: el video supera el límite actual del creador (${Math.round(maxDur / 60)} min). Descárgalo para subirlo en TikTok Web.</p>` : ""}
+    <div class="grid grid-cols-1 sm:grid-cols-[128px_1fr] gap-3 items-start bg-surface-container p-2.5 rounded-xl border border-outline-variant/30">
+      <div class="w-full sm:w-[128px] aspect-[9/16] rounded-lg overflow-hidden bg-black border border-outline-variant/30 flex items-center justify-center">
+        ${previewSrc
+          ? `<video src="/api/video-stream?path=${encodeURIComponent(previewSrc)}" controls muted playsinline preload="metadata" class="w-full h-full object-contain"></video>`
+          : `<span class="text-[10px] text-on-surface-variant p-2 text-center">Vista previa al exportar</span>`}
+      </div>
+      <div class="flex flex-col gap-2 min-w-0">
+        <div class="flex flex-wrap items-center justify-between gap-2 bg-surface-container-low px-2.5 py-1.5 rounded-lg border border-outline-variant/25">
+          <div class="flex items-center gap-1.5 text-xs">
+            <span class="text-on-surface-variant">Creador:</span>
+            <strong class="text-on-surface">${escapeHtml(nick)}</strong>
+            ${handleTxt ? `<span class="text-secondary text-[11px]">(${escapeHtml(handleTxt)})</span>` : ""}
+          </div>
+          <span class="text-[10px] px-1.5 py-0.5 rounded ${creatorInfo?.is_sandbox ? "bg-error/15 text-error" : "bg-secondary/15 text-secondary"}">${creatorInfo?.is_sandbox ? "Modo Sandbox" : "Creator Info OK"}</span>
+        </div>
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label for="pubDesc" class="field-lbl m-0">Descripción / Caption editable</label>
+            <span id="pubTtCharCount" class="text-[10px] text-on-surface-variant">${initCaption.length} / 2200</span>
+          </div>
+          <textarea id="pubDesc" rows="3" maxlength="2200" placeholder="Caption de TikTok (hashtags + gancho)..." oninput="const c=document.getElementById('pubTtCharCount'); if(c) c.textContent=this.value.length + ' / 2200';">${escapeHtml(initCaption)}</textarea>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 items-start">
+      <div>
+        <label for="pubPrivacy" class="field-lbl">Quién puede ver este video (obligatorio)</label>
+        <select id="pubPrivacy" class="w-full" onchange="_syncTikTokCommercialPolicyUI()">
+          <option value="" selected disabled>Selecciona privacidad de TikTok...</option>
+          ${privOpts}
+        </select>
+      </div>
+      <div class="flex flex-col gap-1">
+        <span class="field-lbl">Permitir a otros usuarios (apagado por defecto)</span>
+        <div class="flex flex-wrap items-center gap-3 text-xs bg-surface-container px-2.5 py-2 rounded-lg border border-outline-variant/25">
+          <label class="${disComment ? "opacity-45 cursor-not-allowed" : "cursor-pointer"}" title="${disComment ? "Desactivado en tu cuenta de TikTok" : ""}">
+            <input id="pubAllowComment" type="checkbox" ${disComment ? "disabled" : ""} /> Comentarios
+          </label>
+          <label class="${disDuet ? "opacity-45 cursor-not-allowed" : "cursor-pointer"}" title="${disDuet ? "Desactivado en tu cuenta de TikTok" : ""}">
+            <input id="pubAllowDuet" type="checkbox" ${disDuet ? "disabled" : ""} /> Dúo
+          </label>
+          <label class="${disStitch ? "opacity-45 cursor-not-allowed" : "cursor-pointer"}" title="${disStitch ? "Desactivado en tu cuenta de TikTok" : ""}">
+            <input id="pubAllowStitch" type="checkbox" ${disStitch ? "disabled" : ""} /> Pegar
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <div class="bg-surface-container p-2.5 rounded-xl border border-outline-variant/30 flex flex-col gap-2">
+      <label class="flex items-center justify-between gap-2 text-xs font-semibold text-on-surface cursor-pointer">
+        <span>Divulgar contenido comercial (promocional / patrocinado)</span>
+        <input id="pubTtCommercialToggle" type="checkbox" onchange="_syncTikTokCommercialPolicyUI()" />
+      </label>
+      <div id="pubTtCommercialOpts" class="hidden flex flex-col gap-1.5 pl-2 border-l-2 border-primary/40 text-xs">
+        <label class="flex items-start gap-2 cursor-pointer">
+          <input id="pubTtYourBrand" type="checkbox" onchange="_syncTikTokCommercialPolicyUI()" />
+          <span><strong>Tu propia marca:</strong> promocionas tu propio canal, servicio o negocio.</span>
+        </label>
+        <label class="flex items-start gap-2 cursor-pointer">
+          <input id="pubTtBrandedContent" type="checkbox" onchange="_syncTikTokCommercialPolicyUI()" />
+          <span><strong>Contenido patrocinado (Branded Content):</strong> promocionas a un tercero a cambio de valor.</span>
+        </label>
+        <div id="pubTtCommercialHint" class="text-[11px] text-tertiary"></div>
+      </div>
+    </div>
+
+    <label class="flex items-start gap-2 text-[11px] text-on-surface-variant bg-surface-container p-2.5 rounded-xl border border-outline-variant/25 cursor-pointer">
+      <input id="pubTtMusicConfirm" type="checkbox" class="mt-0.5" />
+      <span id="pubTtMusicPolicyText">Al publicar, aceptas la <a href="https://www.tiktok.com/legal/page/global/music-usage-confirmation/en" target="_blank" rel="noopener" class="text-primary underline">Confirmación de Uso de Música de TikTok</a> (<em>By posting, you agree to TikTok's Music Usage Confirmation</em>).</span>
+    </label>
+  `;
+}
+
+async function seleccionarRedCompartir(provider) {
   state.shareSelectedProvider = provider;
   const ctx = _getShareMediaContext();
   const isOver3m = ctx.duration_sec > 180;
@@ -6316,6 +6505,7 @@ function seleccionarRedCompartir(provider) {
   const formWrap = document.getElementById("shareNetworkFormWrap");
   formWrap.classList.remove("hidden");
   formWrap.classList.add("flex");
+  _showStatusBox("sharePublishStatus", "");
 
   const spec = state.socialProviders[provider] || { name: provider };
   document.getElementById("shareFormNetworkTitle").textContent = `Publicar en ${spec.name}`;
@@ -6354,22 +6544,15 @@ function seleccionarRedCompartir(provider) {
       <input id="pubTags" type="text" value="${escapeHtml(ctx.game)}, gameplay, highlights" placeholder="Etiquetas separadas por coma" />
     `;
   } else if (provider === "tiktok") {
-    fieldsEl.innerHTML = `
-      ${ctx.duration_sec > 600 ? '<p class="hint text-error">Aviso: supera 10 min (tope de TikTok Content Posting API). Descárgalo para subirlo en TikTok Web.</p>' : ""}
-      <textarea id="pubDesc" rows="3" maxlength="2200" placeholder="Caption de TikTok (hashtags + gancho)...">${escapeHtml(defDesc + (isLongTT ? " #storytime #gameplay" : " #fyp #clips"))}</textarea>
-      <div class="grid grid-cols-2 gap-2">
-        <select id="pubPrivacy">
-          <option value="PUBLIC_TO_EVERYONE">Público (Todos)</option>
-          <option value="MUTUAL_FOLLOW_FRIENDS">Amigos</option>
-          <option value="SELF_ONLY">Solo yo (Sandbox / Sin auditoría)</option>
-        </select>
-        <div class="flex items-center gap-3 text-xs">
-          <label><input id="pubAllowComment" type="checkbox" checked /> Comentarios</label>
-          <label><input id="pubAllowDuet" type="checkbox" checked /> Dúo</label>
-          <label><input id="pubAllowStitch" type="checkbox" checked /> Pegar</label>
-        </div>
-      </div>
-    `;
+    let creatorInfo = null;
+    try {
+      const ciRes = await fetch("/api/tiktok/creator-info");
+      const ciData = await ciRes.json();
+      if (ciRes.ok && ciData.ok) creatorInfo = ciData;
+    } catch (_) {}
+    if (state.shareSelectedProvider !== "tiktok") return;
+    fieldsEl.innerHTML = _renderTikTokFormHTML(ctx, defDesc, isLongTT, creatorInfo);
+    _syncTikTokCommercialPolicyUI();
   } else if (provider === "instagram") {
     fieldsEl.innerHTML = `
       <textarea id="pubDesc" rows="3" maxlength="2200" placeholder="Caption para Instagram Reels...">${escapeHtml(defDesc + " #reels #gaming")}</textarea>
@@ -6404,6 +6587,35 @@ async function publicarEnRedSeleccionada() {
   const provider = state.shareSelectedProvider;
   if (!provider) return;
   const ctx = _getShareMediaContext();
+
+  const fieldsEl = document.getElementById("shareFormDynamicFields");
+  const qPub = (id) => (fieldsEl ? fieldsEl.querySelector(`#${id}`) : null);
+
+  if (provider === "tiktok") {
+    const ttPrivacy = (qPub("pubPrivacy")?.value || "").trim();
+    const ttComm = Boolean(qPub("pubTtCommercialToggle")?.checked);
+    const ttBrandOrg = Boolean(qPub("pubTtYourBrand")?.checked);
+    const ttBrandCont = Boolean(qPub("pubTtBrandedContent")?.checked);
+    const ttMusicOk = Boolean(qPub("pubTtMusicConfirm")?.checked);
+
+    if (!ttPrivacy) {
+      _showStatusBox("sharePublishStatus", "Debes seleccionar manualmente la configuración de privacidad en TikTok.", true);
+      return;
+    }
+    if (ttComm && !(ttBrandOrg || ttBrandCont)) {
+      _showStatusBox("sharePublishStatus", "Al divulgar contenido comercial, marca 'Tu propia marca' o 'Contenido patrocinado'.", true);
+      return;
+    }
+    if (ttComm && ttBrandCont && ttPrivacy === "SELF_ONLY") {
+      _showStatusBox("sharePublishStatus", "El contenido patrocinado (Branded Content) no puede publicarse como 'Solo yo'.", true);
+      return;
+    }
+    if (!ttMusicOk) {
+      _showStatusBox("sharePublishStatus", "Debes aceptar la Confirmación de Uso de Música de TikTok antes de publicar.", true);
+      return;
+    }
+  }
+
   let mediaPath = ctx.exported_path;
   const btn = document.getElementById("btnPublishNetwork");
   btn.disabled = true;
@@ -6423,18 +6635,22 @@ async function publicarEnRedSeleccionada() {
     mediaPath = r.path;
   }
 
-  const fieldsEl = document.getElementById("shareFormDynamicFields");
-  const qPub = (id) => (fieldsEl ? fieldsEl.querySelector(`#${id}`) : null);
+  const isTT = provider === "tiktok";
+  const ttCommOn = isTT && Boolean(qPub("pubTtCommercialToggle")?.checked);
   const payload = {
     title: qPub("pubTitle")?.value || ctx.title,
     description: qPub("pubDesc")?.value || "",
-    privacy: qPub("pubPrivacy")?.value || "public",
+    privacy: qPub("pubPrivacy")?.value || (isTT ? "" : "public"),
     category_id: qPub("pubCategory")?.value || "20",
     made_for_kids: qPub("pubMadeForKids")?.value === "true",
     tags: qPub("pubTags")?.value || "",
-    allow_comment: qPub("pubAllowComment")?.checked ?? true,
-    allow_duet: qPub("pubAllowDuet")?.checked ?? true,
-    allow_stitch: qPub("pubAllowStitch")?.checked ?? true,
+    allow_comment: isTT ? Boolean(qPub("pubAllowComment")?.checked) : (qPub("pubAllowComment")?.checked ?? true),
+    allow_duet: isTT ? Boolean(qPub("pubAllowDuet")?.checked) : (qPub("pubAllowDuet")?.checked ?? true),
+    allow_stitch: isTT ? Boolean(qPub("pubAllowStitch")?.checked) : (qPub("pubAllowStitch")?.checked ?? true),
+    commercial_disclosure: ttCommOn,
+    brand_organic_toggle: ttCommOn && Boolean(qPub("pubTtYourBrand")?.checked),
+    brand_content_toggle: ttCommOn && Boolean(qPub("pubTtBrandedContent")?.checked),
+    music_usage_confirmed: isTT ? Boolean(qPub("pubTtMusicConfirm")?.checked) : undefined,
     share_to_feed: qPub("pubShareFeed")?.checked ?? true,
     cover_sec: Number(qPub("pubCoverTs")?.value || 1),
     game: qPub("pubGame")?.value || ctx.game,

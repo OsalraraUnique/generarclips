@@ -45,7 +45,9 @@ from saas_platform import (
     create_stripe_portal_session,
     exchange_oauth_code_and_link,
     fetch_twitch_published_vods,
+    get_google_picker_session,
     get_job,
+    get_tiktok_creator_info,
     get_user_by_session,
     handle_stripe_webhook,
     import_cloud_video_url,
@@ -861,6 +863,25 @@ class ManejadorGUI(SimpleHTTPRequestHandler):
             prov = qs.get("provider", ["google"])[0]
             purpose = qs.get("purpose", ["login"])[0]
             self._enviar_json({"ok": True, **build_oauth_start_url(prov, purpose=purpose)})
+            return
+
+        if parsed.path == "/api/oauth/google-picker-session":
+            user = self._current_user()
+            if not user:
+                self._enviar_json({"ok": False, "error": "Inicia sesión primero"}, 401)
+                return
+            self._enviar_json(get_google_picker_session(user))
+            return
+
+        if parsed.path == "/api/tiktok/creator-info":
+            user = self._current_user()
+            if not user:
+                self._enviar_json({"ok": False, "error": "Inicia sesión primero"}, 401)
+                return
+            try:
+                self._enviar_json(get_tiktok_creator_info(user))
+            except Exception as exc:
+                self._enviar_json({"ok": False, "error": str(exc)}, 400)
             return
 
         if parsed.path.startswith("/api/media-public/"):

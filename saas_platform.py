@@ -1124,9 +1124,25 @@ def import_cloud_video_url(
     if m_gd and not access_token:
         url = f"https://drive.google.com/uc?export=download&id={m_gd.group(1)}"
 
+    tok_to_use = str(access_token or "").strip()
+    if not tok_to_use and owner_user_id and "googleapis.com/drive/v3/files/" in url:
+        conn = _connect_db()
+        try:
+            row = conn.execute(
+                "SELECT id FROM linked_accounts WHERE user_id = ? AND provider IN ('google_drive', 'google') ORDER BY created_at DESC LIMIT 1",
+                (str(owner_user_id),),
+            ).fetchone()
+            if row:
+                toks = _get_linked_account_tokens(str(owner_user_id), str(row["id"]))
+                tok_to_use = str(toks.get("access_token") or "")
+                if not tok_to_use and toks.get("refresh_token"):
+                    tok_to_use = _refresh_google_access_token(str(toks["refresh_token"]), str(owner_user_id), str(row["id"]))
+        finally:
+            conn.close()
+
     hdrs = {"User-Agent": "ClipsBotStudio/2.5"}
-    if access_token:
-        hdrs["Authorization"] = f"Bearer {access_token}"
+    if tok_to_use:
+        hdrs["Authorization"] = f"Bearer {tok_to_use}"
     req = urllib.request.Request(url, headers=hdrs)
     with urllib.request.urlopen(req, timeout=180) as resp, out_path.open("wb") as fout:
         shutil.copyfileobj(resp, fout)
@@ -1253,6 +1269,87 @@ def _upload_youtube_video(
     return vid_id, f"https://youtu.be/{vid_id}"
 
 
+def get_google_picker_session(user: dict[str, Any]) -> dict[str, Any]:
+    """Devuelve credenciales públicas de Google Picker + token efímero (scope drive.file, sin CASA)."""
+    cfg = load_oauth_clients()
+    cid = str(cfg.get("google_client_id") or "").strip()
+    api_key = str(cfg.get("google_api_key") or "").strip()
+    uid = str(user.get("id") or "")
+    tok = ""
+    if uid:
+        conn = _connect_db()
+        try:
+            row = conn.execute(
+                "SELECT id FROM linked_accounts WHERE user_id = ? AND provider IN ('google_drive', 'google') AND is_demo = 0 ORDER BY created_at DESC LIMIT 1",
+                (uid,),
+            ).fetchone()
+            if row:
+                toks = _get_linked_account_tokens(uid, str(row["id"]))
+                tok = str(toks.get("access_token") or "")
+                if not tok and toks.get("refresh_token"):
+                    tok = _refresh_google_access_token(str(toks["refresh_token"]), uid, str(row["id"]))
+        finally:
+            conn.close()
+    return {
+        "ok": True,
+        "picker_ready": bool(cid and api_key and tok),
+        "client_id": cid,
+        "api_key": api_key,
+        "access_token": tok,
+        "scope": "https://www.googleapis.com/auth/drive.file",
+    }
+
+
+def get_tiktok_creator_info(user: dict[str, Any]) -> dict[str, Any]:
+    """Consulta capacidades reales del creador en TikTok Content Posting API (o fallback Sandbox)."""
+    linked = [a for a in (user.get("linked_accounts") or []) if a.get("provider") == "tiktok"]
+    if not linked:
+        return {
+            "ok": False,
+            "error": "No tienes una cuenta de TikTok vinculada en tu perfil.",
+        }
+    acc = linked[0]
+    acc_db = _get_linked_account_tokens(str(user["id"]), str(acc["id"]))
+    is_demo = bool(acc.get("is_demo", True)) or not bool(acc_db.get("access_token"))
+    fallback_nick = str(acc.get("account_name") or acc.get("account_handle") or "TikTok Creator")
+    if is_demo:
+        return {
+            "ok": True,
+            "is_sandbox": True,
+            "creator_nickname": fallback_nick,
+            "creator_username": str(acc.get("account_handle") or ""),
+            "creator_avatar_url": "",
+            "privacy_level_options": [
+                "PUBLIC_TO_EVERYONE",
+                "MUTUAL_FOLLOW_FRIENDS",
+                "FOLLOWER_OF_CREATOR",
+                "SELF_ONLY",
+            ],
+            "comment_disabled": False,
+            "duet_disabled": False,
+            "stitch_disabled": False,
+            "max_video_post_duration_sec": 600,
+        }
+    hdrs = {"Authorization": f"Bearer {acc_db['access_token']}"}
+    c_info = _http_post_json("https://open.tiktokapis.com/v2/post/publish/creator_info/query/", {}, headers=hdrs)
+    err_obj = c_info.get("error") or {}
+    if err_obj.get("code") and err_obj.get("code") != "ok":
+        raise RuntimeError(f"TikTok creator_info ({err_obj.get('code')}): {err_obj.get('message')}")
+    c_data = c_info.get("data") or {}
+    return {
+        "ok": True,
+        "is_sandbox": False,
+        "creator_nickname": str(c_data.get("creator_nickname") or fallback_nick),
+        "creator_username": str(c_data.get("creator_username") or acc.get("account_handle") or ""),
+        "creator_avatar_url": str(c_data.get("creator_avatar_url") or ""),
+        "privacy_level_options": list(c_data.get("privacy_level_options") or ["SELF_ONLY"]),
+        "comment_disabled": bool(c_data.get("comment_disabled", False)),
+        "duet_disabled": bool(c_data.get("duet_disabled", False)),
+        "stitch_disabled": bool(c_data.get("stitch_disabled", False)),
+        "max_video_post_duration_sec": int(c_data.get("max_video_post_duration_sec") or 600),
+    }
+
+
 def _upload_tiktok_video(
     access_token: str,
     media_path: Path,
@@ -1267,9 +1364,22 @@ def _upload_tiktok_video(
     c_info = _http_post_json("https://open.tiktokapis.com/v2/post/publish/creator_info/query/", {}, headers=hdrs)
     c_data = (c_info.get("data") or {})
     allowed_priv = c_data.get("privacy_level_options") or ["SELF_ONLY"]
-    req_priv = str(payload.get("privacy") or "SELF_ONLY")
+    req_priv = str(payload.get("privacy") or "").strip()
+    if not req_priv:
+        raise ValueError("Debes elegir manualmente la privacidad de TikTok antes de publicar.")
     if req_priv not in allowed_priv:
-        req_priv = allowed_priv[0]
+        raise ValueError(f"La privacidad '{req_priv}' no está habilitada para esta cuenta TikTok ({', '.join(allowed_priv)}).")
+
+    brand_content = bool(payload.get("brand_content_toggle", False))
+    brand_organic = bool(payload.get("brand_organic_toggle", False))
+    if bool(payload.get("commercial_disclosure", False)) and not (brand_content or brand_organic):
+        raise ValueError("Selecciona 'Tu propia marca' o 'Contenido patrocinado' al activar divulgación comercial.")
+    if brand_content and req_priv == "SELF_ONLY":
+        raise ValueError("El contenido patrocinado (Branded Content) no puede publicarse como 'Solo yo' en TikTok.")
+
+    disable_comment = bool(c_data.get("comment_disabled", False)) or (not bool(payload.get("allow_comment", False)))
+    disable_duet = bool(c_data.get("duet_disabled", False)) or (not bool(payload.get("allow_duet", False)))
+    disable_stitch = bool(c_data.get("stitch_disabled", False)) or (not bool(payload.get("allow_stitch", False)))
 
     file_size = media_path.stat().st_size
     chunk_size = min(file_size, 10 * 1024 * 1024)
@@ -1279,9 +1389,11 @@ def _upload_tiktok_video(
         "post_info": {
             "title": str(payload.get("description") or payload.get("title") or "")[:2200],
             "privacy_level": req_priv,
-            "disable_comment": not bool(payload.get("allow_comment", True)),
-            "disable_duet": not bool(payload.get("allow_duet", True)),
-            "disable_stitch": not bool(payload.get("allow_stitch", True)),
+            "disable_comment": disable_comment,
+            "disable_duet": disable_duet,
+            "disable_stitch": disable_stitch,
+            "brand_content_toggle": brand_content,
+            "brand_organic_toggle": brand_organic,
         },
         "source_info": {
             "source": "FILE_UPLOAD",
@@ -1525,6 +1637,18 @@ def publish_to_social_network(
     caption = str(payload.get("description") or payload.get("caption") or "").strip()
     if prov in ("tiktok", "instagram", "x") and not (caption or title):
         raise ValueError("La descripción / caption es obligatoria para esta red.")
+    if prov == "tiktok":
+        tt_priv = str(payload.get("privacy") or "").strip()
+        if not tt_priv:
+            raise ValueError("Debes seleccionar la privacidad del video en TikTok antes de publicar.")
+        tt_bc = bool(payload.get("brand_content_toggle", False))
+        tt_bo = bool(payload.get("brand_organic_toggle", False))
+        if bool(payload.get("commercial_disclosure", False)) and not (tt_bc or tt_bo):
+            raise ValueError("Selecciona 'Tu propia marca' o 'Contenido patrocinado' al divulgar contenido comercial.")
+        if tt_bc and tt_priv == "SELF_ONLY":
+            raise ValueError("El contenido patrocinado (Branded Content) en TikTok no puede publicarse como Privado (Solo yo).")
+        if "music_usage_confirmed" in payload and not bool(payload.get("music_usage_confirmed")):
+            raise ValueError("Debes aceptar la Confirmación de Uso de Música de TikTok.")
 
     format_type = "long_video" if (is_over_3m or aspect_mode == "16:9") else ("reel" if prov in ("instagram", "facebook") else "short")
     if prov == "youtube":
@@ -1611,10 +1735,11 @@ def build_oauth_start_url(provider: str, purpose: str = "login", state_token: st
         if not cid:
             return {"real_oauth": False, "provider": prov, "redirect_uri": redirect_uri}
         scopes = ["openid", "email", "profile"]
-        if prov == "youtube" or purpose == "link":
+        if prov == "youtube" or (prov == "google" and purpose == "link"):
             scopes.append("https://www.googleapis.com/auth/youtube.upload")
-        if prov == "google_drive" or purpose == "link":
-            scopes.append("https://www.googleapis.com/auth/drive.readonly")
+        if prov == "google_drive" or (prov == "google" and purpose == "link"):
+            # Usar drive.file (no restringido) en lugar de drive.readonly para evitar auditoría CASA
+            scopes.append("https://www.googleapis.com/auth/drive.file")
         qs = urllib.parse.urlencode({
             "client_id": cid,
             "redirect_uri": redirect_uri,
