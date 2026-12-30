@@ -341,6 +341,14 @@
       </button>
     </nav>
     <div class="flex flex-col items-center gap-1.5 w-full px-1">
+      <button id="railBtnFaq" onclick="abrirModalLegal('faq')" class="rail-btn" title="Preguntas Frecuentes y Guía de Uso (FAQ)">
+        <span class="material-symbols-outlined text-[20px]">help</span>
+        <span class="text-[9px] font-semibold">FAQ</span>
+      </button>
+      <button id="railBtnFeedback" onclick="abrirModalFeedback('bug')" class="rail-btn" title="Sugerencias, Mejoras o Reportar Bug">
+        <span class="material-symbols-outlined text-[20px]">bug_report</span>
+        <span class="text-[9px] font-semibold">Soporte</span>
+      </button>
       <button id="railBtnCuenta" onclick="abrirModalCuenta()" class="rail-btn" title="Mi Cuenta, Redes y Planes">
         <span class="material-symbols-outlined text-[20px]">person</span>
         <span id="railPlanTag" class="text-[9px] font-semibold">Cuenta</span>
@@ -1434,8 +1442,10 @@
           <span class="text-xl font-extrabold tracking-tight text-primary">ClipsBot<span class="text-secondary">Studio</span></span>
           <span class="text-[10px] font-bold uppercase tracking-wider bg-primary/15 text-primary px-2 py-0.5 rounded-full border border-primary/30">IA Gaming SaaS</span>
         </div>
-        <div class="flex items-center gap-3 text-xs">
+        <div class="flex flex-wrap items-center gap-3 text-xs">
           <a href="#landingPlanesSection" class="text-on-surface-variant hover:text-on-surface font-semibold">Planes y Precios</a>
+          <a href="#landingFaqSection" class="text-on-surface-variant hover:text-on-surface font-semibold">FAQ</a>
+          <button type="button" class="text-secondary hover:underline bg-transparent border-0 p-0 text-xs font-semibold cursor-pointer" onclick="abrirModalFeedback('bug')">Sugerencias / Bugs</button>
           <a href="/terminos" target="_blank" class="text-on-surface-variant hover:text-primary">Términos</a>
           <a href="/privacidad" target="_blank" class="text-on-surface-variant hover:text-primary">Privacidad</a>
           <button class="btn-mini" onclick="demoQuickLogin()">Modo Demo Local</button>
@@ -1591,12 +1601,47 @@
         </div>
       </section>
 
+      <!-- Sección FAQ Rápida Landing -->
+      <section id="landingFaqSection" class="flex flex-col gap-3 pt-4 border-t border-outline-variant/25">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-xl font-extrabold text-on-surface m-0">Preguntas Frecuentes (FAQ) y Soporte</h2>
+            <p class="text-xs text-on-surface-variant m-0 mt-0.5">Dudas comunes sobre Twitch VODs, detección IA, exportación 9:16 / 16:9 y redes sociales.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <a href="/faq" target="_blank" class="btn-mini">Ver FAQ completo</a>
+            <button type="button" class="btn-mini" onclick="abrirModalFeedback('suggestion')">Sugerencias / Reportar Bug</button>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5 text-xs">
+          <details class="bg-surface-container border border-outline-variant/30 rounded-xl p-3">
+            <summary class="font-bold text-on-surface cursor-pointer">¿Por qué no aparecen mis VODs de Twitch?</summary>
+            <p class="text-on-surface-variant mt-2 mb-0 leading-relaxed">Solo se muestran VODs marcados como <strong>Publicados</strong> y públicos en tu Panel de Control del Creador de Twitch (Productor de Video).</p>
+          </details>
+          <details class="bg-surface-container border border-outline-variant/30 rounded-xl p-3">
+            <summary class="font-bold text-on-surface cursor-pointer">¿Qué hace el analizador IA para videojuegos?</summary>
+            <p class="text-on-surface-variant mt-2 mb-0 leading-relaxed">Detecta vida crítica (Minecraft, Rust, SCUM), pantallas ACE/CLUTCH/Victoria (Valorant, CS2, Fortnite, Warzone, PUBG, Apex), captura 60 s previos e ignora pantallas de carga.</p>
+          </details>
+          <details class="bg-surface-container border border-outline-variant/30 rounded-xl p-3">
+            <summary class="font-bold text-on-surface cursor-pointer">¿Cómo publico directo en TikTok, YouTube o Instagram?</summary>
+            <p class="text-on-surface-variant mt-2 mb-0 leading-relaxed">Conecta tus cuentas desde <em>Mi Cuenta</em> (en planes Plus y Pro). Instagram requiere cuenta Profesional (Creador/Empresa) y TikTok exige elegir privacidad en cada envío.</p>
+          </details>
+          <details class="bg-surface-container border border-outline-variant/30 rounded-xl p-3">
+            <summary class="font-bold text-on-surface cursor-pointer">¿Cuánto tiempo se guardan mis videos en la nube?</summary>
+            <p class="text-on-surface-variant mt-2 mb-0 leading-relaxed">Los archivos y proyectos se conservan durante <strong>45 días</strong> antes de su limpieza automática. Puedes descargar tus MP4 en cualquier momento.</p>
+          </details>
+        </div>
+      </section>
+
       <!-- Footer Legal Landing -->
       <footer class="border-t border-outline-variant/25 pt-4 pb-6 flex flex-wrap items-center justify-between gap-2 text-xs text-on-surface-variant">
         <span>© 2026 ClipsBot Studio · Edición automatizada para creadores de gaming</span>
-        <div class="flex items-center gap-4">
+        <div class="flex flex-wrap items-center gap-4">
+          <button type="button" class="text-secondary hover:underline bg-transparent border-0 p-0 text-xs font-semibold cursor-pointer" onclick="abrirModalFeedback('bug')">Reportar Bug / Sugerencias</button>
+          <button type="button" class="text-primary hover:underline bg-transparent border-0 p-0 text-xs cursor-pointer" onclick="abrirModalLegal('faq')">FAQ</button>
           <button type="button" class="text-primary hover:underline bg-transparent border-0 p-0 text-xs cursor-pointer" onclick="abrirModalLegal('terminos')">Términos y Condiciones</button>
           <button type="button" class="text-primary hover:underline bg-transparent border-0 p-0 text-xs cursor-pointer" onclick="abrirModalLegal('privacidad')">Política de Privacidad</button>
+          <a href="/faq" target="_blank" class="text-on-surface-variant hover:text-on-surface">URL /faq</a>
           <a href="/terminos" target="_blank" class="text-on-surface-variant hover:text-on-surface">URL /terminos</a>
           <a href="/privacidad" target="_blank" class="text-on-surface-variant hover:text-on-surface">URL /privacidad</a>
         </div>
@@ -1680,6 +1725,8 @@
       <div class="flex items-center justify-between text-[11px] text-on-surface-variant pt-1">
         <span>Tu información OAuth se guarda cifrada.</span>
         <div class="flex gap-3">
+          <button type="button" class="text-secondary hover:underline bg-transparent border-0 p-0 text-[11px] cursor-pointer" onclick="cerrarModal('modalCuenta'); abrirModalFeedback('bug');">Reportar Bug / Sugerencia</button>
+          <button type="button" class="text-primary hover:underline bg-transparent border-0 p-0 text-[11px] cursor-pointer" onclick="abrirModalLegal('faq')">FAQ</button>
           <button type="button" class="text-primary hover:underline bg-transparent border-0 p-0 text-[11px] cursor-pointer" onclick="abrirModalLegal('terminos')">Términos</button>
           <button type="button" class="text-primary hover:underline bg-transparent border-0 p-0 text-[11px] cursor-pointer" onclick="abrirModalLegal('privacidad')">Privacidad</button>
         </div>
@@ -1783,6 +1830,97 @@
         </div>
       </div>
       <iframe id="modalLegalFrame" src="about:blank" class="w-full flex-1 rounded-xl border border-outline-variant/30 bg-surface"></iframe>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 7: SUGERENCIAS, MEJORAS Y REPORTAR BUGS ==================== -->
+  <div id="modalFeedback" class="modal-backdrop hidden">
+    <div class="modal-card bg-surface-container-low border border-outline-variant/40 rounded-2xl p-5 w-full max-w-[680px] shadow-2xl flex flex-col gap-3 max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-outline-variant/25 pb-2.5">
+        <div class="flex items-center gap-2">
+          <span class="material-symbols-outlined text-secondary text-[22px]">bug_report</span>
+          <div>
+            <h3 class="text-base font-bold text-on-surface m-0">Sugerencias, Mejoras y Reporte de Bugs</h3>
+            <div class="text-[11px] text-on-surface-variant">Ayúdanos a mejorar ClipsBot Studio o reporta cualquier fallo encontrado.</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" class="btn-mini" onclick="cerrarModal('modalFeedback'); abrirModalLegal('faq');">Ver FAQ</button>
+          <button type="button" class="btn-mini" onclick="cerrarModal('modalFeedback')">Cerrar</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+        <div>
+          <label for="fbCategory" class="field-lbl">Tipo de mensaje</label>
+          <select id="fbCategory" class="w-full">
+            <option value="bug">Reportar un Bug / Error</option>
+            <option value="improvement">Propuesta de Mejora</option>
+            <option value="suggestion">Sugerencia de Nueva Función</option>
+            <option value="question">Duda General / Soporte</option>
+          </select>
+        </div>
+        <div>
+          <label for="fbModule" class="field-lbl">Sección / Módulo</label>
+          <select id="fbModule" class="w-full">
+            <option value="general">General / Interfaz</option>
+            <option value="clips_916">Generador de Clips (9:16)</option>
+            <option value="recap_169">Video YouTube (16:9)</option>
+            <option value="editor_dinamico">Edición Dinámica / Cronograma</option>
+            <option value="subtitulos">Subtítulos / Multi-Voz</option>
+            <option value="twitch_vods">Twitch VODs / Drive / Subida</option>
+            <option value="social_share">Publicar / TikTok / YouTube / IG</option>
+            <option value="billing">Cuenta, Planes o Pagos</option>
+          </select>
+        </div>
+        <div>
+          <label for="fbSeverity" class="field-lbl">Prioridad / Impacto</label>
+          <select id="fbSeverity" class="w-full">
+            <option value="normal" selected>Normal</option>
+            <option value="low">Baja (cosmético / detalle)</option>
+            <option value="high">Alta (afecta el flujo)</option>
+            <option value="blocking">Bloqueante (impide exportar/usar)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <div>
+          <label for="fbName" class="field-lbl">Tu nombre o canal (opcional)</label>
+          <input id="fbName" type="text" maxlength="100" placeholder="Ej. Osalrara" />
+        </div>
+        <div>
+          <label for="fbEmail" class="field-lbl">Correo de contacto (para seguimiento)</label>
+          <input id="fbEmail" type="email" maxlength="160" placeholder="tu@correo.com" />
+        </div>
+      </div>
+
+      <div>
+        <label for="fbTitle" class="field-lbl">Asunto o resumen corto</label>
+        <input id="fbTitle" type="text" maxlength="160" placeholder="Ej. El recorte 9:16 no guardó el encuadre al exportar o Propuesta de plantilla..." />
+      </div>
+
+      <div>
+        <label for="fbDescription" class="field-lbl">Descripción detallada</label>
+        <textarea id="fbDescription" rows="4" maxlength="4000" placeholder="Si es un bug: indica qué hiciste paso a paso, qué juego/formato estabas usando y qué ocurrió. Si es una mejora: describe cómo te gustaría que funcionara."></textarea>
+      </div>
+
+      <label class="flex items-center gap-2 text-xs text-on-surface-variant cursor-pointer">
+        <input id="fbIncludeContext" type="checkbox" checked />
+        <span>Incluir contexto técnico básico (modo activo, navegador y resolución de pantalla; sin contraseñas ni archivos)</span>
+      </label>
+
+      <div id="fbStatusBox" class="status-box" style="display:none;"></div>
+
+      <div class="flex items-center justify-end gap-2">
+        <button type="button" class="btn-mini" onclick="cerrarModal('modalFeedback')">Cancelar</button>
+        <button id="fbSubmitBtn" type="button" class="btn-primary w-auto px-5" onclick="enviarFeedbackPublico()">Enviar reporte / sugerencia</button>
+      </div>
+
+      <div id="fbUserHistoryWrap" class="hidden bg-surface-container p-3 rounded-xl border border-outline-variant/25 flex flex-col gap-2">
+        <strong class="text-xs text-primary">Mis envíos recientes</strong>
+        <div id="fbUserHistoryList" class="flex flex-col gap-1.5 text-xs"></div>
+      </div>
     </div>
   </div>
 

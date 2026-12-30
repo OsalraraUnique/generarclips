@@ -322,6 +322,13 @@ async function initApp() {
     await cargarEstadoAuth();
     await cargarOAuthClients();
 
+    const qsInit = new URLSearchParams(window.location.search || "");
+    if (qsInit.get("open_feedback") === "1") {
+      abrirModalFeedback("bug");
+    } else if (qsInit.get("open_faq") === "1") {
+      abrirModalLegal("faq");
+    }
+
     if (data.analisis && data.analisis.running) {
       monitorearAnalisis();
     }
@@ -5695,15 +5702,131 @@ async function abrirPortalStripe() {
 }
 
 function abrirModalLegal(doc = "terminos") {
-  const isPriv = doc === "privacidad";
-  const url = isPriv ? "/privacidad" : "/terminos";
+  const mode = String(doc || "terminos").toLowerCase();
+  const isPriv = mode === "privacidad";
+  const isFaq = mode === "faq";
+  const url = isFaq ? "/faq" : (isPriv ? "/privacidad" : "/terminos");
   const titleEl = document.getElementById("modalLegalTitle");
   const linkEl = document.getElementById("modalLegalExternalLink");
   const frameEl = document.getElementById("modalLegalFrame");
-  if (titleEl) titleEl.textContent = isPriv ? "Política de Privacidad · ClipsBot Studio" : "Términos y Condiciones · ClipsBot Studio";
+  if (titleEl) {
+    titleEl.textContent = isFaq
+      ? "Preguntas Frecuentes (FAQ) · ClipsBot Studio"
+      : (isPriv ? "Política de Privacidad · ClipsBot Studio" : "Términos y Condiciones · ClipsBot Studio");
+  }
   if (linkEl) linkEl.href = url;
   if (frameEl) frameEl.src = url;
   abrirModal("modalLegal");
+}
+
+async function abrirModalFeedback(defaultCat = "bug") {
+  const catEl = document.getElementById("fbCategory");
+  if (catEl && defaultCat) catEl.value = defaultCat;
+  const nameEl = document.getElementById("fbName");
+  const emailEl = document.getElementById("fbEmail");
+  if (state.user) {
+    if (nameEl && !nameEl.value) nameEl.value = state.user.name || "";
+    if (emailEl && !emailEl.value) emailEl.value = state.user.email || "";
+  }
+  _showStatusBox("fbStatusBox", "");
+  abrirModal("modalFeedback");
+  await cargarMisReportesFeedback();
+}
+
+async function cargarMisReportesFeedback() {
+  const wrap = document.getElementById("fbUserHistoryWrap");
+  const listEl = document.getElementById("fbUserHistoryList");
+  if (!wrap || !listEl) return;
+  if (!state.user) {
+    wrap.classList.add("hidden");
+    listEl.innerHTML = "";
+    return;
+  }
+  try {
+    const res = await fetch("/api/feedback");
+    const data = await res.json();
+    const reports = (data.ok && Array.isArray(data.reports)) ? data.reports : [];
+    if (!reports.length) {
+      wrap.classList.add("hidden");
+      listEl.innerHTML = "";
+      return;
+    }
+    wrap.classList.remove("hidden");
+    const catLabels = { bug: "Bug", improvement: "Mejora", suggestion: "Sugerencia", question: "Duda" };
+    const statusLabels = { open: "Recibido", reviewing: "En revisión", resolved: "Resuelto" };
+    listEl.innerHTML = reports.map((r) => `
+      <div class="flex items-center justify-between gap-2 bg-surface-container-low px-2.5 py-1.5 rounded-lg border border-outline-variant/25">
+        <div class="min-w-0">
+          <div class="font-semibold text-on-surface truncate">${escapeHtml(r.title)}</div>
+          <div class="text-[10px] text-on-surface-variant">#${escapeHtml(r.id)} · ${escapeHtml(catLabels[r.category] || r.category)} · ${escapeHtml(r.module || "general")}</div>
+        </div>
+        <span class="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full bg-primary/15 text-primary">${escapeHtml(statusLabels[r.status] || r.status)}</span>
+      </div>
+    `).join("");
+  } catch (_) {}
+}
+
+async function enviarFeedbackPublico() {
+  const category = document.getElementById("fbCategory")?.value || "bug";
+  const moduleName = document.getElementById("fbModule")?.value || "general";
+  const severity = document.getElementById("fbSeverity")?.value || "normal";
+  const contactName = (document.getElementById("fbName")?.value || "").trim();
+  const contactEmail = (document.getElementById("fbEmail")?.value || "").trim();
+  const title = (document.getElementById("fbTitle")?.value || "").trim();
+  const description = (document.getElementById("fbDescription")?.value || "").trim();
+  const includeCtx = Boolean(document.getElementById("fbIncludeContext")?.checked);
+
+  if (title.length < 4) {
+    _showStatusBox("fbStatusBox", "El asunto debe tener al menos 4 caracteres.", true);
+    return;
+  }
+  if (description.length < 10) {
+    _showStatusBox("fbStatusBox", "Describe con más detalle tu reporte o sugerencia (mínimo 10 caracteres).", true);
+    return;
+  }
+
+  const context = includeCtx ? {
+    app_mode: state.appMode || "shorts",
+    plan_id: state.user?.plan_id || "anon",
+    project_id: state.project?.id || "",
+    viewport: `${window.innerWidth}x${window.innerHeight}`,
+    user_agent: (navigator.userAgent || "").slice(0, 180),
+  } : {};
+
+  const btn = document.getElementById("fbSubmitBtn");
+  if (btn) btn.disabled = true;
+  _showStatusBox("fbStatusBox", "Enviando...");
+  try {
+    const res = await fetch("/api/feedback", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        category,
+        module: moduleName,
+        severity,
+        contact_name: contactName,
+        contact_email: contactEmail,
+        title,
+        description,
+        context,
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok || !data.ok) {
+      _showStatusBox("fbStatusBox", data.error || "No se pudo registrar el reporte.", true);
+      return;
+    }
+    _showStatusBox("fbStatusBox", data.message || "¡Enviado correctamente!");
+    const tEl = document.getElementById("fbTitle");
+    const dEl = document.getElementById("fbDescription");
+    if (tEl) tEl.value = "";
+    if (dEl) dEl.value = "";
+    await cargarMisReportesFeedback();
+  } catch (err) {
+    _showStatusBox("fbStatusBox", `Error de red: ${err.message}`, true);
+  } finally {
+    if (btn) btn.disabled = false;
+  }
 }
 
 async function vincularCuentaPerfil() {

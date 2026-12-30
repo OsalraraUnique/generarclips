@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html class="dark" lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Preguntas Frecuentes (FAQ) · ClipsBot Studio</title>
+  <style>
+    body { margin: 0; font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif; background: #051424; color: #d4e4fa; line-height: 1.65; }
+    .wrap { max-width: 920px; margin: 0 auto; padding: 32px 20px 68px; }
+    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; border-bottom: 1px solid #273647; padding-bottom: 16px; margin-bottom: 24px; }
+    .brand { font-size: 20px; font-weight: 800; color: #adc6ff; text-decoration: none; }
+    .brand span { color: #4edea3; }
+    .nav { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
+    .nav a, .nav button { color: #7bd0ff; text-decoration: none; font-size: 13px; font-weight: 600; background: none; border: none; cursor: pointer; padding: 0; font-family: inherit; }
+    .nav .cta-btn { background: #4d8eff; color: #001a42; padding: 7px 14px; border-radius: 10px; font-weight: 700; }
+    h1 { font-size: 28px; margin: 0 0 6px; color: #ffffff; }
+    .meta { font-size: 13px; color: #8c909f; margin-bottom: 20px; }
+    .toolbar { display: flex; flex-direction: column; gap: 12px; background: #0d1c2d; border: 1px solid #273647; border-radius: 14px; padding: 14px 16px; margin-bottom: 20px; }
+    .search-input { width: 100%; box-sizing: border-box; background: #051424; border: 1px solid #424754; color: #d4e4fa; border-radius: 10px; padding: 10px 14px; font-size: 14px; outline: none; }
+    .search-input:focus { border-color: #adc6ff; }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .chip { background: #122131; border: 1px solid #273647; color: #c2c6d6; border-radius: 999px; padding: 5px 12px; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .chip.active { background: #4d8eff; border-color: #adc6ff; color: #001a42; }
+    .cat-title { font-size: 15px; font-weight: 700; color: #4edea3; margin: 22px 0 10px; text-transform: uppercase; letter-spacing: 0.04em; }
+    details.faq-item { background: #0d1c2d; border: 1px solid #273647; border-radius: 12px; padding: 12px 16px; margin-bottom: 10px; transition: border-color .15s; }
+    details.faq-item[open] { border-color: #4d8eff; }
+    details.faq-item summary { cursor: pointer; font-weight: 700; font-size: 14px; color: #ffffff; list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    details.faq-item summary::-webkit-details-marker { display: none; }
+    details.faq-item summary::after { content: "+"; color: #7bd0ff; font-size: 18px; font-weight: 700; }
+    details.faq-item[open] summary::after { content: "−"; color: #4edea3; }
+    .faq-body { margin-top: 10px; font-size: 13.5px; color: #c2c6d6; border-top: 1px solid #1c2b3c; padding-top: 10px; }
+    .faq-body ul { margin: 6px 0 0; padding-left: 18px; }
+    .faq-body code { background: #010f1f; color: #7bd0ff; padding: 1px 6px; border-radius: 5px; font-size: 12px; }
+    .support-cta { margin-top: 28px; background: linear-gradient(135deg, #0d1c2d, #122131); border: 1px solid #4d8eff66; border-radius: 16px; padding: 20px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; }
+    .support-cta h2 { margin: 0 0 4px; font-size: 17px; color: #ffffff; }
+    .support-cta p { margin: 0; font-size: 13px; color: #c2c6d6; }
+    .btn-primary { background: #4edea3; color: #003824; border: none; border-radius: 10px; padding: 10px 18px; font-size: 13px; font-weight: 800; cursor: pointer; text-decoration: none; display: inline-block; }
+    .empty-msg { display: none; text-align: center; padding: 24px; color: #8c909f; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <a class="brand" href="/" target="_top">ClipsBot<span>Studio</span></a>
+      <nav class="nav">
+        <a href="/terminos">Términos</a>
+        <a href="/privacidad">Privacidad</a>
+        <button type="button" class="cta-btn" onclick="abrirFeedbackDesdeFaq()">Reportar Bug / Sugerencia</button>
+      </nav>
+    </header>
+
+    <h1>Preguntas Frecuentes (FAQ) y Guía de Uso</h1>
+    <div class="meta">Todo lo que necesitas saber para importar VODs, detectar jugadas clave, editar en 9:16 o 16:9 y publicar tus videos.</div>
+
+    <div class="toolbar">
+      <input id="faqSearch" class="search-input" type="search" placeholder="Buscar en el FAQ (ej. Twitch VOD, 9:16, TikTok, Instagram, Drive, silencios, subtítulos)..." oninput="filtrarFaq()" />
+      <div class="chips" id="faqChips">
+        <button type="button" class="chip active" onclick="setCat('all', this)">Todos</button>
+        <button type="button" class="chip" onclick="setCat('ingesta', this)">Carga &amp; Twitch VODs</button>
+        <button type="button" class="chip" onclick="setCat('ia', this)">Detector IA &amp; Contexto</button>
+        <button type="button" class="chip" onclick="setCat('edicion', this)">Clips 9:16 &amp; YouTube 16:9</button>
+        <button type="button" class="chip" onclick="setCat('redes', this)">Publicar &amp; Redes</button>
+        <button type="button" class="chip" onclick="setCat('planes', this)">Planes &amp; Problemas</button>
+      </div>
+    </div>
+
+    <div id="faqList">
+      <div class="cat-title" data-cat-group="ingesta">1. Carga de videos, Twitch VODs y Nube</div>
+
+      <details class="faq-item" data-cat="ingesta" open>
+        <summary>¿Qué formatos y métodos acepta ClipsBot Studio para subir un video?</summary>
+        <div class="faq-body">
+          Puedes cargar archivos <code>.mp4</code>, <code>.mov</code>, <code>.mkv</code>, <code>.webm</code> y <code>.avi</code> directamente desde tu navegador (subida por bloques resumible para archivos pesados), importar <strong>VODs publicados de Twitch</strong> o traer videos desde <strong>Google Drive</strong> (usando Google Picker con permiso limitado <code>drive.file</code> o enlace compartido) y <strong>OneDrive</strong>.
+        </div>
+      </details>
+
+      <details class="faq-item" data-cat="ingesta">
+        <summary>No aparecen mis streams o VODs recientes al buscar mi canal de Twitch, ¿por qué?</summary>
+        <div class="faq-body">
+          Por política de la API de Twitch, la plataforma solo permite importar VODs que estén marcados como <strong>Publicados</strong> y públicos en tu canal (<code>twitch.tv/tu_canal/videos</code>). Si tus directos se guardan como borrador o privados, entra a tu <strong>Panel de Control del Creador → Productor de Video</strong> en Twitch y publícalos antes de consultarlos aquí.
+        </div>
+      </details>
+
+      <details class="faq-item" data-cat="ingesta">
+        <summary>¿Se corta la subida si falla momentáneamente mi internet?</summary>
+        <div class="faq-body">
+          No de inmediato: la subida web divide el archivo en bloques de <code>8 MB</code> con reintentos automáticos por bloque. Mantén la pestaña abierta hasta que la barra llegue al 100%; una vez creado el trabajo en cola, el procesamiento continúa en el servidor.
+        </div>
+      </details>
+
+      <div class="cat-title" data-cat-group="ia">2. Detector Viral IA, Juegos y Contexto</div>
+
+      <details class="faq-item" data-cat="ia">
+        <summary>¿Qué juegos y momentos detecta automáticamente la IA?</summary>
+        <div class="faq-body">
+          El analizador combina audio, transcripción, detección visual de HUD/OCR y reglas actualizadas de <strong>Minecraft</strong> (Survival / Hardcore, bajadas críticas a 2 corazones o menos), <strong>Rust</strong> (vida baja en barra verde), <strong>SCUM</strong> (indicador circular), y shooters como <strong>Fortnite</strong>, <strong>Valorant</strong>, <strong>CS2</strong>, <strong>PUBG</strong>, <strong>Warzone</strong> y <strong>Apex Legends</strong> (pantallas de <code>ACE</code>, <code>CLUTCH</code>, eliminaciones de escuadra, <code>Victory Royale</code>, <code>Chicken Dinner</code> y frases clave como <em>"clipea eso"</em> o <em>"¿lo grabaste?"</em>). Además captura hasta <strong>60 segundos hacia atrás</strong> de la jugada clave e ignora pantallas de carga y lobbys largos.
+        </div>
+      </details>
+
+      <details class="faq-item" data-cat="ia">
+        <summary>¿Cómo le pido a la IA que NO repita clips que ya generé antes en el mismo VOD?</summary>
+        <div class="faq-body">
+          Usa la caja de <strong>Contexto / Instrucciones</strong> antes de analizar para clips o para generar un resumen 16:9. Si escribes indicaciones como <em>"no uses los clips ya generados"</em> o <em>"evita los momentos anteriores y busca nuevas jugadas"</em>, el motor detecta esa exclusión y penaliza los rangos ya existentes para priorizar segmentos distintos.
+        </div>
+      </details>
+
+      <div class="cat-title" data-cat-group="edicion">3. Clips 9:16, YouTube 16:9, Subtítulos y Edición Dinámica</div>
+
+      <details class="faq-item" data-cat="edicion">
+        <summary>¿Por qué mi clip vertical 9:16 se exportó centrado pequeño o con barras negras?</summary>
+        <div class="faq-body">
+          Eso ocurre cuando el recuadro de encuadre <strong>Gameplay (azul)</strong> o <strong>Cámara (verde)</strong> en la vista previa 16:9 no está ajustado al formato vertical o conserva el cuadro completo sin recorte. Verifica en la vista dual (<code>16:9 + 9:16</code>) que la previsualización vertical llene exactamente las zonas que deseas antes de exportar.
+        </div>
+      </details>
+
+      <details class="faq-item" data-cat="edicion">
+        <summary>¿Cómo funciona el Generador de Video para YouTube (16:9)?</summary>
+        <div class="faq-body">
+          Analiza el VOD completo buscando arco narrativo (inicio, desarrollo y desenlace), recorta silencios mayores al umbral elegido (por ejemplo <code>1.5 s</code>), ordena cronológicamente las escenas para acercarse a la duración solicitada (8–16+ min), permite añadir un <strong>Hook inicial</strong> tomado del clímax, aplicar transiciones (o modo aleatorio con vista previa) y reproducir las escenas de forma continua.
+        </div>
+      </details>
+
+      <details class="faq-item" data-cat="edicion">
+        <summary>¿Puedo distinguir varias voces en los subtítulos y bajar la música de fondo?</summary>
+        <div class="faq-body">
+          Sí. Cuando el audio tiene múltiples hablantes (por ejemplo, dúo o escuadra), la diarización asigna colores/fuentes distintas por voz dentro del catálogo de <strong>50+ fuentes</strong> y <strong>26+ estilos dinámicos</strong>. El volumen predeterminado de música en presets dinámicos es <strong>10%</strong> y puedes ajustarlo en cualquier momento en la pestaña de Media / Cronograma.
+        </div>
+      </details>
+
+      <div class="cat-title" data-cat-group="redes">4. Exportación, TikTok, YouTube, Instagram y OAuth</div>
+
+      <details class="faq-item" data-cat="redes">
+        <summary>¿Por qué al publicar en TikTok me pide elegir privacidad y confirmar música cada vez?</summary>
+        <div class="faq-body">
+          Son requisitos oficiales de la auditoría de <strong>TikTok Content Posting API (Direct Post)</strong>:
+          <ul>
+            <li>La privacidad no puede venir preseleccionada por defecto (debes elegir entre Todos, Amigos, Seguidores o Solo yo).</li>
+            <li>Los permisos de Comentarios, Dúo y Pegar inician desactivados por defecto.</li>
+            <li>Si marcas <em>Contenido patrocinado (Branded Content)</em>, TikTok no permite privacidad <code>Solo yo</code>.</li>
+            <li>Mientras nuestra integración o tu app de prueba esté pendiente de revisión final de TikTok, la API solo publica en modo privado (<code>SELF_ONLY</code>).</li>
+          </ul>
+        </div>
+      </details>
+
+      <details class="faq-item" data-cat="redes">
+        <summary>¿Qué diferencia hay al publicar videos de más de 3 minutos en YouTube o TikTok?</summary>
+        <div class="faq-body">
+          Desde el modal <strong>Compartir</strong>, ClipsBot detecta automáticamente la duración y proporción: en YouTube los videos horizontales (16:9) o de más de 3 minutos se envían como <strong>Video Largo</strong> en lugar de Short; en TikTok se admiten hasta <strong>10 minutos</strong> vía API oficial (si tu resumen dura más de 10 min, descárgalo en MP4 para subirlo desde TikTok Web).
+        </div>
+      </details>
+
+      <details class="faq-item" data-cat="redes">
+        <summary>¿Por qué no puedo publicar directo en una cuenta personal de Instagram?</summary>
+        <div class="faq-body">
+          Meta Graph API solo habilita <code>instagram_content_publish</code> para cuentas de Instagram de tipo <strong>Profesional (Creador o Empresa)</strong>. Cambia tu cuenta a Profesional en la app de Instagram (es gratis) y vuelve a vincularla en <em>Mi Cuenta</em>.
+        </div>
+      </details>
+
+      <div class="cat-title" data-cat-group="planes">5. Planes, Cuotas, Retención y Solución de Problemas</div>
+
+      <details class="faq-item" data-cat="planes">
+        <summary>¿Qué límites tiene el Plan Gratuito frente a Plus y Pro?</summary>
+        <div class="faq-body">
+          <ul>
+            <li><strong>Gratuito ($0):</strong> 60 min/mes de procesamiento, 1 modo de encuadre, 3 estilos de subtítulos, descarga 720p/30fps con marca de agua y sin publicación directa a redes.</li>
+            <li><strong>Plus ($19/mes):</strong> 2,880 min/mes (48 h), todas las funciones IA (Edición Dinámica, Text Behind, Multi-Voz), descarga 1080p/60fps sin marca y hasta 3 cuentas sociales.</li>
+            <li><strong>Pro ($39/mes):</strong> 5,760 min/mes (96 h), descarga hasta 4K (2160p)/60fps sin marca y hasta 6 cuentas sociales conectadas.</li>
+          </ul>
+        </div>
+      </details>
+
+      <details class="faq-item" data-cat="planes">
+        <summary>¿Cuánto tiempo se guardan mis videos y proyectos en la nube?</summary>
+        <div class="faq-body">
+          Los archivos subidos, exportaciones y metadatos del proyecto se conservan activos durante <strong>45 días</strong> por defecto; pasado ese periodo sin actividad se limpian automáticamente para liberar espacio. Recuerda descargar tus MP4 finales importantes.
+        </div>
+      </details>
+    </div>
+
+    <div id="faqEmpty" class="empty-msg">No se encontraron preguntas que coincidan con tu búsqueda. Prueba otro término o envíanos tu duda abajo.</div>
+
+    <div class="support-cta">
+      <div>
+        <h2>¿Encontraste un bug o tienes una idea para mejorar ClipsBot Studio?</h2>
+        <p>Cuéntanos qué pasó, qué juego estabas editando o qué función te gustaría ver en la próxima actualización.</p>
+      </div>
+      <button type="button" class="btn-primary" onclick="abrirFeedbackDesdeFaq()">Enviar sugerencia o reportar bug</button>
+    </div>
+  </div>
+
+  <script>
+    let activeCat = "all";
+    function setCat(cat, btn) {
+      activeCat = cat;
+      document.querySelectorAll("#faqChips .chip").forEach((c) => c.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      filtrarFaq();
+    }
+    function filtrarFaq() {
+      const q = (document.getElementById("faqSearch")?.value || "").trim().toLowerCase();
+      const items = document.querySelectorAll("#faqList details.faq-item");
+      let shown = 0;
+      const visibleCats = new Set();
+      items.forEach((el) => {
+        const cat = el.getAttribute("data-cat") || "";
+        const txt = (el.textContent || "").toLowerCase();
+        const match = (activeCat === "all" || cat === activeCat) && (!q || txt.includes(q));
+        el.style.display = match ? "" : "none";
+        if (match) {
+          shown++;
+          visibleCats.add(cat);
+        }
+      });
+      document.querySelectorAll("#faqList .cat-title").forEach((h) => {
+        const g = h.getAttribute("data-cat-group") || "";
+        h.style.display = visibleCats.has(g) ? "" : "none";
+      });
+      const empty = document.getElementById("faqEmpty");
+      if (empty) empty.style.display = shown === 0 ? "block" : "none";
+    }
+    function abrirFeedbackDesdeFaq() {
+      try {
+        if (window.parent && window.parent !== window && typeof window.parent.abrirModalFeedback === "function") {
+          window.parent.cerrarModal("modalLegal");
+          window.parent.abrirModalFeedback("bug");
+          return;
+        }
+      } catch (_) {}
+      window.location.href = "/?open_feedback=1";
+    }
+  </script>
+</body>
+</html>

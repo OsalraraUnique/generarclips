@@ -325,6 +325,23 @@ def init_saas_db() -> None:
                 status TEXT DEFAULT 'uploading',
                 created_at REAL NOT NULL
             );
+
+            CREATE TABLE IF NOT EXISTS feedback_reports (
+                id TEXT PRIMARY KEY,
+                user_id TEXT DEFAULT '',
+                contact_name TEXT DEFAULT '',
+                contact_email TEXT DEFAULT '',
+                category TEXT NOT NULL,
+                module TEXT DEFAULT 'general',
+                severity TEXT DEFAULT 'normal',
+                title TEXT NOT NULL,
+                description TEXT NOT NULL,
+                context_json TEXT DEFAULT '{}',
+                status TEXT NOT NULL DEFAULT 'open',
+                created_at REAL NOT NULL
+            );
+
+            CREATE INDEX IF NOT EXISTS idx_feedback_user_created ON feedback_reports(user_id, created_at DESC);
             """
         )
         # Migraciones seguras de columnas en tabla users
@@ -2236,5 +2253,91 @@ def handle_stripe_webhook(raw_body: bytes, sig_header: str) -> dict[str, Any]:
             )
             conn.commit()
         return {"ok": True, "event": etype}
+    finally:
+        conn.close()
+
+
+# ==================== FEEDBACK PÚBLICO (SUGERENCIAS, MEJORAS Y BUGS) ====================
+
+VALID_FEEDBACK_CATEGORIES = {"bug", "improvement", "suggestion", "question"}
+VALID_FEEDBACK_SEVERITIES = {"low", "normal", "high", "blocking"}
+
+
+def submit_feedback_report(payload: dict[str, Any], user: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Registra sugerencias, propuestas de mejora o reportes de bugs (público o usuario autenticado)."""
+    init_saas_db()
+    cat = str(payload.get("category") or "suggestion").strip().lower()
+    if cat not in VALID_FEEDBACK_CATEGORIES:
+        cat = "suggestion"
+    severity = str(payload.get("severity") or "normal").strip().lower()
+    if severity not in VALID_FEEDBACK_SEVERITIES:
+        severity = "normal"
+    module = re.sub(r"[^a-zA-Z0-9_.-]+", "_", str(payload.get("module") or "general").strip().lower())[:40] or "general"
+
+    title = str(payload.get("title") or "").strip()
+    description = str(payload.get("description") or "").strip()
+    if len(title) < 4:
+        raise ValueError("El asunto debe tener al menos 4 caracteres.")
+    if len(description) < 10:
+        raise ValueError("Describe con más detalle tu sugerencia o bug (mínimo 10 caracteres).")
+
+    uid = str((user or {}).get("id") or "")
+    contact_name = str(payload.get("contact_name") or (user or {}).get("name") or "").strip()[:100]
+    contact_email = str(payload.get("contact_email") or (user or {}).get("email") or "").strip()[:160]
+    if contact_email and "@" not in contact_email:
+        raise ValueError("Ingresa un correo electrónico válido para poder darte seguimiento.")
+
+    ctx = payload.get("context")
+    if not isinstance(ctx, dict):
+        ctx = {}
+    safe_ctx = {str(k)[:40]: str(v)[:300] for k, v in ctx.items()}
+
+    report_id = f"fb_{secrets.token_hex(6)}"
+    now = time.time()
+    conn = _connect_db()
+    try:
+        conn.execute(
+            "INSERT INTO feedback_reports (id, user_id, contact_name, contact_email, category, module, severity, title, description, context_json, status, created_at) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'open', ?)",
+            (
+                report_id,
+                uid,
+                contact_name,
+                contact_email,
+                cat,
+                module,
+                severity,
+                title[:160],
+                description[:4000],
+                json.dumps(safe_ctx, ensure_ascii=False),
+                now,
+            ),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+    return {
+        "ok": True,
+        "ticket_id": report_id,
+        "status": "open",
+        "category": cat,
+        "message": f"¡Gracias! Recibimos tu reporte/sugerencia con folio #{report_id}.",
+    }
+
+
+def list_user_feedback_reports(user_id: str, limit: int = 25) -> list[dict[str, Any]]:
+    """Lista únicamente los reportes enviados por el usuario autenticado."""
+    uid = str(user_id or "").strip()
+    if not uid:
+        return []
+    init_saas_db()
+    conn = _connect_db()
+    try:
+        rows = conn.execute(
+            "SELECT id, category, module, severity, title, status, created_at FROM feedback_reports WHERE user_id = ? ORDER BY created_at DESC LIMIT ?",
+            (uid, max(1, min(100, int(limit)))),
+        ).fetchall()
+        return [dict(r) for r in rows]
     finally:
         conn.close()

@@ -58,6 +58,7 @@ from saas_platform import (
     latest_user_job_by_type,
     link_user_account,
     list_publish_history,
+    list_user_feedback_reports,
     list_user_jobs,
     load_oauth_clients,
     login_email_user,
@@ -67,6 +68,7 @@ from saas_platform import (
     register_email_user,
     resolve_temp_public_media,
     save_oauth_clients,
+    submit_feedback_report,
     unlink_user_account,
     update_download_preferences,
     update_job,
@@ -619,6 +621,10 @@ class ManejadorGUI(SimpleHTTPRequestHandler):
             self.path = "/static/privacidad.html"
             return super().do_GET()
 
+        if parsed.path in ("/faq", "/preguntas-frecuentes", "/ayuda", "/faq.html"):
+            self.path = "/static/faq.html"
+            return super().do_GET()
+
         if parsed.path == "/preview.png":
             if FRAME_PREVIEW.exists():
                 data = FRAME_PREVIEW.read_bytes()
@@ -847,6 +853,12 @@ class ManejadorGUI(SimpleHTTPRequestHandler):
 
         if parsed.path == "/api/plans":
             self._enviar_json({"ok": True, "plans": PLANS, "social_providers": SOCIAL_PROVIDERS})
+            return
+
+        if parsed.path == "/api/feedback":
+            user = self._current_user()
+            reports = list_user_feedback_reports(str(user["id"])) if user else []
+            self._enviar_json({"ok": True, "reports": reports})
             return
 
         if parsed.path == "/api/oauth/clients":
@@ -1843,6 +1855,15 @@ class ManejadorGUI(SimpleHTTPRequestHandler):
                 self._enviar_json(res)
             except PermissionError as pe:
                 self._enviar_json({"ok": False, "error": str(pe), "upgrade_required": True}, 403)
+            except Exception as e:
+                self._enviar_json({"ok": False, "error": str(e)}, 400)
+            return
+
+        if parsed.path == "/api/feedback":
+            try:
+                user = self._current_user()
+                res = submit_feedback_report(data, user=user)
+                self._enviar_json(res)
             except Exception as e:
                 self._enviar_json({"ok": False, "error": str(e)}, 400)
             return
