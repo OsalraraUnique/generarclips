@@ -529,12 +529,12 @@ class ManejadorGUI(SimpleHTTPRequestHandler):
         return True
 
     def _check_media_access(self, target_path: Path, user: dict | None) -> bool:
-        uid = self._user_id(user)
-        if not uid and not is_headless_mode():
-            return True
-        extras = [SALIDA_DIR, TEMP_DIR, BASE_DIR / "sfx_presets"]
         if not is_headless_mode():
-            extras.append(BASE_DIR)
+            # En ejecución local (sin CLIPSBOT_HEADLESS), el usuario puede abrir y previsualizar
+            # videos desde cualquier carpeta de su equipo aunque tenga sesión local iniciada.
+            return True
+        uid = self._user_id(user)
+        extras = [SALIDA_DIR, TEMP_DIR, BASE_DIR / "sfx_presets"]
         return is_path_within_user_scope(target_path, uid, extra_allowed_roots=extras)
 
     def _enviar_json(
@@ -612,6 +612,20 @@ class ManejadorGUI(SimpleHTTPRequestHandler):
         if parsed.path == "/":
             self.path = "/index.html"
             return super().do_GET()
+
+        if parsed.path == "/favicon.ico":
+            svg_ico = (
+                b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">'
+                b'<rect width="64" height="64" rx="14" fill="#051424"/>'
+                b'<path d="M22 18l26 14-26 14z" fill="#4edea3"/></svg>'
+            )
+            self.send_response(200)
+            self.send_header("Content-Type", "image/svg+xml")
+            self.send_header("Cache-Control", "public, max-age=86400")
+            self.send_header("Content-Length", str(len(svg_ico)))
+            self.end_headers()
+            self.wfile.write(svg_ico)
+            return
 
         if parsed.path in ("/terminos", "/terms", "/terminos.html"):
             self.path = "/static/terminos.html"

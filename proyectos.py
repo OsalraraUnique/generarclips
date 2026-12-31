@@ -142,7 +142,7 @@ def is_path_within_user_scope(candidate: str | Path, user_id: str | None, extra_
     except Exception:
         return False
     headless = str(os.environ.get("CLIPSBOT_HEADLESS", "")).strip().lower() in ("1", "true", "yes")
-    if not user_id and not headless:
+    if not headless:
         return True
     roots: list[Path] = []
     if user_id:

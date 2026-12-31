@@ -36,7 +36,7 @@ def ensure_builtin_sfx_presets() -> dict[str, Path]:
     t_w = np.linspace(0.0, 0.42, n_w, dtype=np.float32)
     rng = np.random.default_rng(42)
     noise = rng.normal(0.0, 1.0, n_w).astype(np.float32)
-    env_w = np.sin(np.pi * (t_w / 0.42)) ** 1.4
+    env_w = np.maximum(0.0, np.sin(np.pi * (t_w / 0.42))) ** 1.4
     tone_w = np.sin(2.0 * np.pi * (180.0 + 420.0 * (t_w / 0.42)) * t_w) * 0.18
     _write_wav(p_whoosh, (np.convolve(noise, np.ones(18) / 18.0, mode="same") * 0.55 + tone_w) * env_w)
     specs["whoosh"] = p_whoosh
